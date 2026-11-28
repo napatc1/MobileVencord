@@ -1,16 +1,16 @@
 {
   "name": "Ping Feed",
-  "description": "Pings from every server at the top of the channel list: server icon, count and channel. Tap to jump straight to the ping.",
+  "description": "Pings from every server: slides up over notifications when you tap the bell (or a strip in the channel list). Tap one to jump straight to the ping.",
   "authors": [
     {
       "name": "napatc1",
       "id": "0"
     }
   ],
-  "main": "index.js?v=7d73354d9b0a",
-  "hash": "7d73354d9b0a51ccd8c6126702ee8613b7e9f21f5d856e9f15981619c8b90ea6",
+  "main": "index.js?v=2613523a07c2",
+  "hash": "2613523a07c235d1882bb7f20f6ec77f23092c5c8b4b08b7d242e89ba7a655ca",
   "vendetta": {
     "icon": "ic_at_sign"
   },
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

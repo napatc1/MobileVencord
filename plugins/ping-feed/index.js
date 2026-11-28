@@ -11,7 +11,7 @@
     const { View, Text, Pressable, Linking, Image, ScrollView } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.1.0";
+    const VERSION = "0.2.0";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", muted: "#576175", box: "#1C1F26", border: "#2B303B", red: "#CA6E8C", ring: "#16181D" };
     const CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
 
@@ -375,7 +375,7 @@
     function PingFeed() {
         useStoreUpdates(["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"]);
         status.boxRenders++;
-        const list = storage.enabled === false ? [] : allPings();
+        const list = storage.enabled === false || where() === "notifications" ? [] : allPings();
         if (!list.length) return null;
         // look up the newest 3 in the background so tapping is instant
         safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
@@ -395,6 +395,132 @@
                 list.slice(0, 30).map((p) => h(Tile, { key: p.id, p })),
             ),
         );
+    }
+
+    // where the feed shows: "notifications" (overlay when you open notifications), "channels" (strip at the
+    // top of the channel list) or "both"
+    const where = () => storage.where || "notifications";
+
+    // ── the overlay: a sheet that slides up over the notifications screen ──
+    const SHEET_KEY = "pingfeed-sheet";
+    let sheetsCache = null;
+    const getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+    const getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
+    const closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
+
+    function Row({ p }) {
+        const url = iconUrl(p.guild);
+        return h(
+            Pressable,
+            {
+                onPress: () => {
+                    closeSheet();
+                    setTimeout(() => jumpToPing(p.guild.id, p), 300);
+                },
+                style: ({ pressed }) => ({
+                    flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 9,
+                    backgroundColor: pressed ? COLORS.border : "transparent",
+                }),
+            },
+            url
+                ? h(Image, { source: { uri: url }, style: { width: 40, height: 40, borderRadius: 13 } })
+                : h(View, { style: { width: 40, height: 40, borderRadius: 13, backgroundColor: COLORS.border, alignItems: "center", justifyContent: "center" } },
+                    h(Text, { style: { color: COLORS.text, fontSize: 13, fontWeight: "700" } }, initials(p.guild.name))),
+            h(
+                View,
+                { style: { flex: 1, marginLeft: 12 } },
+                h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 15, fontWeight: "700" } }, p.guild.name || "Server"),
+                h(Text, { numberOfLines: 1, style: { color: COLORS.sub, fontSize: 13, marginTop: 1 } }, `#${p.name}${p.category ? "  ·  " + p.category : ""}`),
+            ),
+            h(
+                View,
+                { style: { minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: COLORS.red, alignItems: "center", justifyContent: "center" } },
+                h(Text, { style: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" } }, p.count > 99 ? "99+" : String(p.count)),
+            ),
+        );
+    }
+
+    function FeedSheet() {
+        useStoreUpdates(["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"]);
+        const list = allPings();
+        safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
+        const body = h(
+            View,
+            { style: { paddingBottom: 24 } },
+            h(Text, { style: { color: COLORS.red, fontSize: 12, fontWeight: "800", letterSpacing: 0.6, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 } },
+                list.length ? `PINGS FROM ALL SERVERS · ${list.length}` : "NO UNREAD PINGS"),
+            h(ScrollView, { style: { maxHeight: 420 } }, list.slice(0, 50).map((p) => h(Row, { key: p.id, p }))),
+            h(Text, { style: { color: COLORS.sub, fontSize: 12, paddingHorizontal: 16, paddingTop: 8 } }, "Swipe down to see your notifications."),
+        );
+        const AS = getActionSheet();
+        return AS ? h(AS, null, body) : h(View, { style: { backgroundColor: COLORS.box, borderTopLeftRadius: 16, borderTopRightRadius: 16 } }, body);
+    }
+
+    function openFeedSheet(force) {
+        if (!force && !allPings().length) return; // nothing to show: just let notifications open
+        safe(() => getSheets().openLazy(Promise.resolve({ default: FeedSheet }), SHEET_KEY, {}));
+        status.lastSheet = new Date().toLocaleTimeString();
+    }
+
+    // ── hook the bell (notifications) button: Discord opens notifications as usual, then the feed slides up ──
+    const BELL = "modules/main_tabs_v2/native/you_bar/YouBarNotificationsButton.tsx";
+    const wrappedPress = new WeakMap();
+    function wrapPress(fn) {
+        if (wrappedPress.has(fn)) return wrappedPress.get(fn);
+        const w = function () {
+            const r = fn.apply(this, arguments);
+            if (storage.enabled !== false && where() !== "channels") setTimeout(() => openFeedSheet(false), 450);
+            return r;
+        };
+        wrappedPress.set(fn, w);
+        return w;
+    }
+    // find the first element with an onPress in what the button draws, and copy it with ours
+    function addToPress(el, depth) {
+        if (!el || typeof el !== "object" || depth > 6 || !el.props) return el;
+        if (typeof el.props.onPress === "function") return React.cloneElement(el, { onPress: wrapPress(el.props.onPress) });
+        const kids = el.props.children;
+        if (Array.isArray(kids)) {
+            let done = false;
+            const next = kids.map((k) => {
+                if (done) return k;
+                const c = addToPress(k, depth + 1);
+                if (c !== k) done = true;
+                return c;
+            });
+            return done ? React.cloneElement(el, null, ...next) : el;
+        }
+        if (kids && typeof kids === "object") {
+            const c = addToPress(kids, depth + 1);
+            return c !== kids ? React.cloneElement(el, null, c) : el;
+        }
+        return el;
+    }
+    function hookBell() {
+        if (status.bell === "ok") return true;
+        const exp = exportsByPath(BELL);
+        if (!exp) {
+            status.bell = "waiting: bell not loaded yet";
+            return false;
+        }
+        let n = 0;
+        for (const key of safe(() => Object.keys(exp), [])) {
+            const c = safe(() => exp[key], null);
+            if (!c || !(key === "default" || /Notification/.test(key))) continue;
+            const after = (args, res) => safe(() => addToPress(res, 0), res);
+            if (typeof c === "function") {
+                unpatches.push(patcher.after(key, exp, after));
+                n++;
+            } else if (typeof c === "object" && typeof c.type === "function") {
+                unpatches.push(patcher.after("type", c, after)); // memo
+                n++;
+            } else if (typeof c === "object" && typeof c.render === "function") {
+                unpatches.push(patcher.after("render", c, after)); // forwardRef
+                n++;
+            }
+        }
+        status.bell = n ? "ok" : "found the file, but no button in it";
+        return n > 0;
     }
 
     // ── hook the channel list (plain function -> applies on next redraw, e.g. switching servers) ──
@@ -435,12 +561,27 @@
                     View,
                     { style: { flex: 1 } },
                     h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "600" } }, "Show ping feed"),
-                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pings from every server at the top of the channel list. Tap one to jump to the ping, hold one to see its full name."),
+                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pings from every server. Tap one to jump straight to the ping."),
                 ),
                 h(ReactNative.Switch, { value: storage.enabled !== false, onValueChange: () => { storage.enabled = storage.enabled === false; force(); } }),
             ),
-            h(View, { style: { height: 12 } }),
+            h(Text, { style: { color: COLORS.sub, fontSize: 12, fontWeight: "800", letterSpacing: 0.6, paddingHorizontal: 16, marginTop: 12, marginBottom: 4 } }, "WHERE TO SHOW IT"),
+            [["notifications", "Over notifications", "Slides up when you tap the bell (only when you have pings)."],
+                ["channels", "Channel list", "A strip at the top of every server's channel list."],
+                ["both", "Both", ""]].map(([k, title, sub]) =>
+                h(
+                    Pressable,
+                    { key: k, onPress: () => { storage.where = k; force(); }, style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10 } },
+                    h(View, { style: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: where() === k ? COLORS.red : COLORS.sub, alignItems: "center", justifyContent: "center", marginRight: 12 } },
+                        where() === k ? h(View, { style: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.red } }) : null),
+                    h(View, { style: { flex: 1 } },
+                        h(Text, { style: { color: COLORS.text, fontSize: 15, fontWeight: "600" } }, title),
+                        sub ? h(Text, { style: { color: COLORS.sub, fontSize: 12, marginTop: 1 } }, sub) : null),
+                )),
+            h(Pressable, { onPress: () => openFeedSheet(true), style: { margin: 16, padding: 12, borderRadius: 12, backgroundColor: COLORS.border, alignItems: "center" } },
+                h(Text, { style: { color: COLORS.text, fontSize: 15, fontWeight: "700" } }, "Show the overlay now")),
             line(`Ping Feed ${VERSION} diagnostics`),
+            line(`bell hook: ${status.bell || "not started"} · last overlay: ${status.lastSheet || "never"}`),
             line(`channel list hook: ${status.hook} · feed draws ${status.boxRenders} · channels from ${status.channelsSource}`),
             line(`last jump: ${status.lastJump}`),
             line(`last search: ${status.lastSearch || "none"}`),
@@ -494,7 +635,9 @@
             stopped = false;
             let tries = 0;
             const loop = () => {
-                if (stopped || safe(hookChannelList, false)) return;
+                const a = safe(hookChannelList, false);
+                const b = safe(hookBell, false);
+                if (stopped || (a && b)) return;
                 if (++tries < 120) timer = setTimeout(loop, 1000);
             };
             loop();
@@ -503,7 +646,10 @@
             stopped = true;
             safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
             if (timer) clearTimeout(timer);
+            closeSheet();
             unpatches.splice(0).forEach((u) => safe(u));
+            status.hook = "not started";
+            status.bell = "not started";
         },
         settings: Settings,
     };
