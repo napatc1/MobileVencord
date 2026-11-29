@@ -8088,6 +8088,45 @@
     }
   });
 
+  // src/plugins/_core/napatc1updater/index.ts
+  var napatc1updater_exports = {};
+  __export(napatc1updater_exports, {
+    default: () => napatc1updater_default
+  });
+  var timer, napatc1updater_default;
+  var init_napatc1updater = __esm({
+    "src/plugins/_core/napatc1updater/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_update();
+      init_plugins3();
+      timer = null;
+      napatc1updater_default = definePlugin({
+        name: "napatc1 Build Updater",
+        description: "Keeps napatc1's Rain build up to date: downloads new versions in the background for your next launch.",
+        author: [
+          {
+            name: "napatc1",
+            id: 0n
+          }
+        ],
+        id: "core.napatc1updater",
+        version: "1.0.0",
+        start() {
+          timer = setTimeout(() => {
+            Promise.resolve(update_default.nativeDownload()).catch(() => {
+            });
+          }, 15e3);
+        },
+        stop() {
+          if (timer) clearTimeout(timer);
+          timer = null;
+        }
+      });
+    }
+  });
+
   // src/plugins/_core/painter/index.ts
   var painter_exports = {};
   __export(painter_exports, {
@@ -15879,20 +15918,20 @@ ${diag.barTree}`, `--- paths:`);
           }
         }, `hook: ${status.hook}`));
       }
-      var timer = null, stopped = false;
+      var timer2 = null, stopped = false;
       return {
         onLoad() {
           stopped = false;
           var tries = 0;
           var loop = () => {
             if (stopped || safe(hook2, false)) return;
-            if (++tries < 60) timer = setTimeout(loop, 1e3);
+            if (++tries < 60) timer2 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
-          if (timer) clearTimeout(timer);
+          if (timer2) clearTimeout(timer2);
           unpatches9.splice(0).forEach((u) => safe(u));
         },
         settings: Settings12
@@ -16528,7 +16567,7 @@ ${parts.join("\n")}`;
 ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ].join("\n");
       }
-      var timer = null;
+      var timer2 = null;
       function selfRepair(NAME2) {
         var want = safe(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
@@ -16570,7 +16609,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             if (stopped) return;
             safe(sweep);
             safe(applyLook);
-            if (++tries < 40) timer = setTimeout(loop, 3e3);
+            if (++tries < 40) timer2 = setTimeout(loop, 3e3);
           };
           loop();
           if (storage.announcedVersion !== VERSION2) {
@@ -16580,7 +16619,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         onUnload() {
           stopped = true;
-          if (timer) clearTimeout(timer);
+          if (timer2) clearTimeout(timer2);
           unpatches9.splice(0).forEach((u) => safe(u));
           lookUnpatches.splice(0).forEach((u) => safe(u));
           hooked.clear();
@@ -16800,7 +16839,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           });
         }, 8e3);
       }
-      var timer = null;
+      var timer2 = null;
       var stopped = false;
       return {
         onLoad() {
@@ -16810,13 +16849,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var loop = () => {
             if (stopped) return;
             safe(scan);
-            if (++tries < 90) timer = setTimeout(loop, tries < 30 ? 2e3 : 1e4);
+            if (++tries < 90) timer2 = setTimeout(loop, tries < 30 ? 2e3 : 1e4);
           };
           loop();
         },
         onUnload() {
           stopped = true;
-          if (timer) clearTimeout(timer);
+          if (timer2) clearTimeout(timer2);
           unpatches9.splice(0).forEach((u) => safe(u));
           patched.length = 0;
           status.hidden = 0;
@@ -17367,7 +17406,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }), line(`Ping Box ${VERSION2} diagnostics`), line(`channel list hook: ${status.hook} \xB7 box draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
-      var timer = null;
+      var timer2 = null;
       var stopped = false;
       function selfRepair(NAME2) {
         var want = safe(() => vendetta.plugin.manifest.version, null);
@@ -17409,14 +17448,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var tries = 0;
           var loop = () => {
             if (stopped || safe(hookChannelList, false)) return;
-            if (++tries < 120) timer = setTimeout(loop, 1e3);
+            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
           safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer) clearTimeout(timer);
+          if (timer2) clearTimeout(timer2);
           unpatches9.splice(0).forEach((u) => safe(u));
         },
         settings: Settings12
@@ -18312,7 +18351,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, "Show the overlay now")), line(`Ping Feed ${VERSION2} diagnostics`), line(`bell hook: ${status.bell || "not started"} \xB7 last overlay: ${status.lastSheet || "never"}`), line(`channel list hook: ${status.hook} \xB7 feed draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
-      var timer = null;
+      var timer2 = null;
       var stopped = false;
       function selfRepair(NAME2) {
         var want = safe(() => vendetta.plugin.manifest.version, null);
@@ -18356,14 +18395,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             var a = safe(hookChannelList, false);
             var b3 = safe(hookBell, false);
             if (stopped || a && b3) return;
-            if (++tries < 120) timer = setTimeout(loop, 1e3);
+            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
           safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer) clearTimeout(timer);
+          if (timer2) clearTimeout(timer2);
           closeSheet();
           unpatches9.splice(0).forEach((u) => safe(u));
           status.hook = "not started";
@@ -35092,7 +35131,7 @@ render().catch(error => {
         name: filename
       });
       var controller = typeof AbortController === "function" ? new AbortController() : void 0;
-      var timer = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
+      var timer2 = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
       var response;
       try {
         response = yield fetch(`${getApiBase2()}/channels/${channelId}/messages`, {
@@ -35107,7 +35146,7 @@ render().catch(error => {
         var aborted = error?.name === "AbortError";
         throw aborted ? new Error("Upload timed out.") : error;
       } finally {
-        if (timer !== void 0) clearTimeout(timer);
+        if (timer2 !== void 0) clearTimeout(timer2);
       }
       if (!response.ok) {
         var text = yield response.text().catch(() => "");
@@ -35200,10 +35239,10 @@ render().catch(error => {
     var [watermarkDraft, setWatermarkDraft] = (0, import_react40.useState)(watermark);
     (0, import_react40.useEffect)(() => {
       if (watermarkDraft === watermark) return;
-      var timer = setTimeout(() => settings3.updateSettings({
+      var timer2 = setTimeout(() => settings3.updateSettings({
         watermark: watermarkDraft
       }), WATERMARK_DEBOUNCE_MS);
-      return () => clearTimeout(timer);
+      return () => clearTimeout(timer2);
     }, [
       watermarkDraft
     ]);
@@ -41623,6 +41662,14 @@ ${ruleJson}
             return (init_errorboundary(), __toCommonJS(errorboundary_exports)).default;
           } catch (error) {
             console.error("[Failed to compile 'core.errorboundary' from './plugins/_core/errorboundary':", error.message);
+            return null;
+          }
+        },
+        get "core.napatc1updater"() {
+          try {
+            return (init_napatc1updater(), __toCommonJS(napatc1updater_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'core.napatc1updater' from './plugins/_core/napatc1updater':", error.message);
             return null;
           }
         },
