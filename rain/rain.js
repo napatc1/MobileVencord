@@ -15834,10 +15834,66 @@ ${diag.barTree}`, `--- paths:`);
           return fb;
         }
       };
-      var lift = () => typeof storage.lift === "number" ? storage.lift : 28;
+      var lift = () => typeof storage.lift === "number" ? storage.lift : 0;
+      var instant = () => storage.instant !== false;
       var status = {
-        hook: "not started"
+        hook: "not started",
+        draws: 0,
+        buttons: 0,
+        tree: ""
       };
+      var typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
+      function describe(el, depth, out) {
+        if (!el || typeof el !== "object" || depth > 4 || out.length > 40) return out;
+        if (Array.isArray(el)) {
+          el.forEach((c2) => describe(c2, depth, out));
+          return out;
+        }
+        if (!el.props) return out;
+        var fns = Object.keys(el.props).filter((k) => typeof el.props[k] === "function").join(",");
+        out.push(`${"  ".repeat(depth)}${typeName(el.type)}${el.key != null ? "#" + el.key : ""}${fns ? " [" + fns + "]" : ""}`);
+        describe(el.props.children, depth + 1, out);
+        return out;
+      }
+      function fastButtons(el, depth) {
+        if (!el || typeof el !== "object" || depth > 8) return el;
+        if (Array.isArray(el)) {
+          var changed = false;
+          var next = el.map((c2) => {
+            var n2 = fastButtons(c2, depth);
+            if (n2 !== c2) changed = true;
+            return n2;
+          });
+          return changed ? next : el;
+        }
+        if (!el.props) return el;
+        var press = el.props.onPress;
+        if (typeof press === "function") {
+          status.buttons++;
+          var firedAt = 0;
+          var own = el.props.onPressIn;
+          return React32.cloneElement(el, {
+            onPressIn: function onPressIn() {
+              if (typeof own === "function") safe(() => own.apply(this, arguments));
+              firedAt = Date.now();
+              return press.apply(this, arguments);
+            },
+            // the normal "on lift" press still works, but never twice for one tap
+            onPress: function onPress() {
+              if (Date.now() - firedAt < 1500) return;
+              return press.apply(this, arguments);
+            }
+          });
+        }
+        var kids = el.props.children;
+        if (kids && typeof kids === "object") {
+          var n = fastButtons(kids, depth + 1);
+          if (n !== kids) return React32.cloneElement(el, null, ...Array.isArray(n) ? n : [
+            n
+          ]);
+        }
+        return el;
+      }
       var unpatches9 = [];
       function hook2() {
         var mod = safe(() => metro.findByProps("useHasSettingsBadge"), null);
@@ -15850,10 +15906,17 @@ ${diag.barTree}`, `--- paths:`);
         var owner = key ? comp : mod;
         var prop = key || "default";
         unpatches9.push(patcher.after(prop, owner, (args, res) => {
-          if (!res || !lift()) return res;
-          return safe(() => React32.cloneElement(res, {
+          if (!res) return res;
+          status.draws++;
+          if (!status.tree) status.tree = safe(() => describe(res, 0, []).join("\n"), "");
+          var out = res;
+          if (instant()) {
+            status.buttons = 0;
+            out = safe(() => fastButtons(out, 0), out);
+          }
+          if (lift()) out = safe(() => React32.cloneElement(out, {
             style: [
-              res.props && res.props.style,
+              out.props && out.props.style,
               {
                 transform: [
                   {
@@ -15862,25 +15925,59 @@ ${diag.barTree}`, `--- paths:`);
                 ]
               }
             ]
-          }), res);
+          }), out);
+          return out;
         }));
         status.hook = "ok";
         return true;
       }
       function Settings12() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        return h(View54, {
+        var { ScrollView: ScrollView48, Switch: Switch2 } = ReactNative2;
+        return h(ScrollView48, {
           style: {
-            padding: 16
+            flex: 1
+          },
+          contentContainerStyle: {
+            padding: 16,
+            paddingBottom: 60
+          }
+        }, h(View54, {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 16
+          }
+        }, h(View54, {
+          style: {
+            flex: 1
           }
         }, h(Text9, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            fontWeight: "700"
+          }
+        }, "Open on touch"), h(Text9, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            marginTop: 2
+          }
+        }, "Quests / Shop / Nitro / Settings open the moment you touch them, instead of when you lift your finger.")), h(Switch2, {
+          value: instant(),
+          onValueChange: (v2) => {
+            storage.instant = v2;
+            force();
+          }
+        })), h(Text9, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
             lineHeight: 20,
             marginBottom: 12
           }
-        }, "How far to move the Quests / Shop / Nitro / Settings bar up. Close and reopen your profile screen to see the change."), h(View54, {
+        }, "Move the bar up (optional). Close and reopen your profile screen to see changes."), h(View54, {
           style: {
             flexDirection: "row",
             flexWrap: "wrap"
@@ -15916,7 +16013,33 @@ ${diag.barTree}`, `--- paths:`);
             fontSize: 12,
             marginTop: 12
           }
-        }, `hook: ${status.hook}`));
+        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons}`), h(Pressable9, {
+          onPress: () => {
+            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}
+${status.tree}`));
+            safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
+          },
+          style: {
+            marginTop: 12,
+            padding: 12,
+            borderRadius: 12,
+            backgroundColor: COLORS.accent,
+            alignItems: "center"
+          }
+        }, h(Text9, {
+          style: {
+            color: "#FFFFFF",
+            fontWeight: "700"
+          }
+        }, "Copy report")), status.tree ? h(Text9, {
+          selectable: true,
+          style: {
+            color: COLORS.sub,
+            fontSize: 11,
+            marginTop: 12,
+            fontFamily: "Menlo"
+          }
+        }, status.tree) : null);
       }
       var timer2 = null, stopped = false;
       return {
@@ -15960,7 +16083,7 @@ ${diag.barTree}`, `--- paths:`);
       init_plugins3();
       init_shim();
       init_plugin2();
-      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Moves the Quests / Shop / Nitro / Settings bar on your profile up a little, so taps on it don't get eaten by the iPhone's swipe-home area.", plugin_default2));
+      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Makes the Quests / Shop / Nitro / Settings bar on your profile open on the first touch (and can move it up).", plugin_default2));
     }
   });
 
