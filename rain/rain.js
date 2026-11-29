@@ -5492,7 +5492,7 @@
         }
       });
     });
-    var unpatches7 = [
+    var unpatches9 = [
       before("updateTheme", NativeThemeModule, callback),
       instead("resolveSemanticColor", tokenReference.default.meta ?? tokenReference.default.internal, (args, orig) => {
         if (!_colorRef.current) return orig(...args);
@@ -5532,7 +5532,7 @@
         });
       }
     ];
-    return () => unpatches7.forEach((p) => p());
+    return () => unpatches9.forEach((p) => p());
   }
   function extractInfo(themeName, colorObj) {
     var propName = colorObj[extractInfo._sym ??= Object.getOwnPropertySymbols(colorObj)[0]];
@@ -8578,7 +8578,7 @@
   });
 
   // src/plugins/_core/settings/patches/tabs.tsx
-  function patchTabsUI(unpatches7) {
+  function patchTabsUI(unpatches9) {
     var getRows = () => Object.values(registeredSections).flatMap((sect) => sect.map((row) => ({
       [row.key]: {
         type: "pressable",
@@ -8613,7 +8613,7 @@
       }),
       set: (v2) => rendererConfigValue = v2
     });
-    unpatches7.push(() => {
+    unpatches9.push(() => {
       Object.defineProperty(settingConstants, "SETTING_RENDERER_CONFIG", {
         value: origRendererConfig,
         writable: true,
@@ -8621,7 +8621,7 @@
         set: void 0
       });
     });
-    unpatches7.push(after("createList", createListModule, function(args, ret) {
+    unpatches9.push(after("createList", createListModule, function(args, ret) {
       var [config] = args;
       var currentPosition = useSettings.getState().settingsPosition;
       if (config?.sections && Array.isArray(config.sections)) {
@@ -13979,9 +13979,9 @@ Type: ${asset.type}`,
     };
   }
   function patchSettings() {
-    var unpatches7 = new Array();
-    patchTabsUI(unpatches7);
-    return () => unpatches7.forEach((u) => u());
+    var unpatches9 = new Array();
+    patchTabsUI(unpatches9);
+    return () => unpatches9.forEach((u) => u());
   }
   var import_react16, import_react_native37, settings_default2, registeredSections;
   var init_settings4 = __esm({
@@ -14146,7 +14146,7 @@ Type: ${asset.type}`,
   function plugin_default(vendetta) {
     return (() => {
       "use strict";
-      var { metro, patcher, plugin, logger: logger2 } = vendetta;
+      var { metro, patcher, plugin, logger: logger3 } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2, FluxDispatcher: FluxDispatcher2 } = metro.common;
       var { View: View54, Text: Text9, Image: Image19, ScrollView: ScrollView48, Switch: Switch2, Pressable: Pressable9, Modal, Linking: Linking7 } = ReactNative2;
@@ -14164,7 +14164,7 @@ Type: ${asset.type}`,
         hostMounted: false,
         attachMode: "none"
       };
-      var unpatches7 = [];
+      var unpatches9 = [];
       var COLORS = {
         // midnight (theme 3.1): frame #1C1F26, panel #16181D, raised #2B303B
         panel: "#1C1F26",
@@ -14187,7 +14187,7 @@ Type: ${asset.type}`,
       var h = React32.createElement;
       var ExpandedStore = safe(() => metro.findByStoreName("ExpandedGuildFolderStore"));
       var GuildStore2 = safe(() => metro.findByStoreName("GuildStore"));
-      var SelectedGuildStore2 = safe(() => metro.findByStoreName("SelectedGuildStore"));
+      var SelectedGuildStore3 = safe(() => metro.findByStoreName("SelectedGuildStore"));
       var folderSources = [
         () => metro.findByStoreName("SortedGuildStore"),
         () => metro.findByStoreName("UserSettingsProtoStore"),
@@ -14296,7 +14296,7 @@ Type: ${asset.type}`,
           }, 0);
         };
         FluxDispatcher2.subscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle);
-        unpatches7.push(() => FluxDispatcher2.unsubscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle));
+        unpatches9.push(() => FluxDispatcher2.unsubscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle));
         status.autoCollapse = "ok";
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
@@ -14358,7 +14358,7 @@ Type: ${asset.type}`,
         });
       }
       function ColumnBody({ folder, onClose, dimRight, onColumnLayout }) {
-        var selectedId = safe(() => SelectedGuildStore2.getGuildId(), null);
+        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
         var left = typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth;
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         return h(
@@ -14678,7 +14678,7 @@ Type: ${asset.type}`,
         var folder = getFolder(folderId);
         var total = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
         stats.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
-        var selectedId = safe(() => SelectedGuildStore2.getGuildId(), null);
+        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         var body = !folder ? h(Text9, {
           style: {
@@ -14769,7 +14769,7 @@ Type: ${asset.type}`,
           return;
         }
         var guildIds = () => new Set(safe(() => Object.keys(GuildStore2.getGuilds()), []));
-        unpatches7.push(patcher.after("default", mod, (args, res) => {
+        unpatches9.push(patcher.after("default", mod, (args, res) => {
           safe(() => {
             var ids = guildIds();
             var gid = folderIdFromProps(args, ids);
@@ -15207,7 +15207,7 @@ Type: ${asset.type}`,
           stats.msgHook = how;
           return false;
         }
-        unpatches7.push(unMsg);
+        unpatches9.push(unMsg);
         stats.msgHook = how;
         msgHooked = true;
         return true;
@@ -15345,7 +15345,7 @@ Type: ${asset.type}`,
             folder
           }));
         });
-        unpatches7.push(un);
+        unpatches9.push(un);
         stats.cells = "hooked";
       }
       function startGuildContainerPatch() {
@@ -15407,7 +15407,7 @@ Type: ${asset.type}`,
             key: "bf-column-host"
           }));
         });
-        if (unBar) unpatches7.push(unBar);
+        if (unBar) unpatches9.push(unBar);
         status.column = unBar ? status.autoCollapse === "ok" ? "ok (GuildsBar hooked)" : status.autoCollapse : "failed: couldn't patch GuildsBar";
         var unFolder = folderMod && folderMod.default ? patchComponent(folderMod.default, ([props], res) => {
           safe(() => {
@@ -15425,7 +15425,7 @@ Type: ${asset.type}`,
           });
           return res;
         }) : null;
-        if (unFolder) unpatches7.push(unFolder);
+        if (unFolder) unpatches9.push(unFolder);
         safe(hookItemWrapper);
         safe(hookGuildMenuItems);
         var rowMod = modByPath(PATHS.drawerRow);
@@ -15453,7 +15453,7 @@ Type: ${asset.type}`,
               key: "bf-column-host"
             }));
           });
-          unpatches7.push(unRow);
+          unpatches9.push(unRow);
           status.hideIcons += " + drawer row";
           if (status.column.startsWith("ok")) status.column = "ok (GuildsBar + drawer hooked)";
         }
@@ -15721,7 +15721,7 @@ ${diag.barTree}`, `--- paths:`);
             refreshFolders();
           }, 300);
           var msg = `BetterFolders ${VERSION2} | column: ${status.column} | icons: ${status.hideIcons}`;
-          safe(() => logger2.log(msg));
+          safe(() => logger3.log(msg));
           if (storage.announcedVersion !== VERSION2) {
             storage.announcedVersion = VERSION2;
             var autoOff = storage.columnAutoOff || storage.column === false && (storage.columnFails || 0) >= 2;
@@ -15738,7 +15738,7 @@ ${diag.barTree}`, `--- paths:`);
           if (retryTimer) clearTimeout(retryTimer);
           if (msgTimer) clearTimeout(msgTimer);
           setOpenFolder(null);
-          unpatches7.splice(0).forEach((u) => safe(u));
+          unpatches9.splice(0).forEach((u) => safe(u));
           setTimeout(refreshFolders, 100);
         },
         settings: Settings12
@@ -15793,7 +15793,7 @@ ${diag.barTree}`, `--- paths:`);
       };
       var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
       var hooked = /* @__PURE__ */ new Map();
-      var unpatches7 = [];
+      var unpatches9 = [];
       var stopped = false;
       function describeRoot(res) {
         return safe(() => {
@@ -15854,7 +15854,7 @@ ${diag.barTree}`, `--- paths:`);
           }
         });
         if (un) {
-          unpatches7.push(un);
+          unpatches9.push(un);
           hooked.set(`${id}:${key}`, rec);
         }
       }
@@ -16428,7 +16428,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           if (timer) clearTimeout(timer);
-          unpatches7.splice(0).forEach((u) => safe(u));
+          unpatches9.splice(0).forEach((u) => safe(u));
           lookUnpatches.splice(0).forEach((u) => safe(u));
           hooked.clear();
         },
@@ -16486,7 +16486,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
       };
       var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
-      var unpatches7 = [];
+      var unpatches9 = [];
       var patched = [];
       var done = /* @__PURE__ */ new WeakMap();
       var isDone = (o, k) => !!(done.get(o) && done.get(o)[k]);
@@ -16506,11 +16506,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         if (!c2 || isDone(owner, key)) return false;
         var ok = false;
         if (typeof c2 === "function") {
-          unpatches7.push(patcher.instead(key, owner, () => null));
+          unpatches9.push(patcher.instead(key, owner, () => null));
           ok = true;
         } else if (typeof c2 === "object") {
           if (typeof c2.render === "function") {
-            unpatches7.push(patcher.instead("render", c2, () => null));
+            unpatches9.push(patcher.instead("render", c2, () => null));
             ok = true;
           } else if (c2.type) {
             ok = hide(c2, "type", null);
@@ -16664,7 +16664,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           if (timer) clearTimeout(timer);
-          unpatches7.splice(0).forEach((u) => safe(u));
+          unpatches9.splice(0).forEach((u) => safe(u));
           patched.length = 0;
           status.hidden = 0;
         },
@@ -16733,7 +16733,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         lastJump: "none",
         channelsSource: "?"
       };
-      var unpatches7 = [];
+      var unpatches9 = [];
       var cache = {};
       var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
       var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
@@ -17142,7 +17142,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           status.hook = "waiting: channel list not loaded yet";
           return false;
         }
-        unpatches7.push(patcher.after("default", exp, (args, res) => {
+        unpatches9.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
           return h(View54, {
             style: {
@@ -17264,7 +17264,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           stopped = true;
           safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
           if (timer) clearTimeout(timer);
-          unpatches7.splice(0).forEach((u) => safe(u));
+          unpatches9.splice(0).forEach((u) => safe(u));
         },
         settings: Settings12
       };
@@ -17332,7 +17332,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         lastJump: "none",
         channelsSource: "?"
       };
-      var unpatches7 = [];
+      var unpatches9 = [];
       var cache = {};
       var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
       var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
@@ -17976,13 +17976,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (!c2 || !(key2 === "default" || /Notification/.test(key2))) return "continue";
           var after2 = (args, res) => safe(() => addToPress(res, 0), res);
           if (typeof c2 === "function") {
-            unpatches7.push(patcher.after(key2, exp, after2));
+            unpatches9.push(patcher.after(key2, exp, after2));
             n++;
           } else if (typeof c2 === "object" && typeof c2.type === "function") {
-            unpatches7.push(patcher.after("type", c2, after2));
+            unpatches9.push(patcher.after("type", c2, after2));
             n++;
           } else if (typeof c2 === "object" && typeof c2.render === "function") {
-            unpatches7.push(patcher.after("render", c2, after2));
+            unpatches9.push(patcher.after("render", c2, after2));
             n++;
           }
         };
@@ -18004,7 +18004,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           status.hook = "waiting: channel list not loaded yet";
           return false;
         }
-        unpatches7.push(patcher.after("default", exp, (args, res) => {
+        unpatches9.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
           return h(View54, {
             style: {
@@ -18212,7 +18212,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
           if (timer) clearTimeout(timer);
           closeSheet();
-          unpatches7.splice(0).forEach((u) => safe(u));
+          unpatches9.splice(0).forEach((u) => safe(u));
           status.hook = "not started";
           status.bell = "not started";
         },
@@ -18244,6 +18244,621 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_shim();
       init_plugin5();
       pingfeed_default = definePlugin(kettuPlugin("pingfeed", "Ping Feed", "Pings from every server: slides up over notifications when you tap the bell. Tap one to jump straight to the ping.", plugin_default5));
+    }
+  });
+
+  // src/plugins/_napatc1/validchannel/index.ts
+  var validchannel_exports = {};
+  __export(validchannel_exports, {
+    default: () => validchannel_default
+  });
+  function idsInText(text) {
+    return text ? [
+      ...text.matchAll(CHANNEL_REGEX)
+    ].map((m2) => m2[1]) : [];
+  }
+  function idsInComponents(list) {
+    var out = [];
+    for (var c2 of Array.isArray(list) ? list : []) {
+      if (!c2) continue;
+      if (typeof c2.content === "string") out.push(...idsInText(c2.content));
+      if (Array.isArray(c2.components)) out.push(...idsInComponents(c2.components));
+    }
+    return out;
+  }
+  function unknownChannelIds(message) {
+    var ids = [
+      ...idsInText(message.content)
+    ];
+    for (var e of message.embeds ?? []) {
+      ids.push(...idsInText(e.rawTitle), ...idsInText(e.rawDescription));
+      for (var f of e.fields ?? []) ids.push(...idsInText(f.rawName), ...idsInText(f.rawValue));
+    }
+    ids.push(...idsInComponents(message.components));
+    for (var s of message.messageSnapshots ?? []) if (s?.message) ids.push(...idsInText(s.message.content));
+    return [
+      ...new Set(ids)
+    ].filter((id) => !ChannelStore2.getChannel(id));
+  }
+  function fetchChannel(id) {
+    return _async_to_generator(function* () {
+      try {
+        var res = yield RestAPI.get({
+          url: `/channels/${id}`
+        });
+        var ch = res?.body;
+        if (!ch?.id) return "error";
+        if (THREAD_TYPES.has(ch.type)) Dispatcher.dispatch({
+          type: "THREAD_CREATE",
+          channel: ch,
+          isNewlyCreated: false
+        });
+        else Dispatcher.dispatch({
+          type: "CHANNEL_CREATE",
+          channel: ch
+        });
+        return ChannelStore2.getChannel(id) ? "ok" : "error";
+      } catch (e) {
+        return e?.status === 403 || e?.status === 404 ? "no-access" : "error";
+      }
+    })();
+  }
+  function refreshMessage(message) {
+    return _async_to_generator(function* () {
+      var channelId = message.channelId ?? message.channel_id;
+      if (!channelId || !message.id) return;
+      Dispatcher.dispatch({
+        type: "MESSAGE_UPDATE",
+        message: {
+          id: message.id,
+          channel_id: channelId,
+          content: (message.content ?? "") + "\u200B"
+        }
+      });
+      yield sleep(110);
+      Dispatcher.dispatch({
+        type: "MESSAGE_UPDATE",
+        message: {
+          id: message.id,
+          channel_id: channelId,
+          content: message.content ?? ""
+        }
+      });
+    })();
+  }
+  function fixChannels(message, ids) {
+    return _async_to_generator(function* () {
+      var ok = 0, noAccess = 0;
+      for (var i = 0; i < ids.length; i++) {
+        var r = yield fetchChannel(ids[i]);
+        if (r === "ok") ok++;
+        else if (r === "no-access") noAccess++;
+        if (i < ids.length - 1) yield sleep(ids.length > 10 ? 600 : 200);
+      }
+      if (ok) yield refreshMessage(message);
+      var parts = [
+        `Fixed ${ok}/${ids.length}`
+      ];
+      if (noAccess) parts.push(`${noAccess} you can't see (no access or deleted)`);
+      showToast(parts.join(" \xB7 "), findAssetId2("ic_channel_text"));
+    })();
+  }
+  var ActionSheet2, ActionSheetRowModule, Dispatcher, RestAPI, ChannelStore2, CHANNEL_REGEX, THREAD_TYPES, sleep, unpatches, validchannel_default;
+  var init_validchannel = __esm({
+    "src/plugins/_napatc1/validchannel/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      init_assets();
+      init_patcher();
+      init_toasts();
+      init_findInReactTree();
+      init_metro();
+      init_common();
+      init_plugins3();
+      ActionSheet2 = findByPropsLazy("openLazy", "hideActionSheet");
+      ActionSheetRowModule = findByPropsLazy("ActionSheetRow");
+      Dispatcher = findByPropsLazy("dispatch", "subscribe");
+      RestAPI = findByPropsLazy("get", "post", "del", "patch");
+      ChannelStore2 = findByStoreNameLazy("ChannelStore");
+      CHANNEL_REGEX = /<#(\d{17,20})>/g;
+      THREAD_TYPES = /* @__PURE__ */ new Set([
+        10,
+        11,
+        12
+      ]);
+      sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      unpatches = [];
+      validchannel_default = definePlugin({
+        name: "ValidChannel",
+        description: "Fixes channel mentions that show as #unknown (threads/forum posts not loaded yet). Long-press a message \u2192 Fix #Channels.",
+        author: [
+          {
+            name: "napatc1",
+            id: 0n
+          }
+        ],
+        id: "napatc1.validchannel",
+        version: "1.0.0",
+        start() {
+          unpatches.push(before("openLazy", ActionSheet2, ([comp, key, msg]) => {
+            if (key !== "MessageLongPressActionSheet" || !msg?.message) return;
+            var message = msg.message;
+            var ids = unknownChannelIds(message);
+            if (!ids.length) return;
+            comp.then((instance) => {
+              var unpatch6 = after("default", instance, (_2, component) => {
+                React2.useEffect(() => () => {
+                  unpatch6();
+                }, []);
+                var groups = findInReactTree(component, (c2) => Array.isArray(c2) && c2[0]?.type?.name === "ActionSheetRowGroup");
+                if (!groups?.length) return;
+                var { ActionSheetRow: ActionSheetRow3 } = ActionSheetRowModule;
+                var button = React2.createElement(ActionSheetRow3, {
+                  label: ids.length === 1 ? "Fix 1 #Channel" : `Fix ${ids.length} #Channels`,
+                  icon: React2.createElement(ActionSheetRow3.Icon, {
+                    source: findAssetId2("ic_channel_text") ?? findAssetId2("ic_mention_24px")
+                  }),
+                  onPress: () => {
+                    ActionSheet2.hideActionSheet();
+                    fixChannels(message, ids);
+                  }
+                });
+                for (var g2 of groups) {
+                  var rows = findInReactTree(g2, (c2) => Array.isArray(c2) && c2.some((x2) => x2?.type?.name === "ActionSheetRow"));
+                  if (rows) {
+                    rows.unshift(button);
+                    return;
+                  }
+                }
+                groups.unshift(React2.createElement(ActionSheetRow3.Group, null, button));
+              });
+            }).catch((e) => console.error("[ValidChannel] action sheet patch failed:", e));
+          }));
+        },
+        stop() {
+          for (var u of unpatches) try {
+            u();
+          } catch (unused) {
+          }
+          unpatches = [];
+        }
+      });
+    }
+  });
+
+  // src/plugins/_napatc1/validuser/index.ts
+  var validuser_exports = {};
+  __export(validuser_exports, {
+    default: () => validuser_default
+  });
+  function createDeletedUserPayload(userId) {
+    return {
+      id: userId,
+      username: "Deleted User",
+      global_name: null,
+      globalName: null,
+      discriminator: "0000",
+      avatar: null,
+      avatarDecorationData: null,
+      bot: false,
+      system: false,
+      flags: 0,
+      publicFlags: 0,
+      public_flags: 0,
+      guildMemberAvatars: {}
+    };
+  }
+  function extractIdsFromText(text) {
+    if (!text) return [];
+    return [
+      ...text.matchAll(MENTION_REGEX)
+    ].map((x2) => x2[1]).filter((id) => !isUserCached(id));
+  }
+  function extractIdsFromComponents(components) {
+    var ids = [];
+    if (!Array.isArray(components)) return ids;
+    for (var component of components) {
+      if (!component) continue;
+      if (component.type === 10 || typeof component.content === "string") {
+        ids.push(...extractIdsFromText(component.content));
+      }
+      if (Array.isArray(component.components)) {
+        ids.push(...extractIdsFromComponents(component.components));
+      }
+    }
+    return ids;
+  }
+  function extractAllMentionIds(message) {
+    var ids = [];
+    if (message.content) {
+      ids.push(...extractIdsFromText(message.content));
+    }
+    if (message.embeds && Array.isArray(message.embeds)) {
+      for (var embed of message.embeds) {
+        if (embed.rawTitle) ids.push(...extractIdsFromText(embed.rawTitle));
+        if (embed.rawDescription) ids.push(...extractIdsFromText(embed.rawDescription));
+        if (embed.fields && Array.isArray(embed.fields)) {
+          for (var field of embed.fields) {
+            if (field.rawName) ids.push(...extractIdsFromText(field.rawName));
+            if (field.rawValue) ids.push(...extractIdsFromText(field.rawValue));
+          }
+        }
+      }
+    }
+    if (Array.isArray(message.components)) {
+      ids.push(...extractIdsFromComponents(message.components));
+    }
+    if (Array.isArray(message.messageSnapshots)) {
+      for (var snapshot of message.messageSnapshots) {
+        var snap = snapshot.message;
+        if (snap) {
+          if (snap.content) ids.push(...extractIdsFromText(snap.content));
+          if (snap.embeds && Array.isArray(snap.embeds)) {
+            for (var embed1 of snap.embeds) {
+              if (embed1.rawTitle) ids.push(...extractIdsFromText(embed1.rawTitle));
+              if (embed1.rawDescription) ids.push(...extractIdsFromText(embed1.rawDescription));
+            }
+          }
+          if (Array.isArray(snap.components)) {
+            ids.push(...extractIdsFromComponents(snap.components));
+          }
+        }
+      }
+    }
+    return [
+      ...new Set(ids)
+    ];
+  }
+  function isUserCached(userId) {
+    return !!UserStore2?.getUser?.(userId);
+  }
+  function cloneComponents(components) {
+    var clone = JSON.parse(JSON.stringify(components ?? []));
+    function hasTextNodes(nodes) {
+      for (var node of nodes) {
+        if (!node) continue;
+        if (node.type === 10 || typeof node.content === "string") {
+          node.content = node.content + "\u200B";
+          return true;
+        }
+        if (Array.isArray(node.components) && hasTextNodes(node.components)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    hasTextNodes(clone);
+    return clone;
+  }
+  function hslaStringToInt(hsla) {
+    var match = hsla.match(/^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*[\d.]+\s*)?\)$/i);
+    if (!match) return 1974050;
+    var h = parseFloat(match[1]) / 360;
+    var s = parseFloat(match[2]) / 100;
+    var l = parseFloat(match[3]) / 100;
+    if (s === 0) {
+      var gray = Math.round(l * 255);
+      return gray << 16 | gray << 8 | gray;
+    }
+    var hueToRgb = (p2, q4, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p2 + (q4 - p2) * 6 * t;
+      if (t < 1 / 2) return q4;
+      if (t < 2 / 3) return p2 + (q4 - p2) * (2 / 3 - t) * 6;
+      return p2;
+    };
+    var q3 = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q3;
+    var r = Math.round(hueToRgb(p, q3, h + 1 / 3) * 255);
+    var g2 = Math.round(hueToRgb(p, q3, h) * 255);
+    var b3 = Math.round(hueToRgb(p, q3, h - 1 / 3) * 255);
+    return r << 16 | g2 << 8 | b3;
+  }
+  function normalizeEmbedColor(color2) {
+    if (color2 === void 0 || color2 === null) return 1974050;
+    if (typeof color2 === "number") return color2;
+    if (typeof color2 === "string" && color2.startsWith("hsl")) {
+      return hslaStringToInt(color2);
+    }
+    return 1974050;
+  }
+  function toRawEmbed(embed) {
+    if (!embed) return embed;
+    var raw = {
+      type: embed.type,
+      url: embed.url,
+      color: normalizeEmbedColor(embed.color),
+      timestamp: embed.timestamp,
+      title: embed.rawTitle ?? (typeof embed.title === "string" ? embed.title : void 0),
+      description: embed.rawDescription ?? (typeof embed.description === "string" ? embed.description : void 0),
+      author: embed.author ? {
+        name: embed.author.name,
+        url: embed.author.url,
+        icon_url: embed.author.iconURL ?? embed.author.icon_url,
+        proxy_icon_url: embed.author.iconProxyURL ?? embed.author.proxy_icon_url
+      } : void 0,
+      image: embed.image ? {
+        url: embed.image.url,
+        proxy_url: embed.image.proxyURL,
+        width: embed.image.width,
+        height: embed.image.height
+      } : void 0,
+      thumbnail: embed.thumbnail ? {
+        url: embed.thumbnail.url,
+        proxy_url: embed.thumbnail.proxyURL,
+        width: embed.thumbnail.width,
+        height: embed.thumbnail.height
+      } : void 0,
+      video: embed.video,
+      provider: embed.provider,
+      footer: embed.footer ? {
+        icon_url: embed.footer.iconURL ?? embed.footer.icon_url,
+        proxy_icon_url: embed.footer.iconProxyURL ?? embed.footer.proxy_icon_url,
+        ...embed.footer
+      } : void 0
+    };
+    if (Array.isArray(embed.fields)) {
+      raw.fields = embed.fields.map((field) => ({
+        name: field.rawName ?? (typeof field.name === "string" ? field.name : ""),
+        value: field.rawValue ?? (typeof field.value === "string" ? field.value : ""),
+        inline: field.inline
+      }));
+    }
+    return raw;
+  }
+  function hasComponentsV2Flag(flags) {
+    return typeof flags === "number" && (flags & IS_COMPONENTS_V2) === IS_COMPONENTS_V2;
+  }
+  function forceUIRefresh(channelId, msg) {
+    return _async_to_generator(function* () {
+      var freshContent = msg.content ? msg.content + "\u200B " : " ";
+      var components = msg.components;
+      var embeds = msg.embeds;
+      var hasComponents = Array.isArray(components) && components.length > 0;
+      var isCV2 = hasComponentsV2Flag(msg.flags);
+      Dispatcher2.dispatch({
+        type: "MESSAGE_UPDATE",
+        message: {
+          id: msg.id,
+          channel_id: channelId,
+          content: freshContent,
+          embeds
+        }
+      });
+      yield sleep2(110);
+      if (isCV2) {
+        Dispatcher2.dispatch({
+          type: "MESSAGE_UPDATE",
+          message: {
+            id: msg.id,
+            channel_id: channelId,
+            components: hasComponents ? cloneComponents(components) : components,
+            flags: msg.flags
+          }
+        });
+      } else {
+        Dispatcher2.dispatch({
+          type: "MESSAGE_UPDATE",
+          message: {
+            id: msg.id,
+            channel_id: channelId,
+            content: msg.content,
+            attachments: msg.attachments,
+            embeds: Array.isArray(embeds) && embeds.length > 0 ? embeds.map(toRawEmbed) : embeds,
+            components
+          }
+        });
+      }
+    })();
+  }
+  function fetchUsersViaGateway(userIds) {
+    return _async_to_generator(function* () {
+      var currentGuildId = SelectedGuildStore2?.getGuildId?.();
+      if (!currentGuildId) return false;
+      var ws = GatewayConnection?.getGateway?.();
+      if (!ws) return false;
+      try {
+        ws.send(8, {
+          guild_id: [
+            currentGuildId
+          ],
+          limit: 100,
+          user_ids: userIds,
+          presences: true
+        });
+      } catch (err) {
+        logger2.error("[ValidUser] Gateway send failed:", err);
+        return false;
+      }
+      yield sleep2(400);
+      return true;
+    })();
+  }
+  function fetchUser(userId) {
+    return _async_to_generator(function* () {
+      if (isUserCached(userId)) return;
+      if (typeof UserUtils?.fetchUser === "function") {
+        try {
+          yield UserUtils.fetchUser(userId);
+          return;
+        } catch (e) {
+          logger2.warn(`[ValidUser] UserUtils.fetchUser failed for ${userId}:`, e);
+        }
+      }
+      try {
+        var res = yield RestAPI2.get({
+          url: `/users/${userId}`
+        });
+        if (res.status === 200 && res.body) {
+          Dispatcher2.dispatch({
+            type: "USER_UPDATE",
+            user: res.body
+          });
+          return;
+        }
+      } catch (err) {
+        if (err?.status === 404 || err?.body?.code === 10013) {
+          logger2.warn(`[ValidUser] User ${userId} is confirmed deleted (404/10013).`);
+          Dispatcher2.dispatch({
+            type: "USER_UPDATE",
+            user: createDeletedUserPayload(userId)
+          });
+        } else {
+          logger2.error(`[ValidUser] Network/rate limit error for ${userId}:`, err);
+        }
+      }
+    })();
+  }
+  function fixUnknownMentions(message) {
+    return _async_to_generator(function* () {
+      var ids = extractAllMentionIds(message);
+      var channelId = message.channelId || message.channel_id;
+      var messageId = message.id;
+      if (ids.length === 0) return;
+      var uncachedIds = ids.filter((id) => !isUserCached(id));
+      if (uncachedIds.length > 0) {
+        var BULK_THRESHOLD = 5;
+        var success = false;
+        if (uncachedIds.length > BULK_THRESHOLD && SelectedGuildStore2?.getGuildId?.()) {
+          success = yield fetchUsersViaGateway(uncachedIds);
+        }
+        if (!success) {
+          var safetyDelay = uncachedIds.length > 10 ? 800 : 200;
+          for (var i = 0; i < uncachedIds.length; i++) {
+            var userId = uncachedIds[i];
+            yield fetchUser(userId);
+            if (i < uncachedIds.length - 1) {
+              yield sleep2(safetyDelay);
+            }
+          }
+        }
+      }
+      yield sleep2(200);
+      if (channelId && messageId) {
+        yield forceUIRefresh(channelId, message);
+      }
+    })();
+  }
+  var logger2, getAssetIDByName, ActionSheet3, ActionSheetRowModule2, Dispatcher2, RestAPI2, GatewayConnection, SelectedGuildStore2, UserStore2, UserUtils, AvatarUtils, mentionIconCache, getMentionIcon, sleep2, MENTION_REGEX, IS_COMPONENTS_V2, unpatches2, validuser_default;
+  var init_validuser = __esm({
+    "src/plugins/_napatc1/validuser/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      init_assets();
+      init_patcher();
+      init_findInReactTree();
+      init_metro();
+      init_common();
+      init_plugins3();
+      logger2 = {
+        warn: (...a) => console.warn(...a),
+        error: (...a) => console.error(...a)
+      };
+      getAssetIDByName = (n) => findAssetId2(n);
+      ActionSheet3 = findByPropsLazy("openLazy", "hideActionSheet");
+      ActionSheetRowModule2 = findByPropsLazy("ActionSheetRow");
+      Dispatcher2 = findByPropsLazy("dispatch", "subscribe");
+      RestAPI2 = findByPropsLazy("get", "post", "del", "patch");
+      GatewayConnection = findByPropsLazy("getGateway", "send");
+      SelectedGuildStore2 = findByPropsLazy("getGuildId", "getChannelId");
+      UserStore2 = findByPropsLazy("getUser", "getCurrentUser");
+      UserUtils = findByPropsLazy("fetchProfile", "getUser", "fetchUser");
+      AvatarUtils = findByPropsLazy("getDefaultAvatarURL", "getUserAvatarURL");
+      getMentionIcon = () => mentionIconCache ?? (mentionIconCache = getAssetIDByName("ic_mention_24px") ?? getAssetIDByName("MentionIcon") ?? getAssetIDByName("mention"));
+      sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      MENTION_REGEX = /<@!?(\d{17,19})>/g;
+      IS_COMPONENTS_V2 = 1 << 15;
+      unpatches2 = [];
+      validuser_default = definePlugin({
+        name: "ValidUser",
+        description: "Fixes unresolved user mentions like @unknown-user to a normal clickable mention. Long-press a message \u2192 Fix @Mentions.",
+        author: [
+          {
+            name: "fshin",
+            id: 1381008677301129257n
+          },
+          {
+            name: "o.oer",
+            id: 306810730055729152n
+          },
+          {
+            name: "kmmiio99o",
+            id: 879393496627306587n
+          }
+        ],
+        id: "napatc1.validuser",
+        version: "1.0.0",
+        start() {
+          if (AvatarUtils?.getDefaultAvatarURL) {
+            unpatches2.push(instead("getDefaultAvatarURL", AvatarUtils, (args, orig) => {
+              try {
+                var [id] = args;
+                if (typeof id === "string" || typeof id === "number" || id == null) {
+                  return orig(...args);
+                }
+                return orig(String(id.id ?? "0"), typeof id.discriminator === "string" ? id.discriminator : "0000");
+              } catch (err) {
+                logger2.warn("[ValidUser] getDefaultAvatarURL throw intercepted:", err);
+                return orig("0", "0000");
+              }
+            }));
+          }
+          var unpatchOpenLazy = before("openLazy", ActionSheet3, ([comp, args, msg]) => {
+            if (args !== "MessageLongPressActionSheet" || !msg?.message) return;
+            var message = msg.message;
+            var ids = extractAllMentionIds(message);
+            if (ids.length === 0) return;
+            comp.then((instance) => {
+              var unpatch6 = after("default", instance, (_2, component) => {
+                React2.useEffect(() => () => {
+                  unpatch6();
+                }, []);
+                var groups = findInReactTree(component, (c2) => Array.isArray(c2) && c2[0]?.type?.name === "ActionSheetRowGroup");
+                if (!groups?.length) return;
+                var ActionSheetRow3 = ActionSheetRowModule2.ActionSheetRow;
+                var fixButton = React2.createElement(ActionSheetRow3, {
+                  label: ids.length === 1 ? "Fix 1 @Mention" : `Fix ${ids.length} @Mentions`,
+                  icon: React2.createElement(ActionSheetRow3.Icon, {
+                    source: getMentionIcon()
+                  }),
+                  onPress: () => {
+                    ActionSheet3.hideActionSheet();
+                    fixUnknownMentions(message);
+                  }
+                });
+                var inserted = false;
+                for (var gi = 0; gi < groups.length; gi++) {
+                  var groupChildren = findInReactTree(groups[gi], (c2) => Array.isArray(c2) && c2.some((child) => child?.type?.name === "ActionSheetRow"));
+                  if (!groupChildren) continue;
+                  groupChildren.unshift(fixButton);
+                  inserted = true;
+                  break;
+                }
+                if (!inserted) {
+                  groups.unshift(React2.createElement(ActionSheetRow3.Group, null, fixButton));
+                }
+              });
+            }).catch((err) => {
+              logger2.error("[ValidUser] Action sheet component patch failed:", err);
+            });
+          });
+          unpatches2.push(unpatchOpenLazy);
+        },
+        stop() {
+          for (var unpatch6 of unpatches2) {
+            try {
+              unpatch6();
+            } catch (unused) {
+            }
+          }
+          unpatches2 = [];
+        }
+      });
     }
   });
 
@@ -19676,7 +20291,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   __export(animatedprofiles_exports, {
     default: () => animatedprofiles_default
   });
-  var unpatches, animatedprofiles_default;
+  var unpatches3, animatedprofiles_default;
   var init_animatedprofiles = __esm({
     "src/plugins/animatedprofiles/index.tsx"() {
       "use strict";
@@ -19688,7 +20303,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_userpfp();
       init_settings7();
       init_storage7();
-      unpatches = [];
+      unpatches3 = [];
       animatedprofiles_default = definePlugin({
         name: "AnimatedProfiles",
         description: "Custom animated profile pictures and backgrounds using UserPFP and UserBG",
@@ -19707,19 +20322,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (isBGEnabled()) {
             fetchData();
             var bgPatcher = createUserBGPatcher(isBGEnabled);
-            unpatches.push(bgPatcher());
+            unpatches3.push(bgPatcher());
           }
           if (isPFPEnabled()) {
             fetchData2();
             var pfpPatcher = createUserPFPPatcher(isPFPEnabled);
-            unpatches.push(pfpPatcher());
+            unpatches3.push(pfpPatcher());
           }
         },
         stop() {
-          for (var unpatch6 of unpatches) {
+          for (var unpatch6 of unpatches3) {
             unpatch6?.();
           }
-          unpatches = [];
+          unpatches3 = [];
         },
         settings: AnimatedProfilesSettings
       });
@@ -20049,7 +20664,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   __export(betterchatbuttons_exports, {
     default: () => betterchatbuttons_default
   });
-  var ChatInputActions, ChatInputSendButton, ChatInputRightActions, actionsRef, unpatches2, betterchatbuttons_default;
+  var ChatInputActions, ChatInputSendButton, ChatInputRightActions, actionsRef, unpatches4, betterchatbuttons_default;
   var init_betterchatbuttons = __esm({
     "src/plugins/betterchatbuttons/index.ts"() {
       "use strict";
@@ -20066,7 +20681,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       ChatInputActions = findByTypeDisplayName("ChatInputActions");
       ChatInputSendButton = findByTypeDisplayName("ChatInputSendButton");
       ChatInputRightActions = findByTypeDisplayName("ChatInputRightActions");
-      unpatches2 = [];
+      unpatches4 = [];
       betterchatbuttons_default = definePlugin({
         name: "BetterChatButtons",
         description: "Customize all the annoying chat buttons",
@@ -20079,7 +20694,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return _async_to_generator(function* () {
             var state2 = useBetterChatButtonsSettings.getState();
             if (ChatInputSendButton?.type) {
-              unpatches2.push(after("render", ChatInputSendButton.type, (args, tree) => {
+              unpatches4.push(after("render", ChatInputSendButton.type, (args, tree) => {
                 var item = tree?.props?.children?.props?.items?.[0];
                 if (item && state2.hide?.voice) {
                   item.sendVoiceMessageEnabled = false;
@@ -20088,22 +20703,22 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               }));
             }
             if (ChatInputRightActions?.type) {
-              unpatches2.push(before("render", ChatInputRightActions.type, ([props]) => {
+              unpatches4.push(before("render", ChatInputRightActions.type, ([props]) => {
                 if (props) props.shouldShowGiftButton = !state2.hide?.gift;
               }));
             }
             if (ChatInputActions?.type) {
-              unpatches2.push(before("render", ChatInputActions.type, ([props, ref]) => {
+              unpatches4.push(before("render", ChatInputActions.type, ([props, ref]) => {
                 if (props.isAppLauncherEnabled) props.isAppLauncherEnabled = !state2.hide.app;
                 props.canStartThreads = state2.show?.thread || !state2.hide.thread;
                 props.shouldShowGiftButton = !state2.hide.gift;
                 actionsRef = ref;
               }));
-              unpatches2.push(after("render", ChatInputActions.type, () => {
+              unpatches4.push(after("render", ChatInputActions.type, () => {
                 setImmediate(() => setImmediate(() => {
                   if (actionsRef?.current) {
                     var { onDismissActions } = actionsRef.current;
-                    unpatches2.push(() => actionsRef.current.onDismissActions = onDismissActions);
+                    unpatches4.push(() => actionsRef.current.onDismissActions = onDismissActions);
                     actionsRef.current.onDismissActions = () => {
                       if (state2.dismiss?.actions) return onDismissActions();
                     };
@@ -20115,11 +20730,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         stop() {
           try {
-            for (var unpatch6 of unpatches2) unpatch6();
+            for (var unpatch6 of unpatches4) unpatch6();
           } catch (error) {
             logger.log(error);
           }
-          unpatches2.length = 0;
+          unpatches4.length = 0;
         },
         settings: BetterChatButtonsSettings
       });
@@ -20795,12 +21410,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ],
         settings: Settings,
         eagerStart() {
-          var UserStore2 = findByStoreName("UserStore");
+          var UserStore3 = findByStoreName("UserStore");
           var { transitionToGuild } = findByProps("transitionToGuild") || {};
           var { openUserSettings } = findByProps("openUserSettings") || {};
           var { IconButton: IconButton2 } = findByProps("IconButton") || {};
           var options = {
-            UserStore: UserStore2,
+            UserStore: UserStore3,
             transitionToGuild,
             openUserSettings,
             IconButton: IconButton2
@@ -20816,7 +21431,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               patches8.push(...patchActual(ThemedYouBarModule, options));
             }
           }
-          UserStore2?.emitChange?.();
+          UserStore3?.emitChange?.();
         },
         stop() {
           for (var unpatch6 of patches8) {
@@ -22311,7 +22926,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, sendBtnRef, Pressable3, View28, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches3, chatboxavatar_default;
+  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, sendBtnRef, Pressable3, View28, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches5, chatboxavatar_default;
   var init_chatboxavatar = __esm({
     "src/plugins/chatboxavatar/index.tsx"() {
       "use strict";
@@ -22339,7 +22954,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       showUserProfileActionSheet4 = findByNameLazy("showUserProfileActionSheet");
       ProfileNavigation = findByPropsLazy("getRootNavigationRef");
       showYouAccountActionSheetByProp = findByPropsLazy("showYouAccountActionSheet");
-      unpatches3 = [];
+      unpatches5 = [];
       chatboxavatar_default = definePlugin({
         name: "ChatboxAvatar",
         description: "Adds your avatar to the chatbox.",
@@ -22353,13 +22968,13 @@ ${pendingInsertLink}` : pendingInsertLink;
         start() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches3.push(after("render", ChatInputSendButton2.type, (args, ret) => {
+            unpatches5.push(after("render", ChatInputSendButton2.type, (args, ret) => {
               setImmediate(() => {
                 setImmediate(() => {
                   if (args?.[1]?.current) {
                     sendBtnRef = args[1].current;
                     var origSetHasText = sendBtnRef?.setHasText;
-                    unpatches3.push(() => {
+                    unpatches5.push(() => {
                       if (sendBtnRef && origSetHasText) sendBtnRef.setHasText = origSetHasText;
                     });
                     if (sendBtnRef) {
@@ -22377,7 +22992,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         eagerStart() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches3.push(after("render", ChatInputActions2.type, (args, ret) => {
+            unpatches5.push(after("render", ChatInputActions2.type, (args, ret) => {
               return /* @__PURE__ */ import_react23.default.createElement(View28, {
                 style: {
                   flexDirection: "row",
@@ -22388,8 +23003,8 @@ ${pendingInsertLink}` : pendingInsertLink;
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches3) unpatch6?.();
-          unpatches3.length = 0;
+          for (var unpatch6 of unpatches5) unpatch6?.();
+          unpatches5.length = 0;
         }
       });
     }
@@ -23603,7 +24218,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     return render(props);
   }
   function stop() {
-    for (var unpatch6 of unpatches4.splice(0).reverse()) {
+    for (var unpatch6 of unpatches6.splice(0).reverse()) {
       try {
         unpatch6();
       } catch (error) {
@@ -23611,7 +24226,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       }
     }
   }
-  var import_react27, CosmeticPreviewContext, previewScope, unpatches4, declutter_default;
+  var import_react27, CosmeticPreviewContext, previewScope, unpatches6, declutter_default;
   var init_declutter = __esm({
     "src/plugins/declutter/index.ts"() {
       "use strict";
@@ -23636,7 +24251,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           props
         }))
       };
-      unpatches4 = [];
+      unpatches6 = [];
       declutter_default = definePlugin({
         name: "Declutter",
         description: "Hide server boost goals, DM activity cards, profile cosmetics and payment settings",
@@ -23650,8 +24265,8 @@ ${pendingInsertLink}` : pendingInsertLink;
           stop();
           try {
             var settings3 = () => useDeclutterSettings.getState();
-            unpatches4.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead));
-            unpatches4.push(...installProfileAndPaymentSurfaces({
+            unpatches6.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead));
+            unpatches6.push(...installProfileAndPaymentSurfaces({
               byName: findByName,
               byTypeName: findByTypeName,
               byProps: findByProps
@@ -24607,7 +25222,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var FormTitle, View35, FlatList2, Image14, TextStyleSheet2, Text4, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils, defaultAvatars;
+  var FormTitle, View35, FlatList2, Image14, TextStyleSheet2, Text4, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils2, defaultAvatars;
   var init_Preset = __esm({
     "src/plugins/decor/ui/components/Preset.tsx"() {
       "use strict";
@@ -24635,7 +25250,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           backgroundColor: semanticColors.BACKGROUND_SECONDARY
         }
       }));
-      UserUtils = findByProps("getUser", "fetchCurrentUser");
+      UserUtils2 = findByProps("getUser", "fetchCurrentUser");
       defaultAvatars = [
         findAssetId2("default_avatar_0"),
         findAssetId2("default_avatar_1"),
@@ -24743,7 +25358,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 /* @__PURE__ */ jsx(Pressable5, {
                   onPress: () => UserStore.getUser(selectedDecoration.authorId) ? showUserProfile({
                     userId: selectedDecoration.authorId
-                  }) : UserUtils2.getUser(selectedDecoration.authorId).then(() => showUserProfile({
+                  }) : UserUtils3.getUser(selectedDecoration.authorId).then(() => showUserProfile({
                     userId: selectedDecoration.authorId
                   })),
                   pointerEvents: "box-only",
@@ -24831,7 +25446,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var View37, ActivityIndicator2, Pressable5, TextStyleSheet3, Text5, Parser2, showUserProfile, UserUtils2, useStyles11;
+  var View37, ActivityIndicator2, Pressable5, TextStyleSheet3, Text5, Parser2, showUserProfile, UserUtils3, useStyles11;
   var init_DecorationPicker = __esm({
     "src/plugins/decor/ui/components/DecorationPicker.tsx"() {
       "use strict";
@@ -24856,7 +25471,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ({ TextStyleSheet: TextStyleSheet3, Text: Text5 } = findByProps("TextStyleSheet"));
       Parser2 = findByProps("parse", "parseToAST");
       ({ showUserProfile } = findByProps("showUserProfile"));
-      UserUtils2 = findByProps("getUser", "fetchCurrentUser");
+      UserUtils3 = findByProps("getUser", "fetchCurrentUser");
       useStyles11 = createStyles((_2) => ({
         decorationListContainer: {
           paddingVertical: 12,
@@ -25852,7 +26467,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(expressionutils_exports, {
     default: () => expressionutils_default
   });
-  var unpatches5, expressionutils_default;
+  var unpatches7, expressionutils_default;
   var init_expressionutils = __esm({
     "src/plugins/expressionutils/index.ts"() {
       "use strict";
@@ -25866,7 +26481,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_patchMessageEmojiActionSheet();
       init_settings16();
       init_stickerutils();
-      unpatches5 = [];
+      unpatches7 = [];
       expressionutils_default = definePlugin({
         name: "ExpressionUtils",
         description: "Manage emojis and stickers with ease. Adds context menu options to emojis and stickers.",
@@ -25881,17 +26496,17 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             try {
               var unpatch6 = patchMessageEmojiActionSheet();
-              unpatches5.push(unpatch6);
+              unpatches7.push(unpatch6);
               var stickerUnpatch = patchStickerActionSheet();
-              unpatches5.push(stickerUnpatch);
+              unpatches7.push(stickerUnpatch);
             } catch (e) {
               console.error("[ExpressionUtils] Plugin initialization error:", e);
             }
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches5) unpatch6();
-          unpatches5.length = 0;
+          for (var unpatch6 of unpatches7) unpatch6();
+          unpatches7.length = 0;
         },
         settings: settings_default5
       });
@@ -28654,9 +29269,9 @@ ${pendingInsertLink}` : pendingInsertLink;
             var separator2 = new RegExp(EDIT_HISTORY_SEPARATOR, "gmi");
             if (separator2.test(msg.content) && data2.buttons) {
               var React32 = require_react();
-              var ActionSheet3 = findByName("ActionSheet");
+              var ActionSheet5 = findByName("ActionSheet");
               var FormRow3 = findByName("FormRow");
-              var getAssetIDByName = findByProps("getAssetIDByName")?.getAssetIDByName;
+              var getAssetIDByName2 = findByProps("getAssetIDByName")?.getAssetIDByName;
               var FluxDispatcher2 = findByProps("dispatch", "_subscriptions");
               data2.buttons.push(React32.createElement(FormRow3, {
                 label: "Remove Edit History",
@@ -28664,7 +29279,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   style: {
                     opacity: 1
                   },
-                  src: getAssetIDByName ? getAssetIDByName("ic_edit_24px") : void 0
+                  src: getAssetIDByName2 ? getAssetIDByName2("ic_edit_24px") : void 0
                 }),
                 onPress: () => {
                   try {
@@ -28685,10 +29300,10 @@ ${pendingInsertLink}` : pendingInsertLink;
                         }
                       });
                     }
-                    if (ActionSheet3?.hideActionSheet) {
-                      ActionSheet3.hideActionSheet();
+                    if (ActionSheet5?.hideActionSheet) {
+                      ActionSheet5.hideActionSheet();
                     }
-                    showToast("[MessageLogger] Edit history removed", getAssetIDByName ? getAssetIDByName("ic_edit_24px") : void 0);
+                    showToast("[MessageLogger] Edit history removed", getAssetIDByName2 ? getAssetIDByName2("ic_edit_24px") : void 0);
                   } catch (e) {
                     console.error("[MessageLogger] Remove edit history error:", e);
                   }
@@ -32941,19 +33556,19 @@ ${pendingInsertLink}` : pendingInsertLink;
         var _loop2 = function(name2) {
           var mod = findByName(name2, false);
           if (mod) {
-            unpatches7.push(after("default", mod, patchFn));
+            unpatches9.push(after("default", mod, patchFn));
           } else {
             var nameFilter = (exports) => exports?.name === name2 || exports?.default?.name === name2 ? exports : void 0;
             var cancel = waitFor(nameFilter, (exports) => {
-              unpatches7.push(after("default", exports, patchFn));
+              unpatches9.push(after("default", exports, patchFn));
             });
-            unpatches7.push(cancel);
+            unpatches9.push(cancel);
           }
         };
-        var unpatches7 = [];
+        var unpatches9 = [];
         for (var name of NAMES) _loop2(name);
         return () => {
-          for (var fn of unpatches7) fn();
+          for (var fn of unpatches9) fn();
         };
       });
     }
@@ -33517,7 +34132,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(platformindicators_exports, {
     default: () => platformindicators_default
   });
-  var View47, Text7, unpatches6, platformindicators_default;
+  var View47, Text7, unpatches8, platformindicators_default;
   var init_platformindicators = __esm({
     "src/plugins/platformindicators/index.tsx"() {
       "use strict";
@@ -33538,7 +34153,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_StatusIcons();
       init_storage27();
       ({ View: View47, Text: Text7 } = ReactNative);
-      unpatches6 = [];
+      unpatches8 = [];
       platformindicators_default = definePlugin({
         name: "PlatformIndicators",
         description: "Shows platform indicators on users",
@@ -33552,7 +34167,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             waitForHydration(usePlatformIndicatorSettings);
             var debugLabels = false;
-            unpatches6.push(after("default", findByName("ChannelHeader", false), (args, res) => {
+            unpatches8.push(after("default", findByName("ChannelHeader", false), (args, res) => {
               if (!platformIndicatorSettings.dmTopBar) return;
               if (!(res.type?.type?.name === "PrivateChannelHeader")) return;
               after("type", res.type, (args2, res2) => {
@@ -33603,7 +34218,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               });
             }));
             var UserProfileContent = findByTypeName("UserProfileContent");
-            unpatches6.push(after("type", UserProfileContent, (args, res) => {
+            unpatches8.push(after("type", UserProfileContent, (args, res) => {
               var primaryInfo = findInReactTree(res, (c2) => c2?.type?.name === "PrimaryInfo");
               after("type", primaryInfo, (args2, res2) => {
                 if (res2?.type?.name === "UserProfilePrimaryInfo") {
@@ -33624,7 +34239,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               });
             }));
             var DisplayName2 = findByProps("DisplayName");
-            unpatches6.push(after("DisplayName", DisplayName2, (args, res) => {
+            unpatches8.push(after("DisplayName", DisplayName2, (args, res) => {
               var user = args[0]?.user;
               if (user === void 0) return;
               if (!res) return;
@@ -33635,7 +34250,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }));
             }));
             var Status2 = findByName("Status", false);
-            unpatches6.push(before("default", Status2, (args) => {
+            unpatches8.push(before("default", Status2, (args) => {
               if (!args) return;
               if (!args[0]) return;
               if (!platformIndicatorSettings.removeDefaultMobile) return;
@@ -33643,7 +34258,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             }));
             var Rows = findByProps("GuildMemberRow");
             if (Rows?.GuildMemberRow) {
-              unpatches6.push(after("type", Rows.GuildMemberRow, (args, res) => {
+              unpatches8.push(after("type", Rows.GuildMemberRow, (args, res) => {
                 var user = args[0]?.user;
                 if (!platformIndicatorSettings.userList) return;
                 var statusIconsView = findInReactTree(res, (c2) => c2.key === "GuildMemberRowStatusIconsView");
@@ -33690,7 +34305,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   ]
                 }, "TabsV2MemberListStatusIconsView");
                 if (!patchedAvatar && res.props.icon?.type) {
-                  unpatches6.push(before("type", res.props.icon.type, (args2) => {
+                  unpatches8.push(before("type", res.props.icon.type, (args2) => {
                     if (platformIndicatorSettings.removeDefaultMobile) {
                       args2[0].isMobileOnline = false;
                     }
@@ -33699,9 +34314,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }
             };
-            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches6.push(after("type", UserRow, rowPatch2)));
+            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches8.push(after("type", UserRow, rowPatch2)));
             var MessagesItemChannelContent = findByTypeName("MessagesItemChannelContent");
-            unpatches6.push(after("type", MessagesItemChannelContent, (args, res) => {
+            unpatches8.push(after("type", MessagesItemChannelContent, (args, res) => {
               var channel = args[0]?.channel;
               if (channel?.recipients?.length === 1) {
                 var userId = channel.recipients[0];
@@ -33723,8 +34338,8 @@ ${pendingInsertLink}` : pendingInsertLink;
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches6) unpatch6();
-          unpatches6.length = 0;
+          for (var unpatch6 of unpatches8) unpatch6();
+          unpatches8.length = 0;
         },
         settings: Settings6
       });
@@ -35148,7 +35763,7 @@ render().catch(error => {
   });
 
   // src/plugins/reviewdb/components/ActionSheet.tsx
-  var _ActionSheet, BottomSheetTitleHeader2, ActionSheetCloseButton3, LazyActionSheet4, openLazy, hideActionSheet8, ActionSheet2;
+  var _ActionSheet, BottomSheetTitleHeader2, ActionSheetCloseButton3, LazyActionSheet4, openLazy, hideActionSheet8, ActionSheet4;
   var init_ActionSheet2 = __esm({
     "src/plugins/reviewdb/components/ActionSheet.tsx"() {
       "use strict";
@@ -35163,7 +35778,7 @@ render().catch(error => {
       ({ ActionSheetCloseButton: ActionSheetCloseButton3 } = findByProps("ActionSheetCloseButton"));
       LazyActionSheet4 = findByProps("openLazy", "hideActionSheet");
       ({ openLazy, hideActionSheet: hideActionSheet8 } = LazyActionSheet4);
-      ActionSheet2 = (props) => {
+      ActionSheet4 = (props) => {
         return /* @__PURE__ */ jsx(_ActionSheet, {
           header: /* @__PURE__ */ jsx(BottomSheetTitleHeader2, {
             title: props.title,
@@ -35181,7 +35796,7 @@ render().catch(error => {
           })
         });
       };
-      ActionSheet2.open = (sheet, props) => {
+      ActionSheet4.open = (sheet, props) => {
         openLazy(new Promise((res) => {
           res({
             default: sheet
@@ -35795,7 +36410,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/reviewdb/components/ReviewActionSheet.tsx
   function ReviewActionSheet({ userId }) {
-    return /* @__PURE__ */ jsx(ActionSheet2, {
+    return /* @__PURE__ */ jsx(ActionSheet4, {
       title: "Reviews",
       children: /* @__PURE__ */ jsx(ReactNative.ScrollView, {
         style: {
@@ -35838,7 +36453,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           args[0].menu.items.push({
             label: "Reviews",
             action: () => {
-              ActionSheet2.open(ReviewActionSheet, {
+              ActionSheet4.open(ReviewActionSheet, {
                 userId
               });
             }
@@ -35906,7 +36521,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         children: /* @__PURE__ */ jsx(TableRow4, {
           label: "Reviews",
           onPress: () => {
-            ActionSheet2.open(ReviewActionSheet, {
+            ActionSheet4.open(ReviewActionSheet, {
               userId
             });
           }
@@ -40922,6 +41537,22 @@ ${ruleJson}
             return null;
           }
         },
+        get "napatc1.validchannel"() {
+          try {
+            return (init_validchannel(), __toCommonJS(validchannel_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'napatc1.validchannel' from './plugins/_napatc1/validchannel':", error.message);
+            return null;
+          }
+        },
+        get "napatc1.validuser"() {
+          try {
+            return (init_validuser(), __toCommonJS(validuser_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'napatc1.validuser' from './plugins/_napatc1/validuser':", error.message);
+            return null;
+          }
+        },
         get "accountswitcher"() {
           try {
             return (init_accountswitcher(), __toCommonJS(accountswitcher_exports)).default;
@@ -41591,7 +42222,7 @@ ${ruleJson}
   }
   if (typeof globalThis.__r === "undefined") {
     deferredCalls = [];
-    unpatches7 = /* @__PURE__ */ new Set();
+    unpatches9 = /* @__PURE__ */ new Set();
     deferMethodExecution = (object, method, condition, resume, returnWith) => {
       var restore = instead3(method, object, function(args, original) {
         if (!condition || condition(...args)) {
@@ -41606,7 +42237,7 @@ ${ruleJson}
         }
         return original.apply(this, args);
       });
-      unpatches7.add(restore);
+      unpatches9.add(restore);
     };
     resumeDeferred = () => {
       for (var queue of deferredCalls) {
@@ -41641,8 +42272,8 @@ ${ruleJson}
       }
       var startDiscord = () => _async_to_generator(function* () {
         yield initializeRain();
-        unpatches7.forEach((fn) => fn());
-        unpatches7.clear();
+        unpatches9.forEach((fn) => fn());
+        unpatches9.clear();
         originalRequire(0);
         resumeDeferred();
         var { initPlugins: initPlugins2 } = (init_index(), __toCommonJS(index_exports));
@@ -41687,7 +42318,7 @@ ${ruleJson}
   }
   var _requireFunc;
   var deferredCalls;
-  var unpatches7;
+  var unpatches9;
   var deferMethodExecution;
   var resumeDeferred;
   var onceIndexRequired;
