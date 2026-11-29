@@ -15772,8 +15772,161 @@ ${diag.barTree}`, `--- paths:`);
     }
   });
 
-  // src/plugins/_napatc1/midnightlayout/plugin.js
+  // src/plugins/_napatc1/liftbuttons/plugin.js
   function plugin_default2(vendetta) {
+    return (() => {
+      "use strict";
+      var { metro, patcher, plugin } = vendetta;
+      var { storage } = plugin;
+      var { React: React32, ReactNative: ReactNative2 } = metro.common;
+      var { View: View54, Text: Text9, Pressable: Pressable9 } = ReactNative2;
+      var h = React32.createElement;
+      var COLORS = {
+        text: "#E3E8F4",
+        sub: "#8592AD",
+        accent: "#3673CB",
+        border: "#3A4150"
+      };
+      var safe = (fn, fb) => {
+        try {
+          var r = fn();
+          return r === void 0 ? fb : r;
+        } catch (e) {
+          return fb;
+        }
+      };
+      var lift = () => typeof storage.lift === "number" ? storage.lift : 28;
+      var status = {
+        hook: "not started"
+      };
+      var unpatches9 = [];
+      function hook2() {
+        var mod = safe(() => metro.findByProps("useHasSettingsBadge"), null);
+        var comp = mod && mod.default;
+        if (!comp) {
+          status.hook = "waiting: button bar not loaded yet";
+          return false;
+        }
+        var key = typeof comp.type === "function" ? "type" : typeof comp.render === "function" ? "render" : null;
+        var owner = key ? comp : mod;
+        var prop = key || "default";
+        unpatches9.push(patcher.after(prop, owner, (args, res) => {
+          if (!res || !lift()) return res;
+          return safe(() => React32.cloneElement(res, {
+            style: [
+              res.props && res.props.style,
+              {
+                transform: [
+                  {
+                    translateY: -lift()
+                  }
+                ]
+              }
+            ]
+          }), res);
+        }));
+        status.hook = "ok";
+        return true;
+      }
+      function Settings12() {
+        var [, force] = React32.useReducer((x2) => x2 + 1, 0);
+        return h(View54, {
+          style: {
+            padding: 16
+          }
+        }, h(Text9, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 14,
+            lineHeight: 20,
+            marginBottom: 12
+          }
+        }, "How far to move the Quests / Shop / Nitro / Settings bar up. Close and reopen your profile screen to see the change."), h(View54, {
+          style: {
+            flexDirection: "row",
+            flexWrap: "wrap"
+          }
+        }, [
+          0,
+          16,
+          28,
+          40,
+          56
+        ].map((n) => h(Pressable9, {
+          key: n,
+          onPress: () => {
+            storage.lift = n;
+            force();
+          },
+          style: {
+            paddingVertical: 10,
+            paddingHorizontal: 16,
+            borderRadius: 12,
+            marginRight: 8,
+            marginBottom: 8,
+            backgroundColor: lift() === n ? COLORS.accent : COLORS.border
+          }
+        }, h(Text9, {
+          style: {
+            color: "#FFFFFF",
+            fontWeight: "700"
+          }
+        }, n === 0 ? "Off" : `${n}`)))), h(Text9, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 12,
+            marginTop: 12
+          }
+        }, `hook: ${status.hook}`));
+      }
+      var timer = null, stopped = false;
+      return {
+        onLoad() {
+          stopped = false;
+          var tries = 0;
+          var loop = () => {
+            if (stopped || safe(hook2, false)) return;
+            if (++tries < 60) timer = setTimeout(loop, 1e3);
+          };
+          loop();
+        },
+        onUnload() {
+          stopped = true;
+          if (timer) clearTimeout(timer);
+          unpatches9.splice(0).forEach((u) => safe(u));
+        },
+        settings: Settings12
+      };
+    })();
+  }
+  var init_plugin2 = __esm({
+    "src/plugins/_napatc1/liftbuttons/plugin.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+    }
+  });
+
+  // src/plugins/_napatc1/liftbuttons/index.ts
+  var liftbuttons_exports = {};
+  __export(liftbuttons_exports, {
+    default: () => liftbuttons_default
+  });
+  var liftbuttons_default;
+  var init_liftbuttons = __esm({
+    "src/plugins/_napatc1/liftbuttons/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_plugins3();
+      init_shim();
+      init_plugin2();
+      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Moves the Quests / Shop / Nitro / Settings bar on your profile up a little, so taps on it don't get eaten by the iPhone's swipe-home area.", plugin_default2));
+    }
+  });
+
+  // src/plugins/_napatc1/midnightlayout/plugin.js
+  function plugin_default3(vendetta) {
     return (() => {
       "use strict";
       var { metro, patcher, plugin } = vendetta;
@@ -16436,7 +16589,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
     })();
   }
-  var init_plugin2 = __esm({
+  var init_plugin3 = __esm({
     "src/plugins/_napatc1/midnightlayout/plugin.js"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -16458,13 +16611,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_promiseAllSettled();
       init_plugins3();
       init_shim();
-      init_plugin2();
-      midnightlayout_default = definePlugin(kettuPlugin("midnightlayout", "Midnight Layout", "Midnight's rounded, floating-panel look: rounded chat, message box, channel list and DMs list.", plugin_default2));
+      init_plugin3();
+      midnightlayout_default = definePlugin(kettuPlugin("midnightlayout", "Midnight Layout", "Midnight's rounded, floating-panel look: rounded chat, message box, channel list and DMs list.", plugin_default3));
     }
   });
 
   // src/plugins/_napatc1/nosuggested/plugin.js
-  function plugin_default3(vendetta) {
+  function plugin_default4(vendetta) {
     return (() => {
       "use strict";
       var { metro, patcher, plugin } = vendetta;
@@ -16672,7 +16825,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
     })();
   }
-  var init_plugin3 = __esm({
+  var init_plugin4 = __esm({
     "src/plugins/_napatc1/nosuggested/plugin.js"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -16693,13 +16846,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_promiseAllSettled();
       init_plugins3();
       init_shim();
-      init_plugin3();
-      nosuggested_default = definePlugin(kettuPlugin("nosuggested", "No Suggested", "Hides the Suggested channels section in servers (only on your screen).", plugin_default3));
+      init_plugin4();
+      nosuggested_default = definePlugin(kettuPlugin("nosuggested", "No Suggested", "Hides the Suggested channels section in servers (only on your screen).", plugin_default4));
     }
   });
 
   // src/plugins/_napatc1/pingbox/plugin.js
-  function plugin_default4(vendetta) {
+  function plugin_default5(vendetta) {
     return (() => {
       "use strict";
       var { metro, patcher, plugin } = vendetta;
@@ -17270,7 +17423,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
     })();
   }
-  var init_plugin4 = __esm({
+  var init_plugin5 = __esm({
     "src/plugins/_napatc1/pingbox/plugin.js"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -17292,13 +17445,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_promiseAllSettled();
       init_plugins3();
       init_shim();
-      init_plugin4();
-      pingbox_default = definePlugin(kettuPlugin("pingbox", "Ping Box", "Pinged channels at the top of each server's channel list. Tap one to jump straight to the ping.", plugin_default4));
+      init_plugin5();
+      pingbox_default = definePlugin(kettuPlugin("pingbox", "Ping Box", "Pinged channels at the top of each server's channel list. Tap one to jump straight to the ping.", plugin_default5));
     }
   });
 
   // src/plugins/_napatc1/pingfeed/plugin.js
-  function plugin_default5(vendetta) {
+  function plugin_default6(vendetta) {
     return (() => {
       "use strict";
       var { metro, patcher, plugin } = vendetta;
@@ -18220,7 +18373,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
     })();
   }
-  var init_plugin5 = __esm({
+  var init_plugin6 = __esm({
     "src/plugins/_napatc1/pingfeed/plugin.js"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -18242,8 +18395,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_promiseAllSettled();
       init_plugins3();
       init_shim();
-      init_plugin5();
-      pingfeed_default = definePlugin(kettuPlugin("pingfeed", "Ping Feed", "Pings from every server: slides up over notifications when you tap the bell. Tap one to jump straight to the ping.", plugin_default5));
+      init_plugin6();
+      pingfeed_default = definePlugin(kettuPlugin("pingfeed", "Ping Feed", "Pings from every server: slides up over notifications when you tap the bell. Tap one to jump straight to the ping.", plugin_default6));
     }
   });
 
@@ -41502,6 +41655,14 @@ ${ruleJson}
             return (init_betterfolders(), __toCommonJS(betterfolders_exports)).default;
           } catch (error) {
             console.error("[Failed to compile 'napatc1.betterfolders' from './plugins/_napatc1/betterfolders':", error.message);
+            return null;
+          }
+        },
+        get "napatc1.liftbuttons"() {
+          try {
+            return (init_liftbuttons(), __toCommonJS(liftbuttons_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'napatc1.liftbuttons' from './plugins/_napatc1/liftbuttons':", error.message);
             return null;
           }
         },
