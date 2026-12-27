@@ -8,19 +8,23 @@
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import definePlugin, { OptionType } from "@utils/types";
+import { findStoreLazy } from "@webpack";
 import {
     ActiveJoinedThreadsStore, ChannelStore, createRoot, FluxDispatcher, GuildChannelStore, GuildMemberStore,
     GuildReadStateStore, GuildStore, IconUtils, MessageStore, NavigationRouter, React, ReadStateStore, RestAPI, showToast, Tooltip,
-    UserStore, useStateFromStores
+    UserStore
 } from "@webpack/common";
 
 const settings = definePluginSettings({
-    maxShown: {
-        type: OptionType.SLIDER,
-        description: "How many pinged channels to show under the server list",
-        markers: [3, 5, 8, 12, 20],
-        default: 8,
-        stickToMarkers: true,
+    hideMuted: {
+        type: OptionType.BOOLEAN,
+        description: "Don't show pings from muted channels (or channels in a muted category)",
+        default: true,
+    },
+    hideMutedServers: {
+        type: OptionType.BOOLEAN,
+        description: "Also hide pings from servers you've muted",
+        default: false,
     },
     showChannelName: {
         type: OptionType.BOOLEAN,
@@ -28,6 +32,20 @@ const settings = definePluginSettings({
         default: true,
     },
 });
+
+// ── muted channels ──
+const UserGuildSettingsStore: any = findStoreLazy("UserGuildSettingsStore");
+/** True when this channel, its category or (if the setting is on) its whole server is muted. */
+function isMutedChannel(guildId: string, ch: any): boolean {
+    if (!settings.store.hideMuted) return false;
+    try {
+        const s = UserGuildSettingsStore;
+        if (s.isChannelMuted?.(guildId, ch.id)) return true;
+        if (ch.parent_id && s.isChannelMuted?.(guildId, ch.parent_id)) return true; // muted category (or a thread's channel)
+        if (settings.store.hideMutedServers && s.isMuted?.(guildId)) return true;
+    } catch { }
+    return false;
+}
 
 // ── pings recorded live (exact message ids, so a click lands right on the ping) ──
 const livePings = new Map<string, { ids: string[]; at: number; author?: string; text?: string; }>();
@@ -87,6 +105,7 @@ function collectPings(): Ping[] {
             if (!ch?.id) continue;
             const count = ReadStateStore.getMentionCount(ch.id);
             if (!count) continue;
+            if (isMutedChannel(g.id, ch)) continue;
             const live = livePings.get(ch.id);
             out.push({
                 guildId: g.id,
@@ -105,13 +124,47 @@ function collectPings(): Ping[] {
 const samePings = (a: Ping[], b: Ping[]) =>
     a.length === b.length && a.every((x, i) => x.channelId === b[i].channelId && x.count === b[i].count);
 
+/** Like useStateFromStores, but recomputes at most once every `ms` (Discord's read-state store fires on
+ *  every message in every channel, and recomputing on each one wastes CPU in busy servers). */
+function useThrottledStores<T>(stores: any[], get: () => T, deps: any[], same: (a: T, b: T) => boolean, ms = 600): T {
+    const getRef = React.useRef(get);
+    getRef.current = get;
+    const [value, setValue] = React.useState<T>(get);
+    React.useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        let last = 0;
+        const run = () => {
+            timer = null;
+            last = Date.now();
+            const next = getRef.current();
+            setValue(prev => (same(prev, next) ? prev : next));
+        };
+        const onChange = () => {
+            if (timer) return;
+            timer = setTimeout(run, Math.max(0, ms - (Date.now() - last)));
+        };
+        stores.forEach(s => s.addChangeListener(onChange));
+        run();
+        return () => {
+            stores.forEach(s => s.removeChangeListener(onChange));
+            if (timer) clearTimeout(timer);
+        };
+    }, deps);
+    return value;
+}
+
 function usePings() {
     const [, force] = React.useReducer((x: number) => x + 1, 0);
     React.useEffect(() => {
         listeners.add(force);
         return () => void listeners.delete(force);
     }, []);
-    return useStateFromStores([ReadStateStore, GuildReadStateStore, GuildChannelStore], collectPings, [], samePings);
+    const [tick, force2] = React.useReducer((x: number) => x + 1, 0);
+    React.useEffect(() => {
+        listeners.add(force2);
+        return () => void listeners.delete(force2);
+    }, []);
+    return useThrottledStores([ReadStateStore, GuildReadStateStore, GuildChannelStore, UserGuildSettingsStore], collectPings, [tick], samePings, 750);
 }
 
 // ── finding the exact ping ──
@@ -128,8 +181,18 @@ async function search(guildId: string, query: Record<string, string | number | b
 
 const older = (a: string | null, b: string | null) => (!a ? b : !b ? a : BigInt(a) < BigInt(b) ? a : b);
 
+const foundPings = new Map<string, { ack: string | null; id: string | null; }>();
+
 async function findPing(guildId: string, channelId: string): Promise<string | null> {
     const lastRead = ReadStateStore.ackMessageId(channelId);
+    const cached = foundPings.get(channelId);
+    if (cached && cached.ack === lastRead && cached.id) return cached.id;
+    const id = await findPingUncached(guildId, channelId, lastRead);
+    if (id) foundPings.set(channelId, { ack: lastRead, id });
+    return id;
+}
+
+async function findPingUncached(guildId: string, channelId: string, lastRead: string | null): Promise<string | null> {
     const after = (id: string) => !lastRead || BigInt(id) > BigInt(lastRead);
     // no network: pings we saw arrive, or messages Discord already has loaded
     let best: string | null = null;
@@ -153,8 +216,38 @@ async function findPing(guildId: string, channelId: string): Promise<string | nu
     return best ?? ReadStateStore.getOldestUnreadMessageId(channelId) ?? lastRead ?? null;
 }
 
+// Background scan: look up every ping in the feed ahead of time, one at a time with a gap
+// (Discord rate-limits search), so clicking a tile opens it instantly.
+const scanQueue: Ping[] = [];
+const scanned = new Map<string, string | null>(); // channel -> last-read point it was scanned at
+let scanning = false;
+let scanStopped = false;
+function scanAll(pings: Ping[]) {
+    for (const p of pings) {
+        const ack = ReadStateStore.ackMessageId(p.channelId);
+        if (scanned.has(p.channelId) && scanned.get(p.channelId) === ack) continue;
+        scanned.set(p.channelId, ack);
+        scanQueue.push(p);
+    }
+    void pumpScan();
+}
+async function pumpScan() {
+    if (scanning) return;
+    scanning = true;
+    scanStopped = false;
+    while (scanQueue.length && !scanStopped) {
+        const p = scanQueue.shift()!;
+        if (!ReadStateStore.getMentionCount(p.channelId)) continue;
+        const ack = ReadStateStore.ackMessageId(p.channelId);
+        if (foundPings.get(p.channelId)?.ack === ack) continue;
+        await findPing(p.guildId, p.channelId).catch(() => null);
+        await new Promise(r => setTimeout(r, 1200));
+    }
+    scanning = false;
+}
+
 async function jump(p: Ping) {
-    const quick = livePings.get(p.channelId)?.ids.length;
+    const quick = livePings.get(p.channelId)?.ids.length || foundPings.get(p.channelId)?.ack === ReadStateStore.ackMessageId(p.channelId);
     if (!quick) showToast({ text: `Finding the ping in #${p.channelName}…`, variant: "secondary" });
     const id = await findPing(p.guildId, p.channelId);
     NavigationRouter.transitionTo(`/channels/${p.guildId}/${p.channelId}${id ? "/" + id : ""}`);
@@ -202,14 +295,15 @@ function Tile({ p }: { p: Ping; }) {
 
 function PingFeed() {
     const pings = usePings();
+    React.useEffect(() => {
+        if (pings.length) scanAll(pings);
+    }, [pings]);
     if (!pings.length) return null;
-    const max = settings.store.maxShown;
     return (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", paddingTop: 6 }}>
             <div style={{ width: 32, height: 2, borderRadius: 1, background: "var(--background-modifier-accent, #3f4147)", marginBottom: 8 }} />
             <div style={{ color: "var(--status-danger, #f23f43)", fontSize: 10, fontWeight: 800, letterSpacing: ".05em", marginBottom: 6 }}>PINGS</div>
-            {pings.slice(0, max).map(p => <Tile key={p.channelId} p={p} />)}
-            {pings.length > max && <div style={{ color: "var(--text-muted)", fontSize: 11, fontWeight: 700, marginBottom: 8 }}>+{pings.length - max}</div>}
+            {pings.map(p => <Tile key={p.channelId} p={p} />)}
         </div>
     );
 }
@@ -235,10 +329,14 @@ function anchor(): Element | null {
     return null;
 }
 
+let lastAnchor: Element | null = null;
 function ensureHost() {
     scheduled = 0;
+    // fast path: still in place, nothing to look up
+    if (host?.isConnected && lastAnchor?.isConnected && host.previousElementSibling === lastAnchor) return;
     const a = anchor();
     if (!a?.parentElement) return;
+    lastAnchor = a;
     if (host?.isConnected && host.previousElementSibling === a) return;
     if (!host) {
         host = document.createElement("div");
@@ -259,7 +357,8 @@ export default definePlugin({
     start() {
         FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate);
         observer = new MutationObserver(() => {
-            if (!scheduled) scheduled = requestAnimationFrame(ensureHost);
+            // at most ~4 checks a second, however busy the page is
+            if (!scheduled) scheduled = setTimeout(ensureHost, 250) as unknown as number;
         });
         observer.observe(document.body, { childList: true, subtree: true });
         ensureHost();
@@ -269,12 +368,16 @@ export default definePlugin({
         FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate);
         observer?.disconnect();
         observer = null;
-        if (scheduled) cancelAnimationFrame(scheduled);
+        if (scheduled) clearTimeout(scheduled);
         scheduled = 0;
         root?.unmount();
         root = null;
         host?.remove();
         host = null;
         livePings.clear();
+        foundPings.clear();
+        scanned.clear();
+        scanQueue.length = 0;
+        scanStopped = true;
     },
 });

@@ -40,6 +40,23 @@ let mo: MutationObserver | null = null;
 let pending: { channelId: string; messageId: string; } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const observed = new WeakSet<Element>();
+const pendingNodes = new Set<Element>();
+let scanFrame = 0;
+function scanPending() {
+    scanFrame = 0;
+    const nodes = [...pendingNodes];
+    pendingNodes.clear();
+    for (const n of nodes) {
+        if (!n.isConnected) continue;
+        if (n.id?.startsWith(ID_PREFIX)) observeOne(n);
+        else if (n.firstElementChild) observeAll(n);
+    }
+}
+function observeOne(el: Element) {
+    if (!io || observed.has(el)) return;
+    observed.add(el);
+    io.observe(el);
+}
 
 function flush() {
     timer = null;
@@ -78,19 +95,17 @@ function onSeen(entries: IntersectionObserverEntry[]) {
 
 function observeAll(root: ParentNode) {
     if (!io) return;
-    root.querySelectorAll?.(`li[id^="${ID_PREFIX}"]`).forEach(el => {
-        if (observed.has(el)) return;
-        observed.add(el);
-        io!.observe(el);
-    });
+    root.querySelectorAll?.(`li[id^="${ID_PREFIX}"]`).forEach(observeOne);
 }
 
 function start() {
     io = new IntersectionObserver(onSeen, { threshold: Math.min(1, Math.max(0.05, settings.store.visiblePercent / 100)) });
     observeAll(document);
-    // new messages load in as you scroll (and when you switch channels)
+    // new messages load in as you scroll (and when you switch channels): collect what was added and
+    // look through it once per frame, instead of searching after every single change
     mo = new MutationObserver(muts => {
-        for (const m of muts) m.addedNodes.forEach(n => n instanceof Element && (n.id?.startsWith(ID_PREFIX) ? observeAll(n.parentNode ?? n) : observeAll(n)));
+        for (const m of muts) m.addedNodes.forEach(n => { if (n instanceof Element) pendingNodes.add(n); });
+        if (pendingNodes.size && !scanFrame) scanFrame = requestAnimationFrame(scanPending);
     });
     mo.observe(document.body, { childList: true, subtree: true });
 }
@@ -99,6 +114,9 @@ function stop() {
     io?.disconnect();
     mo?.disconnect();
     io = mo = null;
+    if (scanFrame) cancelAnimationFrame(scanFrame);
+    scanFrame = 0;
+    pendingNodes.clear();
     if (timer) clearTimeout(timer);
     timer = null;
     pending = null;

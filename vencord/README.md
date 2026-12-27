@@ -1,34 +1,55 @@
-# Ping Box + Read As You Go for Vencord (desktop)
+# Installing the Vencord plugins (Windows)
 
-Vencord can't install plugins from a link. Custom plugins go in Vencord's `src/userplugins` folder
-and you build Vencord once from source.
+Vencord can't add plugins from a link. You copy them into Vencord's folder and build it yourself. It takes about 10 minutes the first time.
 
-1. Install **Git**, **Node.js** (LTS) and **pnpm** (`npm i -g pnpm`).
-2. Get Vencord's source and its dependencies:
-   ```
-   git clone https://github.com/Vendicated/Vencord
-   cd Vencord
-   pnpm install --frozen-lockfile
-   ```
-3. Copy the two folders `pingBox` and `readAsYouGo` into `Vencord/src/userplugins/`
-   (create `userplugins` if it doesn't exist).
-4. Build and install into Discord:
-   ```
-   pnpm build
-   pnpm inject
-   ```
-   (`pnpm inject` asks which Discord install to patch. Fully quit Discord first.)
-5. Open Discord → Settings → Vencord → Plugins, turn on **PingBox** and **ReadAsYouGo**.
+## 1. Install these first
 
-After updating these files, run `pnpm build` again and restart Discord.
+- [Git](https://git-scm.com/downloads)
+- [Node.js](https://nodejs.org) (the LTS version)
 
-## Ping Box
-An @ button in the message bar (with a red count) appears when you were pinged in the current server.
-Click it for the list of pinged channels (any category). Click a channel to jump straight to the ping:
-the oldest unread message that pings you by name, @everyone/@here or a role you have.
+Then open **PowerShell** and run:
+```
+npm install -g pnpm
+```
+If it says running scripts is disabled, run this, then try again:
+```
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
 
-## Read As You Go
-As you scroll, it marks the channel read up to the newest message that's actually been on your screen
-(default: 60% visible, 0.8 s after you stop scrolling). It never marks anything you haven't seen, never
-moves your read point backwards, and does nothing while the Discord window isn't focused.
-Both values are adjustable in the plugin's settings.
+## 2. Download Vencord
+
+```
+cd $HOME\Documents
+git clone https://github.com/Vendicated/Vencord
+cd Vencord
+pnpm install --frozen-lockfile
+```
+
+## 3. Add the plugins
+
+1. [Download this repo as a ZIP](https://github.com/napatc1/MobileVencord/archive/refs/heads/main.zip) and unzip it.
+2. Open its `vencord` folder and copy the plugin folders you want: `pingBox`, `pingFeed`, `readAsYouGo`, `secondsTimestamps`.
+3. Paste them into `Documents\Vencord\src\userplugins`. Create the `userplugins` folder if it isn't there.
+
+It should look like this: `Vencord\src\userplugins\pingBox\index.tsx`
+
+## 4. Put it into Discord
+
+Fully quit Discord (right-click its icon by the clock → **Quit Discord**), then run:
+```
+cd $HOME\Documents\Vencord
+pnpm build
+pnpm inject
+```
+Choose your Discord, then **Install**.
+
+## 5. Turn them on
+
+Open Discord → **Settings → Vencord → Plugins** and switch on **PingBox**, **PingFeed**, **ReadAsYouGo** and **SecondsTimestamps**.
+
+## Good to know
+
+- **Discord updated and everything is gone?** Do step 4 again. Your settings are still saved.
+- **Changed or updated a plugin?** Do step 4 again.
+- **Don't use the normal Vencord installer afterwards.** It replaces this version, and the custom plugins disappear.
+- **Already used Vencord before?** This version keeps its settings in `Documents\Vencord\settings`. To keep your old ones, copy the `settings` and `themes` folders from `%APPDATA%\Vencord` into `Documents\Vencord`.

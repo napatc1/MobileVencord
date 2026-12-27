@@ -8,13 +8,24 @@ import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import definePlugin, { OptionType } from "@utils/types";
+import { findStoreLazy } from "@webpack";
 import { RenderModalProps } from "@vencord/discord-types";
 import {
-    ChannelStore, createRoot, FluxDispatcher, MessageStore, GuildChannelStore, GuildMemberStore, Modal, NavigationRouter, openModal, ReadStateStore,
+    ChannelStore, createRoot, FluxDispatcher, GuildChannelStore, GuildMemberStore, MessageStore, Modal, NavigationRouter, openModal, React, ReadStateStore,
     RestAPI, SelectedGuildStore, showToast, UserStore, useStateFromStores
 } from "@webpack/common";
 
 const settings = definePluginSettings({
+    hideMuted: {
+        type: OptionType.BOOLEAN,
+        description: "Don't show pings from muted channels (or channels in a muted category)",
+        default: true,
+    },
+    hideMutedServers: {
+        type: OptionType.BOOLEAN,
+        description: "Also hide pings from servers you've muted",
+        default: false,
+    },
     showTopBox: {
         type: OptionType.BOOLEAN,
         description: "Show the pinged channels in a box at the top of the channel list",
@@ -26,6 +37,20 @@ const settings = definePluginSettings({
         default: false,
     },
 });
+
+// ── muted channels ──
+const UserGuildSettingsStore: any = findStoreLazy("UserGuildSettingsStore");
+/** True when this channel, its category or (if the setting is on) its whole server is muted. */
+function isMutedChannel(guildId: string, ch: any): boolean {
+    if (!settings.store.hideMuted) return false;
+    try {
+        const s = UserGuildSettingsStore;
+        if (s.isChannelMuted?.(guildId, ch.id)) return true;
+        if (ch.parent_id && s.isChannelMuted?.(guildId, ch.parent_id)) return true; // muted category (or a thread's channel)
+        if (settings.store.hideMutedServers && s.isMuted?.(guildId)) return true;
+    } catch { }
+    return false;
+}
 
 interface PingedChannel {
     id: string;
@@ -45,6 +70,7 @@ function pingedChannels(guildId: string | null | undefined): PingedChannel[] {
         if (!ch?.id) continue;
         const count = ReadStateStore.getMentionCount(ch.id);
         if (!count) continue;
+        if (isMutedChannel(guildId, ch)) continue;
         const parent = ch.parent_id ? ChannelStore.getChannel(ch.parent_id) : null;
         out.push({ id: ch.id, name: ch.name ?? "channel", category: parent?.name, count, position: ch.position ?? 0 });
     }
@@ -166,14 +192,33 @@ function findPing(guildId: string, channelId: string): Promise<{ id: string; how
 
 /** Look up the top few pings in the background (spaced out: Discord rate-limits search). */
 const prefetched = new Map<string, string | null>();
+// Background scan: every pinged channel gets looked up ahead of time, one at a time with a gap between
+// (Discord rate-limits search), so clicking a ping opens it instantly.
+const scanQueue: { guildId: string; id: string; }[] = [];
+let scanning = false;
+let scanStopped = false;
 function prefetch(guildId: string, pings: PingedChannel[]) {
-    pings.slice(0, 3).forEach((ch, i) => {
+    for (const ch of pings) {
         const ack = ReadStateStore.ackMessageId(ch.id);
-        if (prefetched.has(ch.id) && prefetched.get(ch.id) === ack) return;
+        if (prefetched.has(ch.id) && prefetched.get(ch.id) === ack) continue;
         prefetched.set(ch.id, ack);
-        if (knownPing(guildId, ch.id, ack)) return;
-        setTimeout(() => void findPing(guildId, ch.id), 300 + i * 800);
-    });
+        if (knownPing(guildId, ch.id, ack)) continue;
+        scanQueue.push({ guildId, id: ch.id });
+    }
+    void pumpScan();
+}
+async function pumpScan() {
+    if (scanning) return;
+    scanning = true;
+    scanStopped = false;
+    while (scanQueue.length && !scanStopped) {
+        const job = scanQueue.shift()!;
+        const ack = ReadStateStore.ackMessageId(job.id);
+        if (!ReadStateStore.getMentionCount(job.id) || found.get(job.id)?.ack === ack) continue; // read meanwhile / already done
+        await findPing(job.guildId, job.id).catch(() => null);
+        await new Promise(r => setTimeout(r, 1200));
+    }
+    scanning = false;
 }
 
 async function jumpToPing(guildId: string, ch: PingedChannel, close: () => void) {
@@ -201,11 +246,40 @@ const AtIcon = ({ height = 20, width = 20, className }: { height?: number; width
     </svg>
 );
 
+/** Like useStateFromStores, but recomputes at most once every `ms` (Discord's read-state store fires on
+ *  every message in every channel, and recomputing on each one wastes CPU in busy servers). */
+function useThrottledStores<T>(stores: any[], get: () => T, deps: any[], same: (a: T, b: T) => boolean, ms = 600): T {
+    const getRef = React.useRef(get);
+    getRef.current = get;
+    const [value, setValue] = React.useState<T>(get);
+    React.useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        let last = 0;
+        const run = () => {
+            timer = null;
+            last = Date.now();
+            const next = getRef.current();
+            setValue(prev => (same(prev, next) ? prev : next));
+        };
+        const onChange = () => {
+            if (timer) return;
+            timer = setTimeout(run, Math.max(0, ms - (Date.now() - last)));
+        };
+        stores.forEach(s => s.addChangeListener(onChange));
+        run();
+        return () => {
+            stores.forEach(s => s.removeChangeListener(onChange));
+            if (timer) clearTimeout(timer);
+        };
+    }, deps);
+    return value;
+}
+
 function useGuildPings() {
     const guildId = useStateFromStores([SelectedGuildStore], () => SelectedGuildStore.getGuildId());
     // recompute whenever read states change (new mention / channel read)
-    const pings = useStateFromStores(
-        [ReadStateStore, GuildChannelStore],
+    const pings = useThrottledStores(
+        [ReadStateStore, GuildChannelStore, UserGuildSettingsStore],
         () => pingedChannels(guildId),
         [guildId],
         (a: PingedChannel[], b: PingedChannel[]) => a.length === b.length && a.every((x, i) => x.id === b[i].id && x.count === b[i].count)
@@ -247,8 +321,10 @@ function PingBoxModal({ modalProps }: { modalProps: RenderModalProps; }) {
 
 function PingTopBox() {
     const { guildId, pings } = useGuildPings();
+    React.useEffect(() => {
+        if (guildId && pings.length) prefetch(guildId, pings);
+    }, [guildId, pings]);
     if (!settings.store.showTopBox || !guildId || !pings.length) return null;
-    prefetch(guildId, pings);
     return (
         <div style={{ margin: "8px 8px 4px", padding: "6px 0", borderRadius: 10, background: "var(--background-secondary-alt, var(--background-tertiary))", border: "1px solid var(--background-modifier-accent)" }}>
             <div style={{ color: "var(--text-muted)", fontSize: 11, fontWeight: 800, letterSpacing: ".04em", padding: "0 10px 4px" }}>PINGS</div>
@@ -287,11 +363,15 @@ let root: ReturnType<typeof createRoot> | null = null;
 let observer: MutationObserver | null = null;
 let scheduled = 0;
 
+let lastList: Element | null = null;
 function ensureHost() {
     scheduled = 0;
+    // fast path: still in place, nothing to look up
+    if (host?.isConnected && lastList?.isConnected && host.nextElementSibling === lastList) return;
     const row = document.querySelector('[data-list-item-id^="channels___"]');
     const list = row?.closest("ul");
     if (!list?.parentElement) return;
+    lastList = list;
     if (host?.isConnected && host.nextElementSibling === list) return;
     if (!host) {
         host = document.createElement("div");
@@ -303,7 +383,10 @@ function ensureHost() {
 }
 
 const PingBoxButton: ChatBarButtonFactory = ({ isMainChat }) => {
-    const { pings } = useGuildPings();
+    const { guildId, pings } = useGuildPings();
+    React.useEffect(() => {
+        if (guildId && pings.length) prefetch(guildId, pings);
+    }, [guildId, pings]);
     if (!isMainChat) return null;
     if (!pings.length && !settings.store.showButtonWithoutPings) return null;
     const total = pings.reduce((a, c) => a + c.count, 0);
@@ -337,7 +420,8 @@ export default definePlugin({
     start() {
         FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate);
         observer = new MutationObserver(() => {
-            if (!scheduled) scheduled = requestAnimationFrame(ensureHost);
+            // at most ~4 checks a second, however busy the page is
+            if (!scheduled) scheduled = setTimeout(ensureHost, 250) as unknown as number;
         });
         observer.observe(document.body, { childList: true, subtree: true });
         ensureHost();
@@ -348,9 +432,11 @@ export default definePlugin({
         livePings.clear();
         found.clear();
         prefetched.clear();
+        scanQueue.length = 0;
+        scanStopped = true;
         observer?.disconnect();
         observer = null;
-        if (scheduled) cancelAnimationFrame(scheduled);
+        if (scheduled) clearTimeout(scheduled);
         scheduled = 0;
         root?.unmount();
         root = null;
