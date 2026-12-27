@@ -1,0 +1,16 @@
+{
+  "name": "Voice Transcriber",
+  "description": "Long-press a voice message and tap Transcribe to read it as text. Needs a free Groq key (see settings).",
+  "authors": [
+    {
+      "name": "napatc1",
+      "id": "0"
+    }
+  ],
+  "main": "index.js?v=aca383d4ee8e",
+  "hash": "aca383d4ee8ed0d272027347e11fceb4acdfc79970488f34115629c63041360e",
+  "vendetta": {
+    "icon": "ic_mic"
+  },
+  "version": "0.1.0"
+}

@@ -19177,6 +19177,468 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // src/plugins/_napatc1/voicetranscriber/plugin.js
+  function plugin_default7(vendetta) {
+    return (() => {
+      "use strict";
+      var { metro, patcher, plugin } = vendetta;
+      var { storage } = plugin;
+      var { React: React32, ReactNative: ReactNative2 } = metro.common;
+      var { View: View54, Text: Text9, Pressable: Pressable9, ScrollView: ScrollView48, TextInput: TextInput6, Linking: Linking7, ActivityIndicator: ActivityIndicator3, Image: Image19 } = ReactNative2;
+      var h = React32.createElement;
+      var VERSION2 = "0.1.0";
+      var API = "https://api.groq.com/openai/v1";
+      var COLORS = {
+        text: "#E3E8F4",
+        sub: "#8592AD",
+        accent: "#3673CB",
+        btn: "#3A4150",
+        box: "#17181D",
+        red: "#E0708A"
+      };
+      var SHEET_KEY = "voice-transcriber-sheet";
+      var status = {
+        hook: "not started",
+        menus: 0,
+        added: 0,
+        last: "none yet"
+      };
+      var cache = {};
+      var unpatches9 = [];
+      var safe = (fn, fb) => {
+        try {
+          var r = fn();
+          return r === void 0 ? fb : r;
+        } catch (e) {
+          return fb;
+        }
+      };
+      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var asset = (names) => {
+        var _loop2 = function(n2) {
+          var id = safe(() => vendetta.ui.assets.getAssetIDByName(n2), null);
+          if (id) return {
+            v: id
+          };
+        };
+        for (var n of names) {
+          var _ret = _loop2(n);
+          if (_type_of(_ret) === "object") return _ret.v;
+        }
+        return null;
+      };
+      var getKey = () => String(storage.key || "").trim();
+      var sheetsCache = null;
+      var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+      function audioOf(message) {
+        var pick = (m2) => {
+          var list = safe(() => Array.from(m2.attachments || []), []);
+          return list.find((a2) => {
+            if (!a2 || !a2.url) return false;
+            var type = String(a2.content_type || a2.contentType || "");
+            return !!a2.waveform || type.indexOf("audio/") === 0 || /\.(ogg|mp3|m4a|wav|flac|mpga)$/i.test(a2.filename || "");
+          });
+        };
+        var own = pick(message);
+        if (own) return own;
+        for (var s of safe(() => Array.from(message.messageSnapshots || []), [])) {
+          var a = s && s.message && pick(s.message);
+          if (a) return a;
+        }
+        return null;
+      }
+      function explain(code, detail) {
+        if (code === 401 || code === 403) return "Groq didn't accept your key. Check it in Voice Transcriber's settings.";
+        if (code === 429) return "You've hit Groq's free limit for now. Wait a bit and try again.";
+        if (code === 413) return "This audio is too big (the limit is 25 MB).";
+        return `Groq error ${code}${detail ? ": " + String(detail).slice(0, 160) : ""}`;
+      }
+      function ask(audio, english, upload) {
+        var form = new FormData();
+        form.append("model", english ? "whisper-large-v3" : "whisper-large-v3-turbo");
+        form.append("response_format", "json");
+        form.append("temperature", "0");
+        if (upload) form.append("file", {
+          uri: audio.url,
+          name: audio.filename || "voice-message.ogg",
+          type: audio.content_type || audio.contentType || "audio/ogg"
+        });
+        else form.append("url", audio.url);
+        return fetch(`${API}/audio/${english ? "translations" : "transcriptions"}`, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + getKey()
+          },
+          body: form
+        }).then((res) => res.text().then((body) => {
+          var data2 = safe(() => JSON.parse(body), null);
+          if (res.ok && data2 && typeof data2.text === "string") return data2.text.trim();
+          var err = new Error(explain(res.status, data2 && data2.error && data2.error.message));
+          err.status = res.status;
+          throw err;
+        }));
+      }
+      function transcribe(audio, english) {
+        var id = `${audio.id || audio.url}:${english ? "en" : "text"}`;
+        if (cache[id] !== void 0) return Promise.resolve(cache[id]);
+        return ask(audio, english, false).catch((e) => {
+          if (e.status === 400 || e.status === 404 || e.status === 422) return ask(audio, english, true);
+          throw e;
+        }).then((text) => {
+          cache[id] = text;
+          status.last = "ok";
+          return text;
+        }, (e) => {
+          var msg = e && e.status ? e.message : "Couldn't reach Groq. Check your internet and try again.";
+          status.last = msg;
+          throw new Error(msg);
+        });
+      }
+      var Button3 = ({ label, onPress, main }) => h(Pressable9, {
+        onPress,
+        style: {
+          flex: 1,
+          padding: 13,
+          borderRadius: 12,
+          marginHorizontal: 4,
+          alignItems: "center",
+          backgroundColor: main ? COLORS.accent : COLORS.btn
+        }
+      }, h(Text9, {
+        style: {
+          color: "#FFFFFF",
+          fontSize: 15,
+          fontWeight: "700"
+        }
+      }, label));
+      function ResultSheet({ audio }) {
+        var [english, setEnglish] = React32.useState(false);
+        var [attempt, setAttempt] = React32.useState(0);
+        var [state2, setState] = React32.useState({
+          loading: true
+        });
+        React32.useEffect(() => {
+          var gone = false;
+          setState({
+            loading: true
+          });
+          transcribe(audio, english).then((text) => gone || setState({
+            text
+          }), (e) => gone || setState({
+            error: e.message
+          }));
+          return () => {
+            gone = true;
+          };
+        }, [
+          english,
+          attempt
+        ]);
+        var title = english ? "TRANSCRIPT \xB7 ENGLISH" : "TRANSCRIPT";
+        var content;
+        if (state2.loading) content = h(View54, {
+          style: {
+            padding: 28,
+            alignItems: "center"
+          }
+        }, h(ActivityIndicator3, {
+          color: COLORS.accent
+        }), h(Text9, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 14,
+            marginTop: 10
+          }
+        }, "Listening\u2026"));
+        else if (state2.error) content = h(Text9, {
+          style: {
+            color: COLORS.red,
+            fontSize: 15,
+            lineHeight: 21,
+            paddingHorizontal: 16,
+            paddingVertical: 12
+          }
+        }, state2.error);
+        else content = h(ScrollView48, {
+          style: {
+            maxHeight: 340
+          }
+        }, h(Text9, {
+          selectable: true,
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            lineHeight: 23,
+            paddingHorizontal: 16,
+            paddingVertical: 8
+          }
+        }, state2.text || "(No speech found in this message.)"));
+        var body = h(View54, {
+          style: {
+            paddingBottom: 28
+          }
+        }, h(Text9, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 12,
+            fontWeight: "800",
+            letterSpacing: 0.6,
+            paddingHorizontal: 16,
+            paddingTop: 4,
+            paddingBottom: 4
+          }
+        }, title), content, h(View54, {
+          style: {
+            flexDirection: "row",
+            paddingHorizontal: 12,
+            paddingTop: 12
+          }
+        }, state2.error ? h(Button3, {
+          label: "Try again",
+          main: true,
+          onPress: () => setAttempt(attempt + 1)
+        }) : null, state2.text ? h(Button3, {
+          label: "Copy",
+          main: true,
+          onPress: () => {
+            var ok = safe(() => {
+              metro.common.clipboard.setString(state2.text);
+              return true;
+            }, false);
+            toast(ok ? "Copied" : "Couldn't copy");
+          }
+        }) : null, state2.text ? h(Button3, {
+          label: english ? "Original" : "To English",
+          onPress: () => setEnglish(!english)
+        }) : null));
+        var AS = safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
+        return AS ? h(AS, null, body) : h(View54, {
+          style: {
+            backgroundColor: COLORS.box,
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            paddingTop: 12
+          }
+        }, body);
+      }
+      function start(audio) {
+        var sheets = getSheets();
+        safe(() => sheets.hideActionSheet());
+        if (!getKey()) {
+          toast("Add your free Groq key in Voice Transcriber's settings first");
+          return;
+        }
+        setTimeout(() => safe(() => sheets.openLazy(Promise.resolve({
+          default: ResultSheet
+        }), SHEET_KEY, {
+          audio
+        })), 350);
+      }
+      function findDeep(node, test, depth) {
+        if (!node || typeof node !== "object" || depth > 14) return null;
+        if (test(node)) return node;
+        var next = Array.isArray(node) ? node : [
+          node.props && node.props.children
+        ];
+        for (var c2 of next) {
+          var r = findDeep(c2, test, depth + 1);
+          if (r) return r;
+        }
+        return null;
+      }
+      var isRow = (c2) => !!(c2 && c2.props && typeof c2.props.onPress === "function" && (c2.props.label || c2.props.message));
+      function addButton(tree, audio) {
+        status.menus++;
+        var groups = findDeep(tree, (x2) => Array.isArray(x2) && x2.some((g2) => g2 && g2.type && g2.type.name === "ActionSheetRowGroup"), 0);
+        if (!groups) {
+          status.hook = "ok, but the menu looks different";
+          return;
+        }
+        var lists = groups.map((g2) => g2 && g2.props && g2.props.children).filter((c2) => Array.isArray(c2) && c2.some(isRow));
+        var rows = lists[1] || lists[0];
+        if (!rows || rows.some((c2) => c2 && c2.key === "voice-transcriber")) return;
+        var sample = rows.find(isRow);
+        var icon = asset([
+          "MicrophoneIcon",
+          "ic_mic",
+          "TextIcon",
+          "ChatIcon"
+        ]);
+        var sampleIcon = sample.props.icon;
+        rows.unshift(h(sample.type, {
+          key: "voice-transcriber",
+          label: "Transcribe",
+          icon: icon && sampleIcon && sampleIcon.type ? h(sampleIcon.type, {
+            IconComponent: () => h(Image19, {
+              source: icon,
+              resizeMode: "contain",
+              style: {
+                width: 24,
+                height: 24,
+                tintColor: COLORS.sub
+              }
+            })
+          }) : void 0,
+          onPress: () => start(audio)
+        }));
+        status.added++;
+      }
+      function hook2() {
+        var sheets = getSheets();
+        if (!sheets) {
+          status.hook = "waiting: menus not loaded yet";
+          return false;
+        }
+        unpatches9.push(patcher.before("openLazy", sheets, (args) => {
+          var [component, key, props] = args;
+          var message = props && props.message;
+          if (key !== "MessageLongPressActionSheet" || !message || !component || typeof component.then !== "function") return;
+          var audio = audioOf(message);
+          if (!audio) return;
+          component.then((instance) => {
+            var unpatch6 = patcher.after("default", instance, (_2, res) => {
+              React32.useEffect(() => () => {
+                unpatch6();
+              }, []);
+              safe(() => addButton(res, audio));
+            });
+          }).catch(() => {
+          });
+        }));
+        status.hook = "ok";
+        return true;
+      }
+      function Settings12() {
+        var [key, setKey] = React32.useState(getKey());
+        var [check, setCheck] = React32.useState("");
+        var p = (t, extra) => h(Text9, {
+          style: Object.assign({
+            color: COLORS.sub,
+            fontSize: 14,
+            lineHeight: 20
+          }, extra)
+        }, t);
+        var test = () => {
+          if (!getKey()) {
+            setCheck("Paste your key first.");
+            return;
+          }
+          setCheck("Checking\u2026");
+          fetch(`${API}/models`, {
+            headers: {
+              Authorization: "Bearer " + getKey()
+            }
+          }).then((r) => setCheck(r.ok ? "\u2713 Key works. You're ready to go." : explain(r.status)), () => setCheck("Couldn't reach Groq. Check your internet."));
+        };
+        return h(ScrollView48, {
+          style: {
+            flex: 1
+          },
+          contentContainerStyle: {
+            padding: 16,
+            paddingBottom: 60
+          },
+          keyboardShouldPersistTaps: "handled"
+        }, p("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View54, {
+          style: {
+            flexDirection: "row",
+            marginTop: 14,
+            marginHorizontal: -4
+          }
+        }, h(Button3, {
+          label: "Get a free key",
+          main: true,
+          onPress: () => safe(() => Linking7.openURL("https://console.groq.com/keys"))
+        })), h(TextInput6, {
+          value: key,
+          placeholder: "gsk_\u2026",
+          placeholderTextColor: COLORS.sub,
+          secureTextEntry: true,
+          autoCapitalize: "none",
+          autoCorrect: false,
+          onChangeText: (v2) => {
+            setKey(v2);
+            storage.key = v2.trim();
+            setCheck("");
+          },
+          style: {
+            marginTop: 14,
+            padding: 14,
+            borderRadius: 12,
+            backgroundColor: COLORS.btn,
+            color: COLORS.text,
+            fontSize: 15
+          }
+        }), h(View54, {
+          style: {
+            flexDirection: "row",
+            marginTop: 14,
+            marginHorizontal: -4
+          }
+        }, h(Button3, {
+          label: "Test key",
+          onPress: test
+        })), check ? p(check, {
+          marginTop: 10,
+          color: COLORS.text
+        }) : null, p("Tapping Transcribe sends that one voice message to Groq to be turned into text. Nothing is sent otherwise. Your key is saved only on this phone.", {
+          marginTop: 18,
+          fontSize: 13
+        }), p(`Voice Transcriber ${VERSION2} \xB7 hook: ${status.hook} \xB7 menus seen: ${status.menus} \xB7 buttons added: ${status.added} \xB7 last: ${status.last}`, {
+          marginTop: 18,
+          fontSize: 11
+        }));
+      }
+      var timer2 = null;
+      var stopped = false;
+      return {
+        onLoad() {
+          stopped = false;
+          var tries = 0;
+          var loop = () => {
+            if (stopped || safe(hook2, false)) return;
+            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
+          };
+          loop();
+        },
+        onUnload() {
+          stopped = true;
+          if (timer2) clearTimeout(timer2);
+          safe(() => getSheets().hideActionSheet(SHEET_KEY));
+          unpatches9.splice(0).forEach((u) => safe(u));
+          status.hook = "not started";
+        },
+        settings: Settings12
+      };
+    })();
+  }
+  var init_plugin7 = __esm({
+    "src/plugins/_napatc1/voicetranscriber/plugin.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_type_of();
+    }
+  });
+
+  // src/plugins/_napatc1/voicetranscriber/index.ts
+  var voicetranscriber_exports = {};
+  __export(voicetranscriber_exports, {
+    default: () => voicetranscriber_default
+  });
+  var voicetranscriber_default;
+  var init_voicetranscriber = __esm({
+    "src/plugins/_napatc1/voicetranscriber/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_plugins3();
+      init_shim();
+      init_plugin7();
+      voicetranscriber_default = definePlugin(kettuPlugin("voicetranscriber", "Voice Transcriber", "Long-press a voice message and tap Transcribe to read it as text. Needs a free Groq key (see settings).", plugin_default7));
+    }
+  });
+
   // src/plugins/accountswitcher/index.ts
   var accountswitcher_exports = {};
   __export(accountswitcher_exports, {
@@ -41881,6 +42343,14 @@ ${ruleJson}
             return (init_validuser(), __toCommonJS(validuser_exports)).default;
           } catch (error) {
             console.error("[Failed to compile 'napatc1.validuser' from './plugins/_napatc1/validuser':", error.message);
+            return null;
+          }
+        },
+        get "napatc1.voicetranscriber"() {
+          try {
+            return (init_voicetranscriber(), __toCommonJS(voicetranscriber_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'napatc1.voicetranscriber' from './plugins/_napatc1/voicetranscriber':", error.message);
             return null;
           }
         },
