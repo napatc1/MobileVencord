@@ -55,6 +55,11 @@ const settings = definePluginSettings({
         description: "Include the message text. Turn off to send only who and where (everything sent passes through Bark's server)",
         default: true,
     },
+    skipOpenChat: {
+        type: OptionType.BOOLEAN,
+        description: "Don't send messages from the chat you're looking at on this PC (turn off if this Discord runs on a server nobody looks at)",
+        default: true,
+    },
     jumpToMessage: {
         type: OptionType.BOOLEAN,
         description: "Open at the exact message instead of the bottom of the chat",
@@ -159,7 +164,7 @@ function onMessage({ message: m, optimistic }: any) {
             : !(ch.type === DM && settings.store.dms)) return;
     if (isMuted(ch, guildId)) return;
     // you're already looking at this chat on the PC
-    if (WindowStore.isFocused() && SelectedChannelStore.getChannelId() === ch.id) return;
+    if (settings.store.skipOpenChat && WindowStore.isFocused() && SelectedChannelStore.getChannelId() === ch.id) return;
     if (tooMany()) return;
 
     const author = (guildId && (m.member?.nick || GuildMemberStore.getNick(guildId, m.author.id))) || nameOf(m.author);
