@@ -1,14 +1,57 @@
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index 04770b9..fd0a955 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -62,6 +62,28 @@ const config = {
+     },
+     plugins: [
+         pluginsImporterPlugin(),
++        {
++            // napatc1: gives each folder its own patcher, so Battery Saver's test can tell whose code is slow
++            name: "whose-code",
++            setup(build) {
++                const src = path.resolve("src");
++                build.onResolve({ filter: /^@api\/(patcher|flux)$/ }, args => {
++                    if (args.namespace !== "file" || !args.importer.startsWith(src) || args.importer.startsWith(path.resolve("src/metro")) || /api\/(profile|patcher|flux)|_napatc1\/(shim|batterysaver)/.test(args.importer)) return;
++                    const parts = path.relative(src, args.importer).split(path.sep);
++                    const owner = parts[0] !== "plugins" ? `rain-${parts[0]}/${parts[1]}`.replace(/\.tsx?$/, "") : parts[1].startsWith("_") ? parts[2] : parts[1];
++                    return { path: `${args.path}|${owner}`, namespace: "whose-code" };
++                });
++                build.onLoad({ filter: /.*/, namespace: "whose-code" }, args => {
++                    const [mod, owner] = args.path.split("|"), id = JSON.stringify(owner);
++                    return {
++                        resolveDir: src,
++                        contents: mod === "@api/patcher"
++                            ? `import { patcherFor } from "@api/profile"; var p = patcherFor(${id}); export var after = p.after, before = p.before, instead = p.instead; export default p;`
++                            : `import { callbackFor } from "@api/profile"; import { intercept as real } from "@api/flux"; export * from "@api/flux"; export var intercept = cb => real(callbackFor(${id}, cb));`,
++                    };
++                });
++            }
++        },
+         globalPlugin({
+             ...metroDeps.reduce((obj, key) => {
+                 obj[key] = `require("!rain-deps-shim!")[${JSON.stringify(key)}]`;
 diff --git a/src/metro/internals/modules.ts b/src/metro/internals/modules.ts
-index 81a85dd..d59c3e8 100644
+index 81a85dd..64a6921 100644
 --- a/src/metro/internals/modules.ts
 +++ b/src/metro/internals/modules.ts
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import { getMetroCache, indexBlacklistFlag, indexExportsFlags } from "@metro/internals/caches";
 +import { pathLoaded } from "@metro/internals/paths";
++import { countSearch, timed } from "@api/profile";
  import { Metro } from "@metro/types";
  
  import { ModuleFlags, ModulesMapInternal } from "./enums";
-@@ -153,6 +154,10 @@ function onModuleRequire(moduleExports: any, id: Metro.ModuleID) {
+@@ -54,7 +56,7 @@ for (const key of moduleKeys) {
+                 return importAll;
+             };
+ 
+-            origFunc(...args);
++            timed("loading Discord files", () => origFunc(...args));
+             if (!isBadExports(moduleObject.exports)) {
+                 onModuleRequire(moduleObject.exports, id);
+             } else {
+@@ -153,6 +155,10 @@ function onModuleRequire(moduleExports: any, id: Metro.ModuleID) {
          subs.forEach(s => s());
          moduleSubscriptions.delete(Number(id));
      }
@@ -19,6 +62,14 @@ index 81a85dd..d59c3e8 100644
  }
  
  export function getImportingModuleId() {
+@@ -216,6 +222,7 @@ export function* getModules(uniq: string, all = false) {
+     }
+ 
+     if (cacheComplete) return;
++    countSearch(uniq);
+ 
+     for (const id of moduleKeys) {
+         if (useCache && cache![id]) continue;
 diff --git a/src/plugins/_core/painter/themes/patches/resolver.ts b/src/plugins/_core/painter/themes/patches/resolver.ts
 index 9c37bff..5fb7ef8 100644
 --- a/src/plugins/_core/painter/themes/patches/resolver.ts

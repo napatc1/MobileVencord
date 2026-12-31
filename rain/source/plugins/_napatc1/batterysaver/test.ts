@@ -1,6 +1,8 @@
 // A 20-second check of how busy Discord is while you use it. Does nothing outside the test.
 import { intercept } from "@api/flux";
+import { startProfile, stopProfile, takeSlice } from "@api/profile";
 import { findByStoreName } from "@metro";
+import { BUILD } from "../../_core/napatc1updater/build";
 import { pluginInstances, usePluginSettings } from "@plugins";
 
 const SECONDS = 20;
@@ -33,6 +35,7 @@ export function runTest(): Promise<TestResult> {
             counts[e.type] = (counts[e.type] ?? 0) + 1;
             return undefined;
         });
+        startProfile();
         // a timer that should tick every 50 ms: any extra wait means Discord was too busy to answer
         const timer = setInterval(() => {
             const now = Date.now();
@@ -41,11 +44,12 @@ export function runTest(): Promise<TestResult> {
             // ignore small jitter; a gap over 5 s means the app was in the background
             const during = [...new Set(recent)].slice(0, 4).join("+") || "drawing";
             recent = [];
+            const who = takeSlice();
             if (extra > 5000) return;
             if (extra > 8) late += extra;
             if (extra > 100) {
                 freezes++;
-                if (slow.length < 10) slow.push(`${extra}ms ${during}`);
+                if (slow.length < 10) slow.push(`${extra}ms ${during}${who ? ` [${who}]` : ""}`);
             }
             worst = Math.max(worst, extra);
             if (now - began >= SECONDS * 1000) finish();
@@ -53,9 +57,11 @@ export function runTest(): Promise<TestResult> {
         const stop = cancel = () => {
             clearInterval(timer);
             off();
+            stopProfile();
             if (cancel === stop) cancel = null;
         };
         function finish() {
+            const plugins = stopProfile();
             stop();
             const seconds = (Date.now() - began) / 1000;
             const busy = Math.min(100, Math.round(late / seconds / 10));
@@ -67,6 +73,9 @@ export function runTest(): Promise<TestResult> {
                 text: [
                     `Battery Saver test · ${Math.round(seconds)}s · busy ${busy}% · freezes ${freezes} · longest ${worst} ms · ${Math.round(events / seconds)} events/s`,
                     `freezes: ${slow.join(", ") || "none"}`,
+                    `plugin time: ${plugins.times.join(", ") || "none"}`,
+                    `full searches: ${plugins.searches.join(", ") || "none"}`,
+                    `build: ${BUILD}`,
                     `voice: ${voiceState()}`,
                     `top events: ${top.join(", ")}`,
                     `plugins on (${on.length}): ${on.join(", ")}`,

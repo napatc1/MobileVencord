@@ -128,9 +128,9 @@
       }), mod);
       var index_exports2 = {};
       __export2(index_exports2, {
-        after: () => after2,
-        before: () => before3,
-        instead: () => instead4,
+        after: () => after54,
+        before: () => before55,
+        instead: () => instead56,
         unpatchAll: () => resetPatches
       });
       module.exports = __toCommonJS2(index_exports2);
@@ -205,9 +205,9 @@
         funcPatch[patchType].set(hookId, callback);
         return unpatchThisPatch;
       };
-      var before3 = getPatchFunc_default("b");
-      var instead4 = getPatchFunc_default("i");
-      var after2 = getPatchFunc_default("a");
+      var before55 = getPatchFunc_default("b");
+      var instead56 = getPatchFunc_default("i");
+      var after54 = getPatchFunc_default("a");
     }
   });
 
@@ -529,12 +529,12 @@
   });
 
   // node_modules/@swc/helpers/esm/_set_prototype_of.js
-  function _set_prototype_of(o, p) {
-    _set_prototype_of = Object.setPrototypeOf || function setPrototypeOf(o2, p2) {
-      o2.__proto__ = p2;
+  function _set_prototype_of(o, p53) {
+    _set_prototype_of = Object.setPrototypeOf || function setPrototypeOf(o2, p54) {
+      o2.__proto__ = p54;
       return o2;
     };
-    return _set_prototype_of(o, p);
+    return _set_prototype_of(o, p53);
   }
   var init_set_prototype_of = __esm({
     "node_modules/@swc/helpers/esm/_set_prototype_of.js"() {
@@ -799,7 +799,7 @@
       test
     ]) : Array.isArray(test) ? new Set(test) : null;
     var entry = {
-      matches: set ? (p) => set.has(p) : (p) => test.test(p),
+      matches: set ? (p53) => set.has(p53) : (p53) => test.test(p53),
       cb
     };
     listeners.add(entry);
@@ -879,6 +879,117 @@
     }
   });
 
+  // src/api/profile.ts
+  function charge() {
+    var now = clock();
+    var owner = stack[stack.length - 1];
+    if (owner) {
+      slice[owner] = (slice[owner] ?? 0) + now - last;
+      total[owner] = (total[owner] ?? 0) + now - last;
+    }
+    last = now;
+  }
+  function timed(owner, fn) {
+    if (!on) return fn();
+    charge();
+    stack.push(owner);
+    if (owner) calls[owner] = (calls[owner] ?? 0) + 1;
+    var mine = stack;
+    try {
+      return fn();
+    } finally {
+      if (on && mine === stack) {
+        charge();
+        stack.pop();
+      }
+    }
+  }
+  function countSearch(what) {
+    if (!on) return;
+    var key = `${stack[stack.length - 1] || "?"}: ${what}`;
+    searches[key] = (searches[key] ?? 0) + 1;
+  }
+  function startProfile() {
+    stack = [];
+    slice = {};
+    total = {};
+    calls = {};
+    searches = {};
+    last = clock();
+    on = true;
+  }
+  function takeSlice() {
+    var out = top(slice, 4, 4).map(([o, ms]) => `${o} ${Math.round(ms)}`).join(", ");
+    slice = {};
+    return out;
+  }
+  function stopProfile() {
+    on = false;
+    stack = [];
+    return {
+      times: top(total, 1, 15).map(([o, ms]) => `${o} ${Math.round(ms)}ms/${calls[o]}x`),
+      searches: Object.entries(searches).sort((a, b3) => b3[1] - a[1]).slice(0, 6).map(([k, n]) => `${n}x ${k}`)
+    };
+  }
+  function patcherFor(owner) {
+    var simple = (fn) => {
+      var patch = (name, parent, cb, once) => fn(name, parent, wrap(owner, cb), once);
+      return Object.assign(patch, {
+        await: (name, parent, cb, once) => fn.await(name, parent, wrap(owner, cb), once)
+      });
+    };
+    var inner = (cb) => function(args, orig) {
+      if (!on) return cb.call(this, args, orig);
+      var discord = function discord2(...a) {
+        return timed("", () => orig.apply(this, a));
+      };
+      return timed(owner, () => cb.call(this, args, discord));
+    };
+    var instead56 = Object.assign((name, parent, cb, once) => instead(name, parent, inner(cb), once), {
+      await: (name, parent, cb, once) => instead.await(name, parent, inner(cb), once)
+    });
+    return {
+      after: simple(after),
+      before: simple(before),
+      instead: instead56
+    };
+  }
+  var on, last, stack, slice, total, calls, searches, clock, top, wrap;
+  var init_profile = __esm({
+    "src/api/profile.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_patcher();
+      on = false;
+      last = 0;
+      stack = [];
+      slice = {};
+      total = {};
+      calls = {};
+      searches = {};
+      clock = globalThis.nativePerformanceNow ?? (() => globalThis.performance?.now?.() ?? Date.now());
+      top = (times, least, max) => Object.entries(times).filter(([, ms]) => ms >= least).sort((a, b3) => b3[1] - a[1]).slice(0, max);
+      wrap = (owner, cb) => function(...args) {
+        return on ? timed(owner, () => cb.apply(this, args)) : cb.apply(this, args);
+      };
+    }
+  });
+
+  // whose-code:@api/patcher|rain-api/assets
+  var p, after2, before2, instead2;
+  var init_assets = __esm({
+    "whose-code:@api/patcher|rain-api/assets"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p = patcherFor("rain-api/assets");
+      after2 = p.after;
+      before2 = p.before;
+      instead2 = p.instead;
+    }
+  });
+
   // src/api/assets/patches.ts
   var patches_exports = {};
   __export(patches_exports, {
@@ -888,7 +999,7 @@
   function patchAssets(module) {
     if (assetsModule) return;
     assetsModule = module;
-    var unpatch6 = after("registerAsset", assetsModule, () => {
+    var unpatch6 = after2("registerAsset", assetsModule, () => {
       var moduleId = getImportingModuleId();
       if (moduleId !== -1) indexAssetModuleFlag(moduleId);
     });
@@ -900,7 +1011,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_assets();
       init_caches();
       init_modules2();
     }
@@ -1081,7 +1192,7 @@
       "register",
       "get"
     ].every((x2) => moduleExports[x2])) {
-      instead2("register", moduleExports, ([name, cb], origFunc) => {
+      instead3("register", moduleExports, ([name, cb], origFunc) => {
         try {
           return origFunc(name, cb);
         } catch (unused) {
@@ -1098,7 +1209,7 @@
       });
     }
     if (!patchedImportTracker && moduleExports.fileFinishedImporting) {
-      before2("fileFinishedImporting", moduleExports, ([filePath]) => {
+      before3("fileFinishedImporting", moduleExports, ([filePath]) => {
         if (_importingModuleId === -1 || !filePath) return;
         metroModules[_importingModuleId].__filePath = filePath;
       });
@@ -1117,7 +1228,7 @@
       }
     }
     if (moduleExports.isMoment) {
-      instead2("defineLocale", moduleExports, (args, orig) => {
+      instead3("defineLocale", moduleExports, (args, orig) => {
         var origLocale = moduleExports.locale();
         orig(...args);
         moduleExports.locale(origLocale);
@@ -1181,6 +1292,7 @@
       }
     }
     if (cacheComplete) return;
+    countSearch(uniq);
     for (var id1 of moduleKeys) {
       if (useCache && cache[id1]) continue;
       var exports1 = requireModule(Number(id1));
@@ -1305,7 +1417,7 @@
       waitFor(filter, (exports) => resolve(exports), options);
     });
   }
-  var _loop, before2, instead2, metroModules, metroRequire, moduleSubscriptions, blacklistedIds, noopHandler, functionToString, patchedInspectSource, patchedImportTracker, patchedNativeComponentRegistry, _importingModuleId, BAD_EXPORTS_CHECK_STRING, moduleKeys, key;
+  var _loop, before3, instead3, metroModules, metroRequire, moduleSubscriptions, blacklistedIds, noopHandler, functionToString, patchedInspectSource, patchedImportTracker, patchedNativeComponentRegistry, _importingModuleId, BAD_EXPORTS_CHECK_STRING, moduleKeys, key;
   var init_modules2 = __esm({
     "src/metro/internals/modules.ts"() {
       "use strict";
@@ -1314,6 +1426,7 @@
       init_type_of();
       init_caches();
       init_paths();
+      init_profile();
       init_enums();
       _loop = function(key) {
         var id = Number(key);
@@ -1324,7 +1437,7 @@
           return "continue";
         }
         if (metroModule.factory) {
-          instead2("factory", metroModule, (args, origFunc) => {
+          instead3("factory", metroModule, (args, origFunc) => {
             var originalImportingId = _importingModuleId;
             _importingModuleId = id;
             var { 1: metroRequire2, 4: moduleObject } = args;
@@ -1346,7 +1459,7 @@
               importAll.default = exps;
               return importAll;
             };
-            origFunc(...args);
+            timed("loading Discord files", () => origFunc(...args));
             if (!isBadExports(moduleObject.exports)) {
               onModuleRequire(moduleObject.exports, id);
             } else {
@@ -1356,7 +1469,7 @@
           });
         }
       };
-      ({ before: before2, instead: instead2 } = require_dist());
+      ({ before: before3, instead: instead3 } = require_dist());
       metroModules = globalThis.modules;
       metroRequire = (id) => globalThis.__r(+id);
       moduleSubscriptions = /* @__PURE__ */ new Map();
@@ -1563,7 +1676,7 @@
       init_promiseAllSettled();
       init_factories();
       init_modules2();
-      byProps = createFilterDefinition((props, m2) => props.length === 0 ? m2[props[0]] : props.every((p) => m2[p]), (props) => `rain.metro.byProps(${props.join(",")})`);
+      byProps = createFilterDefinition((props, m2) => props.length === 0 ? m2[props[0]] : props.every((p53) => m2[p53]), (props) => `rain.metro.byProps(${props.join(",")})`);
       byName = createFilterDefinition(([name], m2) => m2.name === name, (name) => `rain.metro.byName(${name})`);
       byDisplayName = createFilterDefinition(([displayName], m2) => m2.displayName === displayName, (name) => `rain.metro.byDisplayName(${name})`);
       byTypeName = createFilterDefinition(([typeName], m2) => m2.type?.name === typeName, (name) => `rain.metro.byTypeName(${name})`);
@@ -1683,7 +1796,7 @@
           return function* () {
             yield proxiedObject;
             yield new Proxy({}, {
-              get: (_3, p) => proxyLazy(() => proxiedObject[p], opts)
+              get: (_3, p53) => proxyLazy(() => proxiedObject[p53], opts)
             });
             throw new Error("This is not a real iterator, this is likely used incorrectly");
           };
@@ -1732,26 +1845,26 @@
           }
           throw new Error(`Cannot call ${typeof resolved} as a function`);
         },
-        has(target, p) {
+        has(target, p53) {
           var contextHolder = proxyContextHolder.get(target);
           if (contextHolder?.options) {
             var { exemptedEntries: isolatedEntries } = contextHolder.options;
-            if (isolatedEntries && p in isolatedEntries) return true;
+            if (isolatedEntries && p53 in isolatedEntries) return true;
           }
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to Reflect.has of ${typeof resolved}`);
-          return Reflect.has(resolved, p);
+          return Reflect.has(resolved, p53);
         },
-        get(target, p, receiver) {
+        get(target, p53, receiver) {
           if (false) return true;
           var contextHolder = proxyContextHolder.get(target);
           if (contextHolder?.options) {
             var { exemptedEntries: isolatedEntries } = contextHolder.options;
-            if (isolatedEntries?.[p]) return isolatedEntries[p];
+            if (isolatedEntries?.[p53]) return isolatedEntries[p53];
           }
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to Reflect.get of ${typeof resolved}`);
-          return Reflect.get(resolved, p, receiver);
+          return Reflect.get(resolved, p53, receiver);
         },
         ownKeys: (target) => {
           var contextHolder = proxyContextHolder.get(target);
@@ -1761,13 +1874,13 @@
           unconfigurable.forEach((key) => !cacheKeys.includes(key) && cacheKeys.push(key));
           return cacheKeys;
         },
-        getOwnPropertyDescriptor: (target, p) => {
-          if (isUnconfigurable(p)) return Reflect.getOwnPropertyDescriptor(target, p);
+        getOwnPropertyDescriptor: (target, p53) => {
+          if (isUnconfigurable(p53)) return Reflect.getOwnPropertyDescriptor(target, p53);
           var contextHolder = proxyContextHolder.get(target);
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to getOwnPropertyDescriptor of ${typeof resolved}`);
-          var descriptor = Reflect.getOwnPropertyDescriptor(resolved, p);
-          if (descriptor) Object.defineProperty(target, p, descriptor);
+          var descriptor = Reflect.getOwnPropertyDescriptor(resolved, p53);
+          if (descriptor) Object.defineProperty(target, p53, descriptor);
           return descriptor;
         }
       };
@@ -2479,15 +2592,15 @@
 
   // node_modules/zustand/esm/react.mjs
   function useStore(api, selector = identity) {
-    var slice = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
+    var slice2 = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
       api,
       selector
     ]), import_react.default.useCallback(() => selector(api.getInitialState()), [
       api,
       selector
     ]));
-    import_react.default.useDebugValue(slice);
-    return slice;
+    import_react.default.useDebugValue(slice2);
+    return slice2;
   }
   var import_react, identity, createImpl, create2;
   var init_react = __esm({
@@ -2938,7 +3051,7 @@
           var pinned = state2.pinnedPlugins || [];
           if (pinned.includes(id)) {
             return {
-              pinnedPlugins: pinned.filter((p) => p !== id)
+              pinnedPlugins: pinned.filter((p53) => p53 !== id)
             };
           } else {
             return {
@@ -3040,7 +3153,7 @@
     return findAsset(name)?.id;
   }
   var _nameToAssetCache;
-  var init_assets = __esm({
+  var init_assets2 = __esm({
     "src/api/assets/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -3060,7 +3173,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_lazy();
       init_common();
       init_wrappers();
@@ -3075,6 +3188,34 @@
       showToast.showCopyToClipboard = (message = Strings.COPIED_TO_CLIPBOARD) => {
         showToast(message, findAssetId2("toast_copy_link"));
       };
+    }
+  });
+
+  // whose-code:@api/patcher|badges
+  var p2, after3, before4, instead4;
+  var init_patcher_badges = __esm({
+    "whose-code:@api/patcher|badges"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p2 = patcherFor("badges");
+      after3 = p2.after;
+      before4 = p2.before;
+      instead4 = p2.instead;
+    }
+  });
+
+  // whose-code:@api/patcher|rain-api/react
+  var p3, after4, before5, instead5;
+  var init_react2 = __esm({
+    "whose-code:@api/patcher|rain-api/react"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p3 = patcherFor("rain-api/react");
+      after4 = p3.after;
+      before5 = p3.before;
+      instead5 = p3.instead;
     }
   });
 
@@ -3159,8 +3300,8 @@
       }
     };
     var patches34 = [
-      after("jsx", jsxRuntime, callback),
-      after("jsxs", jsxRuntime, callback)
+      after4("jsx", jsxRuntime, callback),
+      after4("jsxs", jsxRuntime, callback)
     ];
     return () => patches34.forEach((unpatch6) => unpatch6());
   }
@@ -3170,7 +3311,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_react2();
       init_metro();
       callbacks = /* @__PURE__ */ new Map();
       jsxRuntime = findByPropsLazy("jsx", "jsxs");
@@ -3379,7 +3520,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_badges();
       init_jsx();
       init_metro();
       init_common();
@@ -3468,7 +3609,7 @@
               pendingRequests.delete(userId);
             }
           })();
-          after("default", useBadgesModule, ([user], result) => {
+          after3("default", useBadgesModule, ([user], result) => {
             if (!user) return;
             var userId = user.userId;
             var cached = badgesCache.get(userId);
@@ -3668,7 +3809,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_ErrorBoundary();
       init_components();
       init_i18n();
@@ -3709,7 +3850,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native5 = __toESM(require_react_native());
     }
@@ -4087,7 +4228,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_constants();
@@ -4104,7 +4245,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_metro();
@@ -4561,6 +4702,20 @@
     }
   });
 
+  // whose-code:@api/patcher|painter
+  var p4, after5, before6, instead6;
+  var init_patcher_painter = __esm({
+    "whose-code:@api/patcher|painter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p4 = patcherFor("painter");
+      after5 = p4.after;
+      before6 = p4.before;
+      instead6 = p4.instead;
+    }
+  });
+
   // src/plugins/_core/painter/themes/preferences.ts
   function waitForColorsPrefHydration() {
     return _async_to_generator(function* () {
@@ -4747,7 +4902,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_resolveColor();
     }
   });
@@ -4833,7 +4988,7 @@
   function patchIcons(plus, tree, config) {
     var { iconpack } = state.iconpack;
     if (config.biggerStatus) {
-      patches.push(before("default", Status, ([props], ...args) => [
+      patches.push(before6("default", Status, ([props], ...args) => [
         {
           ...props,
           size: Math.floor(props.size * 1.5)
@@ -4950,7 +5105,7 @@
           var imageEl = orig(OriginalImage, patchedProps, ...rest);
           return overlayChildren ? orig(RN.View, null, imageEl, overlayChildren) : imageEl;
         }
-        patches.push(instead("jsx", ReactJSX, (args, orig) => interceptJSX(args, orig)), instead("jsxs", ReactJSX, (args, orig) => interceptJSX(args, orig)));
+        patches.push(instead6("jsx", ReactJSX, (args, orig) => interceptJSX(args, orig)), instead6("jsxs", ReactJSX, (args, orig) => interceptJSX(args, orig)));
       }));
     }
   }
@@ -4960,8 +5115,8 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_painter();
       init_modules2();
       init_wrappers();
       init_preferences();
@@ -4981,7 +5136,7 @@
   function patchMentionLineColors(plus) {
     if (plus.mentionLineColor) {
       state.patches.push(PatchType.MentionLineColor);
-      patches.push(after("createBackgroundHighlight", RowGeneratorUtils, ([x2], ret) => {
+      patches.push(after5("createBackgroundHighlight", RowGeneratorUtils, ([x2], ret) => {
         if (!ret || !x2?.message?.mentioned) return;
         var clr = resolveColor_default(plus.mentionLineColor);
         if (!clr) return;
@@ -4999,7 +5154,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_painter();
       init_wrappers();
       init_plus();
       init_active();
@@ -5470,7 +5625,7 @@
   function patchChatBackground() {
     try {
       var patches34 = [
-        after("render", Messages, (_2, ret) => {
+        after5("render", Messages, (_2, ret) => {
           if (!_colorRef.current || !_colorRef.current.background?.url) return;
           var messagesComponent = findInReactTree(ret, (x2) => x2 && "HACK_fixModalInteraction" in x2.props && x2?.props?.style);
           if (messagesComponent) {
@@ -5502,7 +5657,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_painter();
       init_utils();
       init_logger();
       init_metro();
@@ -5551,8 +5706,8 @@
       });
     });
     var unpatches10 = [
-      before("updateTheme", NativeThemeModule, callback),
-      instead("resolveSemanticColor", tokenReference.default.meta ?? tokenReference.default.internal, (args, orig) => {
+      before6("updateTheme", NativeThemeModule, callback),
+      instead6("resolveSemanticColor", tokenReference.default.meta ?? tokenReference.default.internal, (args, orig) => {
         if (!_colorRef.current) return orig(...args);
         if (args[0] !== _colorRef.key) return orig(...args);
         args[0] = _colorRef.current.reference;
@@ -5590,7 +5745,7 @@
         });
       }
     ];
-    return () => unpatches10.forEach((p) => p());
+    return () => unpatches10.forEach((p53) => p53());
   }
   function extractInfo(themeName, colorObj) {
     var propName = colorObj[extractInfo._sym ??= Object.getOwnPropertySymbols(colorObj)[0]];
@@ -5607,7 +5762,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_modules();
-      init_patcher();
+      init_patcher_painter();
       init_metro();
       import_chroma_js3 = __toESM(require_chroma_js());
       init_updater();
@@ -5639,12 +5794,12 @@
       "SelectivelySyncedUserSettingsStore"
     ]);
     var patches34 = [
-      after("get", mmkvStorage, ([key], ret) => {
+      after5("get", mmkvStorage, ([key], ret) => {
         if (!_colorRef.current || !patchedKeys.has(key)) return;
         var state2 = findInTree(ret._state, (s) => typeof s.theme === "string");
         if (state2) state2.theme = _colorRef.key;
       }),
-      before("set", mmkvStorage, ([key, value]) => {
+      before6("set", mmkvStorage, ([key, value]) => {
         if (!patchedKeys.has(key)) return;
         var json2 = JSON.stringify(value);
         var lastSetDiscordTheme = _colorRef.lastSetDiscordTheme ?? "darker";
@@ -5655,7 +5810,7 @@
         ];
       })
     ];
-    return () => patches34.forEach((p) => p());
+    return () => patches34.forEach((p53) => p53());
   }
   var mmkvStorage;
   var init_storage3 = __esm({
@@ -5663,7 +5818,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_painter();
       init_utils();
       init_lazy();
       init_metro();
@@ -5688,7 +5843,7 @@
       patchDefinitionAndResolver(),
       patchChatBackground()
     ];
-    return () => patches34.forEach((p) => p());
+    return () => patches34.forEach((p53) => p53());
   }
   var init_colors = __esm({
     "src/plugins/_core/painter/themes/colors.ts"() {
@@ -6158,7 +6313,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_fs();
       init_toasts();
       init_logger();
@@ -6327,7 +6482,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_SettingsTextInput();
       init_toasts();
       init_metro();
@@ -6413,6 +6568,20 @@
     }
   });
 
+  // whose-code:@api/patcher|rain-api/commands
+  var p5, after6, before7, instead7;
+  var init_commands = __esm({
+    "whose-code:@api/patcher|rain-api/commands"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p5 = patcherFor("rain-api/commands");
+      after6 = p5.after;
+      before7 = p5.before;
+      instead7 = p5.instead;
+    }
+  });
+
   // src/api/commands/types.ts
   var ApplicationCommandInputType, ApplicationCommandOptionType, ApplicationCommandType;
   var init_types = __esm({
@@ -6453,7 +6622,7 @@
 
   // src/api/commands/index.ts
   function patchCommands() {
-    var unpatchGetBuiltInCommands = after("getBuiltInCommands", commands, (args, res) => {
+    var unpatchGetBuiltInCommands = after6("getBuiltInCommands", commands, (args, res) => {
       var commandType = args[0];
       return res.concat(commands2.filter((c2) => {
         if (Array.isArray(commandType)) {
@@ -6490,7 +6659,7 @@
       opt.displayName ??= opt.name;
       opt.displayDescription ??= opt.description;
     }
-    instead("execute", command, (args, orig) => {
+    instead7("execute", command, (args, orig) => {
       Promise.resolve(orig.apply(command, args)).then((ret) => {
         if (ret && typeof ret === "object") {
           messageUtil.sendMessage(args[1].channel.id, ret);
@@ -6503,12 +6672,12 @@
     return () => commands2 = commands2.filter(({ id }) => id !== command.id);
   }
   var commands2, patches2;
-  var init_commands = __esm({
+  var init_commands2 = __esm({
     "src/api/commands/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_commands();
       init_logger();
       init_common();
       init_types();
@@ -6801,7 +6970,7 @@
       init_logger();
       init_themes();
       import_react_native11 = __toESM(require_react_native());
-      init_assets();
+      init_assets2();
       init_loader();
       init_modules();
       init_patcher();
@@ -7018,7 +7187,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_color();
       init_i18n();
@@ -7042,9 +7211,9 @@
     var developers2 = manifest.author?.filter(isDeveloper) ?? [];
     var contributors = manifest.author?.filter((a) => !isDeveloper(a)) ?? [];
     var isPlatformSupported = !manifest.platforms || manifest.platforms.includes(import_react_native14.Platform.OS);
-    var arePredicatesMet = !manifest.predicates || manifest.predicates.every((p) => {
+    var arePredicatesMet = !manifest.predicates || manifest.predicates.every((p53) => {
       try {
-        return p();
+        return p53();
       } catch (unused) {
         return false;
       }
@@ -7115,7 +7284,7 @@
             ...pluginInstances.values()
           ];
           var plugins = rainPlugins.map((plugin) => unifyRainPlugin(plugin));
-          var enabled = plugins.filter((p) => p.isEnabled() && !p.isCore()).map((p) => p.name);
+          var enabled = plugins.filter((p53) => p53.isEnabled() && !p53.isCore()).map((p53) => p53.name);
           var content = [
             ...enabled.length > 0 ? [
               `Enabled Plugins (${enabled.length}):`,
@@ -7218,7 +7387,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_commands();
+      init_commands2();
       init_plugins3();
       init_Developers();
       init_i18n();
@@ -7240,6 +7409,20 @@
           ].forEach((r) => registerCommand(r.default()));
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|errorboundary
+  var p6, after7, before8, instead8;
+  var init_patcher_errorboundary = __esm({
+    "whose-code:@api/patcher|errorboundary"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p6 = patcherFor("errorboundary");
+      after7 = p6.after;
+      before8 = p6.before;
+      instead8 = p6.instead;
     }
   });
 
@@ -7360,7 +7543,7 @@
   });
 
   // src/assets/index.ts
-  var init_assets2 = __esm({
+  var init_assets3 = __esm({
     "src/assets/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -7568,13 +7751,13 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_modules();
       init_update();
       init_settings();
       init_alerts();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_info();
       init_components();
@@ -7605,10 +7788,10 @@
   // src/plugins/_core/errorboundary/ErrorComponentStackCard.tsx
   function ErrorComponentStackCard(props) {
     var [collapsed, setCollapsed] = (0, import_react4.useState)(true);
-    var stack;
+    var stack2;
     try {
-      stack = parseComponentStack(props.componentStack);
-      stack = collapsed ? stack.slice(0, 4) : stack;
+      stack2 = parseComponentStack(props.componentStack);
+      stack2 = collapsed ? stack2.slice(0, 4) : stack2;
     } catch (unused) {
       return;
     }
@@ -7627,7 +7810,7 @@
             style: {
               gap: 4
             },
-            children: stack.map((component) => /* @__PURE__ */ jsxs(import_react_native16.View, {
+            children: stack2.map((component) => /* @__PURE__ */ jsxs(import_react_native16.View, {
               style: {
                 flexDirection: "row"
               },
@@ -7694,7 +7877,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
       import_react4 = __toESM(require_react());
@@ -7749,7 +7932,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_sheets();
       init_components();
@@ -7797,8 +7980,8 @@
       };
     }
   }
-  function parseHermesStack(stack) {
-    var lines = stack.split(/\n/);
+  function parseHermesStack(stack2) {
+    var lines = stack2.split(/\n/);
     var entries = [];
     var lastMessageLine = -1;
     for (var i = 0; i < lines.length; ++i) {
@@ -7823,9 +8006,9 @@
       entries
     };
   }
-  function convertHermesStack(stack) {
+  function convertHermesStack(stack2) {
     var frames = [];
-    for (var entry of stack.entries) {
+    for (var entry of stack2.entries) {
       if (entry.type !== "FRAME") {
         continue;
       }
@@ -7864,10 +8047,10 @@
   // src/plugins/_core/errorboundary/ErrorStackCard.tsx
   function ErrorStackCard(props) {
     var [collapsed, setCollapsed] = (0, import_react5.useState)(true);
-    var stack;
+    var stack2;
     try {
       var parsedErrorStack = parseErrorStack(props.error.stack);
-      stack = collapsed ? parsedErrorStack.slice(0, 4) : parsedErrorStack;
+      stack2 = collapsed ? parsedErrorStack.slice(0, 4) : parsedErrorStack;
     } catch (unused) {
       return null;
     }
@@ -7885,7 +8068,7 @@
             style: {
               gap: 4
             },
-            children: stack.map((f, id) => /* @__PURE__ */ jsx(Line, {
+            children: stack2.map((f, id) => /* @__PURE__ */ jsx(Line, {
               id,
               frame: f
             }))
@@ -7966,7 +8149,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
       import_react5 = __toESM(require_react());
@@ -8116,7 +8299,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_errorboundary();
       init_lazy2();
       init_wrappers();
       init_plugins3();
@@ -8132,7 +8315,7 @@
         id: "errorboundary",
         version: "1.0.0",
         start() {
-          after.await("render", getErrorBoundaryContext(), function() {
+          after7.await("render", getErrorBoundaryContext(), function() {
             if (!this.state.error) return;
             return /* @__PURE__ */ jsx(ErrorBoundaryScreen, {
               error: this.state.error,
@@ -8147,23 +8330,59 @@
     }
   });
 
+  // src/plugins/_core/napatc1updater/build.ts
+  var BUILD;
+  var init_build = __esm({
+    "src/plugins/_core/napatc1updater/build.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      BUILD = "2026-12-31.1815";
+    }
+  });
+
   // src/plugins/_core/napatc1updater/index.ts
   var napatc1updater_exports = {};
   __export(napatc1updater_exports, {
     default: () => napatc1updater_default
   });
-  var timer, napatc1updater_default;
+  function check() {
+    return _async_to_generator(function* () {
+      if (Date.now() - checkedAt < EVERY) return;
+      checkedAt = Date.now();
+      try {
+        var res = yield fetch(`${VERSION_URL}?t=${checkedAt}`);
+        var newest = res.ok ? (yield res.text()).trim() : "";
+        if (!newest || newest.length > 40 || newest === BUILD || newest === told) return;
+        yield update_default.nativeDownload();
+        told = newest;
+        toastTimer = setTimeout(() => showToast("New Rain build ready: close Rain fully and open it again"), 12e3);
+      } catch (unused) {
+      }
+    })();
+  }
+  var VERSION_URL, EVERY, timer, toastTimer, sub, checkedAt, told, napatc1updater_default;
   var init_napatc1updater = __esm({
     "src/plugins/_core/napatc1updater/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
+      init_async_to_generator();
       init_update();
+      init_toasts();
+      init_common();
       init_plugins3();
+      init_build();
+      VERSION_URL = "https://mobilevencord.onrender.com/rain/version.txt";
+      EVERY = 20 * 6e4;
       timer = null;
+      toastTimer = null;
+      sub = null;
+      checkedAt = 0;
+      told = "";
       napatc1updater_default = definePlugin({
         name: "napatc1 Build Updater",
-        description: "Keeps napatc1's Rain build up to date: downloads new versions in the background for your next launch.",
+        description: "Keeps napatc1's Rain build up to date and tells you when to reopen the app.",
         author: [
           {
             name: "napatc1",
@@ -8171,16 +8390,19 @@
           }
         ],
         id: "core.napatc1updater",
-        version: "1.0.0",
+        version: "1.1.0",
         start() {
-          timer = setTimeout(() => {
-            Promise.resolve(update_default.nativeDownload()).catch(() => {
-            });
-          }, 15e3);
+          checkedAt = 0;
+          timer = setTimeout(check, 1e4);
+          sub = ReactNative.AppState.addEventListener("change", (s) => {
+            if (s === "active") check();
+          });
         },
         stop() {
-          if (timer) clearTimeout(timer);
-          timer = null;
+          clearTimeout(timer);
+          clearTimeout(toastTimer);
+          sub?.remove?.();
+          sub = null;
         }
       });
     }
@@ -8224,10 +8446,24 @@
     }
   });
 
+  // whose-code:@api/patcher|rainenhancements
+  var p7, after8, before9, instead9;
+  var init_patcher_rainenhancements = __esm({
+    "whose-code:@api/patcher|rainenhancements"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p7 = patcherFor("rainenhancements");
+      after8 = p7.after;
+      before9 = p7.before;
+      instead9 = p7.instead;
+    }
+  });
+
   // src/plugins/_core/rainenhancements/notrack/index.ts
   function patchModDetection() {
     var clientModUtils = findByProps("usesClientMods");
-    var unpatch6 = instead("usesClientMods", clientModUtils, (_args, _orig) => {
+    var unpatch6 = instead9("usesClientMods", clientModUtils, (_args, _orig) => {
       return false;
     });
     return unpatch6;
@@ -8235,7 +8471,7 @@
   function patchNetwork() {
     var analyticsTest = /client-analytics\.braintreegateway\.com|discord\.com\/api\/v9\/(science|track)|app\.adjust\..*|.*\.ingest\.sentry\.io/;
     try {
-      var unpatch6 = instead("send", XMLHttpRequest.prototype, function(args, orig) {
+      var unpatch6 = instead9("send", XMLHttpRequest.prototype, function(args, orig) {
         if (this._url && analyticsTest.test(this._url)) {
           return void 0;
         }
@@ -8282,7 +8518,7 @@
       // Metrics
       MetricsUtils?._metrics && noop("push", MetricsUtils._metrics)
     ].filter(Boolean);
-    return () => miscPatches.forEach((p) => p());
+    return () => miscPatches.forEach((p53) => p53());
   }
   function patchSentry() {
     var sentryPatches = [];
@@ -8309,7 +8545,7 @@
     }
     return () => {
       try {
-        sentryPatches.forEach((p) => p());
+        sentryPatches.forEach((p53) => p53());
         if (Sentry.client) {
           Sentry.client.getOptions().enabled = true;
           Sentry.client.open();
@@ -8324,7 +8560,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_logger();
       init_metro();
       AnalyticsUtils = findByProps("AnalyticsActionHandlers");
@@ -8342,7 +8578,7 @@
       };
       noop = (prop, parent) => {
         try {
-          return instead(prop, parent, () => void 0);
+          return instead9(prop, parent, () => void 0);
         } catch (e) {
           return () => false;
         }
@@ -8352,7 +8588,7 @@
 
   // src/plugins/_core/rainenhancements/realmoji/patches/patchEmojiActionSheet.tsx
   function patchSheet(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after8(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src || !emojiNode?.id) return;
       if (!emojiNode.alt.endsWith("_rainenhancements") && !emojiNode.fake) return;
@@ -8360,7 +8596,7 @@
       emojiNode.alt = emojiNode.alt.replace("_rainenhancements", "");
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      after("type", view, (_2, component) => {
+      after8("type", view, (_2, component) => {
         findInReactTree(component, (c2) => {
           if (typeof c2.props.children !== "string") return false;
           if (c2.props.variant === "text-sm/medium" && !c2.props.children.includes("RainEnhancements")) {
@@ -8380,21 +8616,21 @@
     if (!LazyActionSheet8) return () => {
     };
     var patches34 = [];
-    var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+    var unpatchLazy = before9("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
       if (![
         "MessageEmojiActionSheet",
         "MessageCustomEmojiActionSheet"
       ].includes(name)) return;
       unpatchLazy();
       lazySheet.then((module) => {
-        patches34.push(after("default", module, (_2, res) => {
+        patches34.push(after8("default", module, (_2, res) => {
           patches34.push(patchSheet("type", res, true));
         }));
       });
     });
     return () => {
       unpatchLazy();
-      patches34.forEach((p) => p?.());
+      patches34.forEach((p53) => p53?.());
     };
   }
   var init_patchEmojiActionSheet = __esm({
@@ -8402,7 +8638,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_findInReactTree();
       init_metro();
     }
@@ -8430,7 +8666,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_metro();
       init_stores();
       init_storage4();
@@ -8438,7 +8674,7 @@
       RowManager = findByName("RowManager");
       emojiRegex = /https:\/\/cdn.discordapp.com\/emojis\/(\d+)\.\w+/;
       transformEmoji_default = [
-        before("generate", RowManager.prototype, ([data2]) => {
+        before9("generate", RowManager.prototype, ([data2]) => {
           if (data2.rowType !== 1 || !rainenhancementsSettings.transformEmoji) return;
           var content = data2.message.content;
           if (!content?.length) return;
@@ -8450,7 +8686,7 @@
           }
           data2.message.__rainenhancements = true;
         }),
-        after("generate", RowManager.prototype, ([data2], row) => {
+        after8("generate", RowManager.prototype, ([data2], row) => {
           if (data2.rowType !== 1 || data2.message.__rainenhancements !== true || !rainenhancementsSettings.transformEmoji) return;
           var { content } = row.message;
           if (!Array.isArray(content)) return;
@@ -8500,7 +8736,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_metro();
       init_stores();
       init_storage4();
@@ -8510,7 +8746,7 @@
       animatedGifRegex = /https:\/\/(?:media|cdn)\.discordapp\.(?:net|com)\/stickers\/(\d+)\.gif/;
       attachmentGifRegex = /https:\/\/media\.discordapp\.net\/attachments\/\d+\/\d+\/(\d+)\.gif/;
       transformSticker_default = [
-        before("generate", RowManager2.prototype, ([data2]) => {
+        before9("generate", RowManager2.prototype, ([data2]) => {
           if (data2.rowType !== 1 || !rainenhancementsSettings.transformSticker) return;
           var msg = data2.message;
           if (!msg.content) msg = msg.messageSnapshots?.[0]?.message;
@@ -8633,6 +8869,20 @@
     }
   });
 
+  // whose-code:@api/patcher|settings
+  var p8, after9, before10, instead10;
+  var init_patcher_settings = __esm({
+    "whose-code:@api/patcher|settings"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p8 = patcherFor("settings");
+      after9 = p8.after;
+      before10 = p8.before;
+      instead10 = p8.instead;
+    }
+  });
+
   // src/plugins/_core/settings/patches/shared.tsx
   function wrapOnPress(onPress, navigation2, renderPromise, screenOptions, props) {
     return () => _async_to_generator(function* () {
@@ -8719,7 +8969,7 @@
         set: void 0
       });
     });
-    unpatches10.push(after("createList", createListModule, function(args, ret) {
+    unpatches10.push(after9("createList", createListModule, function(args, ret) {
       var [config] = args;
       var currentPosition = useSettings.getState().settingsPosition;
       if (config?.sections && Array.isArray(config.sections)) {
@@ -8755,7 +9005,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_settings();
       init_settings();
       init_components();
       init_wrappers();
@@ -8885,7 +9135,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_common();
       init_components();
@@ -8993,11 +9243,11 @@
           }),
           /* @__PURE__ */ jsx(TableRowGroup, {
             title: Strings.PLATFORMS,
-            children: platformInfo.filter((p) => p.version !== void 0 && p.icon !== void 0).map((p) => /* @__PURE__ */ jsx(Version, {
-              label: p.label,
-              version: p.version,
-              icon: p.icon
-            }, p.label))
+            children: platformInfo.filter((p53) => p53.version !== void 0 && p53.icon !== void 0).map((p53) => /* @__PURE__ */ jsx(Version, {
+              label: p53.label,
+              version: p53.version,
+              icon: p53.icon
+            }, p53.label))
           })
         ]
       })
@@ -9011,7 +9261,7 @@
       init_promiseAllSettled();
       init_jsxRuntime();
       init_debug();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_components();
       import_react_native22 = __toESM(require_react_native());
@@ -9109,22 +9359,22 @@
     var randomHearts = (0, import_react7.useMemo)(() => {
       var _loop2 = function(i2) {
         var size = minSize + Math.random() * (maxSize - minSize);
-        var top = void 0;
+        var top2 = void 0;
         var left = void 0;
         var attempts = 0;
         var maxAttempts = 50;
         do {
-          top = margin + Math.random() * (cardHeight - size - margin * 2);
+          top2 = margin + Math.random() * (cardHeight - size - margin * 2);
           left = margin + Math.random() * (cardWidth - size - margin * 2);
           attempts++;
         } while (attempts < maxAttempts && hearts.some((h) => {
-          var dx = Math.abs(top - h.top);
+          var dx = Math.abs(top2 - h.top);
           var dy = Math.abs(left - h.left);
           var minDist = (size + h.size) / 2 + 5;
           return dx < minDist && dy < minDist;
         }));
         hearts.push({
-          top,
+          top: top2,
           left,
           size,
           opacity: 0.08 + Math.random() * 0.1
@@ -9248,7 +9498,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_i18n();
       init_lazy();
@@ -9569,13 +9819,13 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_modules();
       init_settings();
       init_alerts();
       init_color();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_info();
       init_common();
@@ -9927,16 +10177,16 @@
           var info = prepareLowerInfo(search);
           var spaceSearches = [];
           if (info.containsSpace) {
-            var searches = search.split(/\s+/);
-            searches = [
-              ...new Set(searches)
+            var searches2 = search.split(/\s+/);
+            searches2 = [
+              ...new Set(searches2)
             ];
-            for (var i = 0; i < searches.length; i++) {
-              if (searches[i] === "") continue;
-              var _info = prepareLowerInfo(searches[i]);
+            for (var i = 0; i < searches2.length; i++) {
+              if (searches2[i] === "") continue;
+              var _info = prepareLowerInfo(searches2[i]);
               spaceSearches.push({
                 lowerCodes: _info.lowerCodes,
-                _lower: searches[i].toLowerCase(),
+                _lower: searches2[i].toLowerCase(),
                 containsSpace: false
               });
             }
@@ -10134,8 +10384,8 @@
           var score = 0;
           var result = NULL;
           var first_seen_index_last_search = 0;
-          var searches = preparedSearch.spaceSearches;
-          var searchesLen = searches.length;
+          var searches2 = preparedSearch.spaceSearches;
+          var searchesLen = searches2.length;
           var changeslen = 0;
           var resetNextBeginningIndexes = () => {
             for (var i3 = changeslen - 1; i3 >= 0; i3--) target._nextBeginningIndexes[nextBeginningIndexesChanges[i3 * 2 + 0]] = nextBeginningIndexesChanges[i3 * 2 + 1];
@@ -10143,7 +10393,7 @@
           var hasAtLeast1Match = false;
           for (var i = 0; i < searchesLen; ++i) {
             allowPartialMatchScores[i] = NEGATIVE_INFINITY;
-            var search = searches[i];
+            var search = searches2[i];
             result = algorithm(search, target);
             if (allowPartialMatch) {
               if (result === NULL) continue;
@@ -10680,7 +10930,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_alerts();
       init_components2();
@@ -10975,7 +11225,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_modules();
       init_settings();
       init_alerts();
@@ -11056,14 +11306,14 @@
       }
     };
     var filteredItems2 = (0, import_react10.useMemo)(() => {
-      return items.filter((p) => {
-        if (p.devOnly && !developerSettings) {
+      return items.filter((p53) => {
+        if (p53.devOnly && !developerSettings) {
           return false;
         }
-        if (p.isPlatformSupported && !p.isPlatformSupported()) {
+        if (p53.isPlatformSupported && !p53.isPlatformSupported()) {
           return false;
         }
-        if (p.arePredicatesMet && !p.arePredicatesMet()) {
+        if (p53.arePredicatesMet && !p53.arePredicatesMet()) {
           return false;
         }
         return true;
@@ -11079,10 +11329,10 @@
       searchKeywords: [
         "name",
         "description",
-        (p) => {
+        (p53) => {
           var allAuthors = [
-            ...p.developers ?? [],
-            ...p.contributors ?? []
+            ...p53.developers ?? [],
+            ...p53.contributors ?? []
           ];
           return allAuthors.map((a) => a.name).join() || "";
         }
@@ -11090,7 +11340,7 @@
       sortOptions,
       defaultSortKey: "Name (A-Z)",
       filterOptions: {
-        [Strings.HIDE_CORE]: (p) => !p.id.startsWith("core"),
+        [Strings.HIDE_CORE]: (p53) => !p53.id.startsWith("core"),
         [Strings.SHOW_CORE]: () => true
       },
       safeModeHint: {
@@ -11386,7 +11636,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_sheets();
       init_toasts();
@@ -11601,7 +11851,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_lazy();
@@ -11895,7 +12145,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_color();
       init_sheets();
@@ -11997,7 +12247,7 @@
       searchKeywords: [
         "data.name",
         "data.description",
-        (p) => p.data.authors?.map((a) => a.name).join(", ") ?? ""
+        (p53) => p53.data.authors?.map((a) => a.name).join(", ") ?? ""
       ],
       sortOptions: {
         [Strings.SORT_NAME_AZ]: (a, b3) => a.data.name.localeCompare(b3.data.name),
@@ -12124,7 +12374,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_i18n();
       init_common();
@@ -12250,8 +12500,8 @@
           for (r = e.options.async, n = e.observers, s = n.length; s--; ) if ([i, l] = n[s], h = D(l, t), h.length) if (r) {
             e.batches.length === 0 && queueMicrotask(z.bind(e));
             var a = void 0;
-            for (var p of e.batches) if (p[0] === i) {
-              a = p;
+            for (var p53 of e.batches) if (p53[0] === i) {
+              a = p53;
               break;
             }
             a || (a = [
@@ -12364,9 +12614,9 @@
         if (e = e === void 0 ? 0 : e < 0 ? Math.max(h + e, 0) : Math.min(e, h), r = r === void 0 ? h : r < 0 ? Math.max(h + r, 0) : Math.min(r, h), e < h && r > e) {
           i.fill(t, e, r);
           var u;
-          for (var f = e, a, p; f < r; f++) a = i[f], i[f] = g(a, f, n), f in s ? (p = s[f], p && typeof p == "object" && (u = p[c], u && (p = u.detach())), l.push(new b(x, [
+          for (var f = e, a, p53; f < r; f++) a = i[f], i[f] = g(a, f, n), f in s ? (p53 = s[f], p53 && typeof p53 == "object" && (u = p53[c], u && (p53 = u.detach())), l.push(new b(x, [
             f
-          ], i[f], p, this))) : l.push(new b(m, [
+          ], i[f], p53, this))) : l.push(new b(m, [
             f
           ], i[f], void 0, this));
           y(n, l);
@@ -12380,9 +12630,9 @@
         if (t < l && t !== e && h > 0) {
           var s = i.slice(0), u = [];
           i.copyWithin(t, e, r);
-          for (var f = t, a, p, O; f < t + h; f++) a = i[f], a && typeof a == "object" && (a = g(a, f, n), i[f] = a), p = s[f], p && typeof p == "object" && (O = p[c], O && (p = O.detach())), !(typeof a != "object" && a === p) && u.push(new b(x, [
+          for (var f = t, a, p53, O; f < t + h; f++) a = i[f], a && typeof a == "object" && (a = g(a, f, n), i[f] = a), p53 = s[f], p53 && typeof p53 == "object" && (O = p53[c], O && (p53 = O.detach())), !(typeof a != "object" && a === p53) && u.push(new b(x, [
             f
-          ], a, p, this));
+          ], a, p53, this));
           y(n, u);
         }
         return this;
@@ -12393,8 +12643,8 @@
         var l = r === 0 ? 0 : n[0] < 0 ? i + n[0] : n[0], h = r < 2 ? i - l : n[1], s = Math.max(r - 2, 0), u = Reflect.apply(e.splice, e, n), f = e.length;
         var a;
         for (var w1 = 0, A; w1 < f; w1++) A = e[w1], A && typeof A == "object" && (a = A[c], a && (a.ownKey = w1));
-        var p, O, j;
-        for (p = 0, O = u.length; p < O; p++) j = u[p], j && typeof j == "object" && (a = j[c], a && (u[p] = a.detach()));
+        var p53, O, j;
+        for (p53 = 0, O = u.length; p53 < O; p53++) j = u[p53], j && typeof j == "object" && (a = j[c], a && (u[p53] = a.detach()));
         var M = [];
         var d;
         for (d = 0; d < h; d++) d < s ? M.push(new b(x, [
@@ -13068,7 +13318,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_object_observer_min();
       init_i18n();
@@ -13317,7 +13567,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_fs();
       init_modules();
       init_alerts();
@@ -13511,7 +13761,7 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_lazy();
       init_metro();
@@ -13680,7 +13930,7 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_components2();
       init_sheets();
@@ -13974,7 +14224,7 @@ Type: ${asset.type}`,
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_loader();
       init_settings();
@@ -14088,11 +14338,11 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_patches();
       init_settings();
       init_color();
-      init_assets2();
+      init_assets3();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -14197,26 +14447,28 @@ Type: ${asset.type}`,
       var recent = [];
       var events = 0, late = 0, freezes = 0, worst = 0;
       var began = Date.now();
-      var last = began;
+      var last2 = began;
       var off = intercept((e) => {
         events++;
         if (recent.length < 40) recent.push(e.type);
         counts[e.type] = (counts[e.type] ?? 0) + 1;
         return void 0;
       });
+      startProfile();
       var timer2 = setInterval(() => {
         var now = Date.now();
-        var extra = Math.max(0, now - last - TICK);
-        last = now;
+        var extra = Math.max(0, now - last2 - TICK);
+        last2 = now;
         var during = [
           ...new Set(recent)
         ].slice(0, 4).join("+") || "drawing";
         recent = [];
+        var who = takeSlice();
         if (extra > 5e3) return;
         if (extra > 8) late += extra;
         if (extra > 100) {
           freezes++;
-          if (slow.length < 10) slow.push(`${extra}ms ${during}`);
+          if (slow.length < 10) slow.push(`${extra}ms ${during}${who ? ` [${who}]` : ""}`);
         }
         worst = Math.max(worst, extra);
         if (now - began >= SECONDS * 1e3) finish();
@@ -14224,15 +14476,17 @@ Type: ${asset.type}`,
       var stop3 = cancel = () => {
         clearInterval(timer2);
         off();
+        stopProfile();
         if (cancel === stop3) cancel = null;
       };
       function finish() {
+        var plugins = stopProfile();
         stop3();
         var seconds = (Date.now() - began) / 1e3;
         var busy = Math.min(100, Math.round(late / seconds / 10));
-        var top = Object.entries(counts).sort((a, b3) => b3[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
+        var top2 = Object.entries(counts).sort((a, b3) => b3[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
         var { settings: settings3 } = usePluginSettings.getState();
-        var on = [
+        var on2 = [
           ...pluginInstances.keys()
         ].filter((id) => !id.startsWith("core") && settings3[id]?.enabled);
         resolve({
@@ -14242,9 +14496,12 @@ Type: ${asset.type}`,
           text: [
             `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events / seconds)} events/s`,
             `freezes: ${slow.join(", ") || "none"}`,
+            `plugin time: ${plugins.times.join(", ") || "none"}`,
+            `full searches: ${plugins.searches.join(", ") || "none"}`,
+            `build: ${BUILD}`,
             `voice: ${voiceState()}`,
-            `top events: ${top.join(", ")}`,
-            `plugins on (${on.length}): ${on.join(", ")}`
+            `top events: ${top2.join(", ")}`,
+            `plugins on (${on2.length}): ${on2.join(", ")}`
           ].join("\n")
         });
       }
@@ -14257,7 +14514,9 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_flux();
+      init_profile();
       init_metro();
+      init_build();
       init_plugins3();
       SECONDS = 20;
       TICK = 50;
@@ -14551,11 +14810,7 @@ Type: ${asset.type}`,
         byPath: exportsByPath,
         onPath: onPathLoaded
       },
-      patcher: {
-        after,
-        before,
-        instead
-      },
+      patcher: patcherFor(id),
       plugin: {
         storage,
         id: `napatc1.${id}`,
@@ -14624,9 +14879,9 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_fs();
-      init_patcher();
+      init_profile();
       init_alerts();
       init_toasts();
       init_metro();
@@ -15175,7 +15430,7 @@ Type: ${asset.type}`,
           return () => safe(() => RS.removeChangeListener(force));
         }, []);
         var folder = getFolder(folderId);
-        var total = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
+        var total2 = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
         stats.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
         var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
@@ -15214,7 +15469,7 @@ Type: ${asset.type}`,
             fontSize: 17,
             fontWeight: "700"
           }
-        }, folder.folderName || "Folder"), total ? h(View55, {
+        }, folder.folderName || "Folder"), total2 ? h(View55, {
           style: {
             minWidth: 24,
             height: 22,
@@ -15231,7 +15486,7 @@ Type: ${asset.type}`,
             fontSize: 12,
             fontWeight: "800"
           }
-        }, total > 99 ? "99+" : String(total))) : null, h(Text10, {
+        }, total2 > 99 ? "99+" : String(total2))) : null, h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13
@@ -15258,7 +15513,7 @@ Type: ${asset.type}`,
       }
       var SERVER_MENU_KEY = "betterfolders-server";
       var lazyProps = {};
-      var byProps2 = (key, ...p) => lazyProps[key] || (lazyProps[key] = safe(() => metro.findByProps(...p), null));
+      var byProps2 = (key, ...p53) => lazyProps[key] || (lazyProps[key] = safe(() => metro.findByProps(...p53), null));
       var lazyStore = (name) => lazyProps["s:" + name] || (lazyProps["s:" + name] = safe(() => metro.findByStoreName(name), null));
       var menuArgsByGuild = {};
       function hookGuildMenuItems() {
@@ -15751,7 +16006,7 @@ Type: ${asset.type}`,
       }
       var FolderCellOverlay = ({ folder }) => {
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
-        var total = (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0);
+        var total2 = (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0);
         return h(View55, {
           pointerEvents: "none",
           // solid backing in the server bar's colour so none of Discord's mini icons show around
@@ -15793,7 +16048,7 @@ Type: ${asset.type}`,
             height: 22,
             tintColor: tint
           }
-        }), total ? h(View55, {
+        }), total2 ? h(View55, {
           style: {
             position: "absolute",
             right: -6,
@@ -15814,7 +16069,7 @@ Type: ${asset.type}`,
             fontSize: 10,
             fontWeight: "800"
           }
-        }, total > 99 ? "99+" : String(total))) : null));
+        }, total2 > 99 ? "99+" : String(total2))) : null));
       };
       function hookItemWrapper() {
         var mod = modByPath(PATHS.itemWrapper);
@@ -15995,7 +16250,7 @@ Type: ${asset.type}`,
       }
       function scanDiscord() {
         var _loop2 = function(id2) {
-          total++;
+          total2++;
           var m2 = mods[id2];
           var path = m2 && m2.__filePath;
           if (!path) return "continue";
@@ -16017,17 +16272,17 @@ Type: ${asset.type}`,
         safe(hookMessages);
         var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         var out = [];
-        var total = 0, withPath = 0;
+        var total2 = 0, withPath = 0;
         var RX = /folder|guilds?_?bar|guild_?list|guilds?nav|guildsidebar|server_?list|guild_?item|guildicon|home_drawer|messages\/native\/Messages/i;
         for (var id in mods) _loop2(id);
         out.unshift(`--- popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}) \xB7 chat hook ${stats.msgHook} \xB7 chat renders ${stats.msgRenders || 0} \xB7 preloaded ${stats.preloaded || 0} \xB7 bar renders ${stats.renders} \xB7 drawer row renders ${stats.rowRenders || 0} \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`, `--- drawer row props: ${diag.rowProps}`, `--- drawer row tree:
 ${diag.rowTree}`, `--- folder props: ${diag.folderProps}`, `--- hide result: ${diag.hideResult} \xB7 bar width ${barWidth}`, `--- folder tree:
 ${diag.folderTree}`, `--- bar tree:
 ${diag.barTree}`, `--- paths:`);
-        return `BetterFolders ${VERSION2} scan: ${out.length} matches (${withPath}/${total} modules have paths)
+        return `BetterFolders ${VERSION2} scan: ${out.length} matches (${withPath}/${total2} modules have paths)
 ` + (out.slice(0, 120).join("\n") || "nothing found");
       }
-      function Row({ label, sub, value, onChange }) {
+      function Row({ label, sub: sub2, value, onChange }) {
         return h(Pressable11, {
           onPress: () => onChange(!value),
           style: {
@@ -16053,7 +16308,7 @@ ${diag.barTree}`, `--- paths:`);
             fontSize: 13,
             marginTop: 2
           }
-        }, sub)), h(Switch3, {
+        }, sub2)), h(Switch3, {
           value,
           onValueChange: onChange
         }));
@@ -16895,28 +17150,28 @@ ${status.tree}`));
           }
         }, "For the full look, also use the Midnight Glass theme. Changes show when each screen redraws.")) : null, h(Row, {
           label: "Rounded chat panel",
-          value: on("roundChat"),
+          value: on2("roundChat"),
           onChange: (v2) => {
             storage.roundChat = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded message box",
-          value: on("roundInput"),
+          value: on2("roundInput"),
           onChange: (v2) => {
             storage.roundInput = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded channel list",
-          value: on("roundChannels"),
+          value: on2("roundChannels"),
           onChange: (v2) => {
             storage.roundChannels = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded DMs list",
-          value: on("roundDMs"),
+          value: on2("roundDMs"),
           onChange: (v2) => {
             storage.roundDMs = v2;
             force();
@@ -16993,7 +17248,7 @@ ${status.tree}`));
         inputRoot: ""
       };
       var lookUnpatches = [];
-      var on = (k) => storage[k] !== false;
+      var on2 = (k) => storage[k] !== false;
       function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
@@ -17063,7 +17318,7 @@ ${status.tree}`));
         if (!exp || typeof exp.default !== "function") return lookStatus.chat = "waiting: chat not loaded yet", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
           lookStatus.chatRenders = (lookStatus.chatRenders || 0) + 1;
-          if (!on("roundChat") || !res) return res;
+          if (!on2("roundChat") || !res) return res;
           return panel(res);
         }));
         lookStatus.chat = "ok";
@@ -17079,7 +17334,7 @@ ${status.tree}`));
           safe(() => {
             if (!lookDiag.inputRoot) lookDiag.inputRoot = describeRoot(res);
           });
-          if (!on("roundInput") || !res || !res.props) return res;
+          if (!on2("roundInput") || !res || !res.props) return res;
           return safe(() => React32.cloneElement(res, {
             style: [
               res.props.style,
@@ -17130,7 +17385,7 @@ ${parts.join("\n")}`;
         if (!exp || typeof exp.default !== "function") return lookStatus.channels = "waiting: channel list not loaded yet", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
           lookStatus.channelsRenders = (lookStatus.channelsRenders || 0) + 1;
-          if (!on("roundChannels") || !res) return res;
+          if (!on2("roundChannels") || !res) return res;
           return panel(res, {
             outer: {
               paddingLeft: CH.left,
@@ -17148,7 +17403,7 @@ ${parts.join("\n")}`;
         var exp = exportsByPath2(LOOK.channelsWidth);
         if (!exp || typeof exp.default !== "function") return lookStatus.channelsWidth = "waiting", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
-          if (!on("roundChannels") || typeof res !== "number" || res <= CH_WIDTH_CUT * 4) return res;
+          if (!on2("roundChannels") || typeof res !== "number" || res <= CH_WIDTH_CUT * 4) return res;
           lookStatus.lastChannelsWidth = `${res} -> ${res - CH_WIDTH_CUT}`;
           return res - CH_WIDTH_CUT;
         }));
@@ -17162,7 +17417,7 @@ ${parts.join("\n")}`;
         if (!comp) return lookStatus.dms = "waiting: DMs not loaded yet", false;
         var cb = (args, res) => {
           lookStatus.dmsRenders = (lookStatus.dmsRenders || 0) + 1;
-          if (!on("roundDMs") || !res) return res;
+          if (!on2("roundDMs") || !res) return res;
           var content = isGlass() && res.props ? safe(() => React32.cloneElement(res, {
             style: [
               res.props.style,
@@ -17192,7 +17447,7 @@ ${parts.join("\n")}`;
         var comp = exp && exp.default;
         if (!comp || typeof comp.render !== "function") return lookStatus.chatBg = "waiting", false;
         lookUnpatches.push(patcher.after("render", comp, (args, res) => {
-          if (!isGlass() || !on("roundChat") || !res || !res.props) return res;
+          if (!isGlass() || !on2("roundChat") || !res || !res.props) return res;
           return safe(() => React32.cloneElement(res, {
             style: [
               res.props.style,
@@ -17376,9 +17631,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return ok;
       }
       var isComponentName = (k) => /^[A-Z]/.test(k) && !/^use/.test(k) && !/Provider|Context|Wrapper|Container|Store/.test(k);
-      var suggestPath = (p) => /suggest/i.test(p) && /channel/i.test(p) && /\.tsx$/.test(p);
+      var suggestPath = (p53) => /suggest/i.test(p53) && /channel/i.test(p53) && /\.tsx$/.test(p53);
       var RX = /suggest|channel/i;
-      function check(path, exp) {
+      function check2(path, exp) {
         var _loop2 = function(k2) {
           if (k2 === "default") {
             var d = safe(() => exp.default, null);
@@ -17399,13 +17654,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         for (var id in mods) {
           var m2 = mods[id];
           var path = m2 && m2.__filePath;
-          if (path && RX.test(path)) check(path, loadedExports(m2));
+          if (path && RX.test(path)) check2(path, loadedExports(m2));
         }
       }
       function report() {
         var _loop2 = function(id2) {
-          var p = safe(() => mods[id2].__filePath, "") || "";
-          if (/suggest/i.test(p)) paths.push(`${loadedExports(mods[id2]) ? "loaded" : "not loaded"} \xB7 ${p}`);
+          var p53 = safe(() => mods[id2].__filePath, "") || "";
+          if (/suggest/i.test(p53)) paths.push(`${loadedExports(mods[id2]) ? "loaded" : "not loaded"} \xB7 ${p53}`);
         };
         var mods = allModules();
         var paths = [];
@@ -17505,7 +17760,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           stopped = false;
           safe(scan);
           if (typeof metro.onPath === "function") {
-            unpatches10.push(metro.onPath(RX, (path, exp) => stopped || check(path, exp)));
+            unpatches10.push(metro.onPath(RX, (path, exp) => stopped || check2(path, exp)));
             return;
           }
           var tries = 0;
@@ -17591,7 +17846,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var unpatches10 = [];
       var cache = {};
       var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p53), null));
       function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
@@ -17740,7 +17995,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var uid = me();
         var roles = myRoleIds(guildId);
         notes.push(ack ? "last read found" : "no last-read point");
-        var quiet = (p2, label) => p2.catch((e) => {
+        var quiet = (p54, label) => p54.catch((e) => {
           notes.push(`${label} error ${e && (e.status || e.message) || e}`);
           return {
             msgs: []
@@ -17763,7 +18018,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             mention_everyone: true
           }, base)), "everyone")
         ];
-        var p = Promise.all(asks).then(([unread, named, everyone]) => {
+        var p53 = Promise.all(asks).then(([unread, named, everyone]) => {
           var best = null;
           unread.msgs.forEach((m2) => pingsMe(m2, uid, roles) && (best = olderOf(best, m2.id)));
           if (named.msgs[0]) best = olderOf(best, named.msgs[0].id);
@@ -17810,8 +18065,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           delete inFlight[channelId];
           return null;
         });
-        inFlight[channelId] = p;
-        return p;
+        inFlight[channelId] = p53;
+        return p53;
       }
       function prefetch(guildId, list) {
         list.slice(0, 3).forEach((c2, i) => {
@@ -17895,13 +18150,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
           var wait = null;
-          var last = sig(value);
+          var last2 = sig(value);
           var run = () => {
             wait = null;
             var next = compute();
             var s = sig(next);
-            if (s === last) return;
-            last = s;
+            if (s === last2) return;
+            last2 = s;
             setValue(next);
           };
           var later = () => {
@@ -18241,7 +18496,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var unpatches10 = [];
       var cache = {};
       var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p53), null));
       function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
@@ -18390,7 +18645,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var uid = me();
         var roles = myRoleIds(guildId);
         notes.push(ack ? "last read found" : "no last-read point");
-        var quiet = (p2, label) => p2.catch((e) => {
+        var quiet = (p54, label) => p54.catch((e) => {
           notes.push(`${label} error ${e && (e.status || e.message) || e}`);
           return {
             msgs: []
@@ -18413,7 +18668,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             mention_everyone: true
           }, base)), "everyone")
         ];
-        var p = Promise.all(asks).then(([unread, named, everyone]) => {
+        var p53 = Promise.all(asks).then(([unread, named, everyone]) => {
           var best = null;
           unread.msgs.forEach((m2) => pingsMe(m2, uid, roles) && (best = olderOf(best, m2.id)));
           if (named.msgs[0]) best = olderOf(best, named.msgs[0].id);
@@ -18460,8 +18715,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           delete inFlight[channelId];
           return null;
         });
-        inFlight[channelId] = p;
-        return p;
+        inFlight[channelId] = p53;
+        return p53;
       }
       function prefetch(guildId, list) {
         list.slice(0, 3).forEach((c2, i) => {
@@ -18545,13 +18800,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
           var wait = null;
-          var last = sig(value);
+          var last2 = sig(value);
           var run = () => {
             wait = null;
             var next = compute();
             var s = sig(next);
-            if (s === last) return;
-            last = s;
+            if (s === last2) return;
+            last2 = s;
             setValue(next);
           };
           var later = () => {
@@ -18613,11 +18868,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
       var initials2 = (name) => String(name || "?").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 3);
-      function Tile({ p }) {
-        var url2 = iconUrl(p.guild);
+      function Tile({ p: p53 }) {
+        var url2 = iconUrl(p53.guild);
         return h(Pressable11, {
-          onPress: () => jumpToPing(p.guild.id, p),
-          onLongPress: () => toast(`${p.guild.name || "Server"} \xB7 #${p.name}${p.category ? " (" + p.category + ")" : ""}`),
+          onPress: () => jumpToPing(p53.guild.id, p53),
+          onLongPress: () => toast(`${p53.guild.name || "Server"} \xB7 #${p53.name}${p53.category ? " (" + p53.category + ")" : ""}`),
           style: ({ pressed }) => ({
             width: 66,
             alignItems: "center",
@@ -18653,7 +18908,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 14,
             fontWeight: "700"
           }
-        }, initials2(p.guild.name))), h(View55, {
+        }, initials2(p53.guild.name))), h(View55, {
           style: {
             position: "absolute",
             right: -5,
@@ -18674,7 +18929,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 10,
             fontWeight: "800"
           }
-        }, p.count > 99 ? "99+" : String(p.count)))), h(Text10, {
+        }, p53.count > 99 ? "99+" : String(p53.count)))), h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
@@ -18683,7 +18938,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 6,
             maxWidth: 64
           }
-        }, `#${p.name}`));
+        }, `#${p53.name}`));
       }
       var FEED_STORES = [
         "ReadStateStore",
@@ -18691,12 +18946,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         "GuildChannelStore",
         "GuildStore"
       ];
-      var feedSig = (list) => list.map((p) => `${p.id}:${p.count}:${p.name}`).join();
+      var feedSig = (list) => list.map((p53) => `${p53.id}:${p53.count}:${p53.name}`).join();
       function useFeed() {
         var list = useLive(FEED_STORES, allPings, feedSig);
         React32.useEffect(() => {
-          safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [
-            p
+          safe(() => list.slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
+            p53
           ])));
         }, [
           list
@@ -18736,9 +18991,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 8,
             paddingTop: 2
           }
-        }, list.slice(0, 30).map((p) => h(Tile, {
-          key: p.id,
-          p
+        }, list.slice(0, 30).map((p53) => h(Tile, {
+          key: p53.id,
+          p: p53
         }))));
       });
       var where = () => storage.where || "notifications";
@@ -18747,12 +19002,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
       var getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
       var closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
-      function Row({ p }) {
-        var url2 = iconUrl(p.guild);
+      function Row({ p: p53 }) {
+        var url2 = iconUrl(p53.guild);
         return h(Pressable11, {
           onPress: () => {
             closeSheet();
-            setTimeout(() => jumpToPing(p.guild.id, p), 300);
+            setTimeout(() => jumpToPing(p53.guild.id, p53), 300);
           },
           style: ({ pressed }) => ({
             flexDirection: "row",
@@ -18785,7 +19040,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 13,
             fontWeight: "700"
           }
-        }, initials2(p.guild.name))), h(View55, {
+        }, initials2(p53.guild.name))), h(View55, {
           style: {
             flex: 1,
             marginLeft: 12
@@ -18797,14 +19052,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 15,
             fontWeight: "700"
           }
-        }, p.guild.name || "Server"), h(Text10, {
+        }, p53.guild.name || "Server"), h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 1
           }
-        }, `#${p.name}${p.category ? "  \xB7  " + p.category : ""}`)), h(View55, {
+        }, `#${p53.name}${p53.category ? "  \xB7  " + p53.category : ""}`)), h(View55, {
           style: {
             minWidth: 24,
             height: 24,
@@ -18820,7 +19075,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 12,
             fontWeight: "800"
           }
-        }, p.count > 99 ? "99+" : String(p.count))));
+        }, p53.count > 99 ? "99+" : String(p53.count))));
       }
       function FeedSheet() {
         var list = useFeed();
@@ -18842,9 +19097,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           style: {
             maxHeight: 420
           }
-        }, list.slice(0, 50).map((p) => h(Row, {
-          key: p.id,
-          p
+        }, list.slice(0, 50).map((p53) => h(Row, {
+          key: p53.id,
+          p: p53
         }))), h(Text10, {
           style: {
             color: COLORS.sub,
@@ -18927,15 +19182,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var _loop2 = function(key2) {
           var c2 = safe(() => exp[key2], null);
           if (!c2 || !(key2 === "default" || /Notification/.test(key2))) return "continue";
-          var after2 = (args, res) => safe(() => addToPress(res, 0), res);
+          var after54 = (args, res) => safe(() => addToPress(res, 0), res);
           if (typeof c2 === "function") {
-            unpatches10.push(patcher.after(key2, exp, after2));
+            unpatches10.push(patcher.after(key2, exp, after54));
             n++;
           } else if (typeof c2 === "object" && typeof c2.type === "function") {
-            unpatches10.push(patcher.after("type", c2, after2));
+            unpatches10.push(patcher.after("type", c2, after54));
             n++;
           } else if (typeof c2 === "object" && typeof c2.render === "function") {
-            unpatches10.push(patcher.after("render", c2, after2));
+            unpatches10.push(patcher.after("render", c2, after54));
             n++;
           }
         };
@@ -19049,7 +19304,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             "Both",
             ""
           ]
-        ].map(([k, title, sub]) => h(Pressable11, {
+        ].map(([k, title, sub2]) => h(Pressable11, {
           key: k,
           onPress: () => {
             storage.where = k;
@@ -19089,13 +19344,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             fontSize: 15,
             fontWeight: "600"
           }
-        }, title), sub ? h(Text10, {
+        }, title), sub2 ? h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
             marginTop: 1
           }
-        }, sub) : null))), h(Pressable11, {
+        }, sub2) : null))), h(Pressable11, {
           onPress: () => openFeedSheet(true),
           style: {
             margin: 16,
@@ -19193,6 +19448,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_shim();
       init_plugin6();
       pingfeed_default = definePlugin(kettuPlugin("pingfeed", "Ping Feed", "Pings from every server: slides up over notifications when you tap the bell. Tap one to jump straight to the ping.", plugin_default6));
+    }
+  });
+
+  // whose-code:@api/patcher|validchannel
+  var p9, after10, before11, instead11;
+  var init_patcher_validchannel = __esm({
+    "whose-code:@api/patcher|validchannel"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p9 = patcherFor("validchannel");
+      after10 = p9.after;
+      before11 = p9.before;
+      instead11 = p9.instead;
     }
   });
 
@@ -19299,8 +19568,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_validchannel();
       init_toasts();
       init_findInReactTree();
       init_metro();
@@ -19331,13 +19600,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "napatc1.validchannel",
         version: "1.0.0",
         start() {
-          unpatches2.push(before("openLazy", ActionSheet2, ([comp, key, msg]) => {
+          unpatches2.push(before11("openLazy", ActionSheet2, ([comp, key, msg]) => {
             if (key !== "MessageLongPressActionSheet" || !msg?.message) return;
             var message = msg.message;
             var ids = unknownChannelIds(message);
             if (!ids.length) return;
             comp.then((instance) => {
-              var unpatch6 = after("default", instance, (_2, component) => {
+              var unpatch6 = after10("default", instance, (_2, component) => {
                 React2.useEffect(() => () => {
                   unpatch6();
                 }, []);
@@ -19374,6 +19643,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           unpatches2 = [];
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|validuser
+  var p10, after11, before12, instead12;
+  var init_patcher_validuser = __esm({
+    "whose-code:@api/patcher|validuser"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p10 = patcherFor("validuser");
+      after11 = p10.after;
+      before12 = p10.before;
+      instead12 = p10.instead;
     }
   });
 
@@ -19491,19 +19774,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var gray = Math.round(l * 255);
       return gray << 16 | gray << 8 | gray;
     }
-    var hueToRgb = (p2, q4, t) => {
+    var hueToRgb = (p54, q4, t) => {
       if (t < 0) t += 1;
       if (t > 1) t -= 1;
-      if (t < 1 / 6) return p2 + (q4 - p2) * 6 * t;
+      if (t < 1 / 6) return p54 + (q4 - p54) * 6 * t;
       if (t < 1 / 2) return q4;
-      if (t < 2 / 3) return p2 + (q4 - p2) * (2 / 3 - t) * 6;
-      return p2;
+      if (t < 2 / 3) return p54 + (q4 - p54) * (2 / 3 - t) * 6;
+      return p54;
     };
     var q3 = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    var p = 2 * l - q3;
-    var r = Math.round(hueToRgb(p, q3, h + 1 / 3) * 255);
-    var g2 = Math.round(hueToRgb(p, q3, h) * 255);
-    var b3 = Math.round(hueToRgb(p, q3, h - 1 / 3) * 255);
+    var p53 = 2 * l - q3;
+    var r = Math.round(hueToRgb(p53, q3, h + 1 / 3) * 255);
+    var g2 = Math.round(hueToRgb(p53, q3, h) * 255);
+    var b3 = Math.round(hueToRgb(p53, q3, h - 1 / 3) * 255);
     return r << 16 | g2 << 8 | b3;
   }
   function normalizeEmbedColor(color2) {
@@ -19698,8 +19981,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_validuser();
       init_findInReactTree();
       init_metro();
       init_common();
@@ -19744,7 +20027,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         version: "1.0.0",
         start() {
           if (AvatarUtils?.getDefaultAvatarURL) {
-            unpatches3.push(instead("getDefaultAvatarURL", AvatarUtils, (args, orig) => {
+            unpatches3.push(instead12("getDefaultAvatarURL", AvatarUtils, (args, orig) => {
               try {
                 var [id] = args;
                 if (typeof id === "string" || typeof id === "number" || id == null) {
@@ -19757,13 +20040,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               }
             }));
           }
-          var unpatchOpenLazy = before("openLazy", ActionSheet3, ([comp, args, msg]) => {
+          var unpatchOpenLazy = before12("openLazy", ActionSheet3, ([comp, args, msg]) => {
             if (args !== "MessageLongPressActionSheet" || !msg?.message) return;
             var message = msg.message;
             var ids = extractAllMentionIds(message);
             if (ids.length === 0) return;
             comp.then((instance) => {
-              var unpatch6 = after("default", instance, (_2, component) => {
+              var unpatch6 = after11("default", instance, (_2, component) => {
                 React2.useEffect(() => () => {
                   unpatch6();
                 }, []);
@@ -20144,8 +20427,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function Settings13() {
         var [key, setKey] = React32.useState(getKey());
-        var [check, setCheck] = React32.useState("");
-        var p = (t, extra) => h(Text10, {
+        var [check2, setCheck] = React32.useState("");
+        var p53 = (t, extra) => h(Text10, {
           style: Object.assign({
             color: COLORS.sub,
             fontSize: 14,
@@ -20173,7 +20456,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingBottom: 60
           },
           keyboardShouldPersistTaps: "handled"
-        }, p("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View55, {
+        }, p53("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View55, {
           style: {
             flexDirection: "row",
             marginTop: 14,
@@ -20212,13 +20495,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, h(Button3, {
           label: "Test key",
           onPress: test
-        })), check ? p(check, {
+        })), check2 ? p53(check2, {
           marginTop: 10,
           color: COLORS.text
-        }) : null, p("Tapping Transcribe sends that one voice message to Groq to be turned into text. Nothing is sent otherwise. Your key is saved only on this phone.", {
+        }) : null, p53("Tapping Transcribe sends that one voice message to Groq to be turned into text. Nothing is sent otherwise. Your key is saved only on this phone.", {
           marginTop: 18,
           fontSize: 13
-        }), p(`Voice Transcriber ${VERSION2} \xB7 hook: ${status.hook} \xB7 menus seen: ${status.menus} \xB7 buttons added: ${status.added} \xB7 last: ${status.last}`, {
+        }), p53(`Voice Transcriber ${VERSION2} \xB7 hook: ${status.hook} \xB7 menus seen: ${status.menus} \xB7 buttons added: ${status.added} \xB7 last: ${status.last}`, {
           marginTop: 18,
           fontSize: 11
         }));
@@ -20273,6 +20556,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|accountswitcher
+  var p11, after12, before13, instead13;
+  var init_patcher_accountswitcher = __esm({
+    "whose-code:@api/patcher|accountswitcher"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p11 = patcherFor("accountswitcher");
+      after12 = p11.after;
+      before13 = p11.before;
+      instead13 = p11.instead;
+    }
+  });
+
   // src/plugins/accountswitcher/index.ts
   var accountswitcher_exports = {};
   __export(accountswitcher_exports, {
@@ -20284,7 +20581,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_accountswitcher();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -20301,7 +20598,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "accountswitcher",
         version: "1.1.0",
         start() {
-          patches4.push(after("getCanUseMultiAccountMobile", AccountDispatcher, () => {
+          patches4.push(after12("getCanUseMultiAccountMobile", AccountDispatcher, () => {
             return true;
           }));
           Object.defineProperty(MultiAccountStore, "canUseMultiAccountNotifications", {
@@ -20314,6 +20611,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           delete MultiAccountStore.canUseMultiAccountNotifications;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|actionsheetfinder
+  var p12, after13, before14, instead14;
+  var init_patcher_actionsheetfinder = __esm({
+    "whose-code:@api/patcher|actionsheetfinder"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p12 = patcherFor("actionsheetfinder");
+      after13 = p12.after;
+      before14 = p12.before;
+      instead14 = p12.instead;
     }
   });
 
@@ -20441,7 +20752,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_SettingsTextInput();
       init_components();
@@ -20478,8 +20789,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_actionsheetfinder();
       init_toasts();
       init_wrappers();
       init_plugins3();
@@ -20500,7 +20811,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         version: "1.0.0",
         devOnly: true,
         start() {
-          unpatch = before("openLazy", LazyActionSheet, ([_2, key]) => {
+          unpatch = before14("openLazy", LazyActionSheet, ([_2, key]) => {
             if (key) SheetOutput(key);
           });
         },
@@ -20509,6 +20820,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         settings: ActionSheetFinderSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|alwaystrust
+  var p13, after14, before15, instead15;
+  var init_patcher_alwaystrust = __esm({
+    "whose-code:@api/patcher|alwaystrust"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p13 = patcherFor("alwaystrust");
+      after14 = p13.after;
+      before15 = p13.before;
+      instead15 = p13.instead;
     }
   });
 
@@ -20523,7 +20848,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_alwaystrust();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -20538,7 +20863,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "alwaystrust",
         version: "1.0.0",
         start() {
-          patches5.push(after("isTrustedDomain", MaskedLink, () => {
+          patches5.push(after14("isTrustedDomain", MaskedLink, () => {
             return true;
           }));
         },
@@ -20964,7 +21289,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_storage();
       init_toasts();
       init_metro();
@@ -21060,7 +21385,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_toasts();
       init_metro();
       init_plugins3();
@@ -21449,6 +21774,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|animatedprofiles
+  var p14, after15, before16, instead16;
+  var init_patcher_animatedprofiles = __esm({
+    "whose-code:@api/patcher|animatedprofiles"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p14 = patcherFor("animatedprofiles");
+      after15 = p14.after;
+      before16 = p14.before;
+      instead16 = p14.instead;
+    }
+  });
+
   // src/plugins/animatedprofiles/patches/userbg.ts
   function fetchData() {
     return _async_to_generator(function* () {
@@ -21464,7 +21803,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   }
   function createUserBGPatcher(onEnabled) {
     return () => {
-      var unpatch6 = after("getUserBannerURL", getUserBannerURL, ([user]) => {
+      var unpatch6 = after15("getUserBannerURL", getUserBannerURL, ([user]) => {
         if (!onEnabled() || !userBgData?.users) return;
         var { endpoint, bucket, prefix: prefix2, users } = userBgData;
         var customBanner = Object.entries(users).find(([userId2]) => userId2 === user?.id);
@@ -21483,7 +21822,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_animatedprofiles();
       init_utils();
       init_logger();
       init_metro();
@@ -21524,7 +21863,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       fetchData2();
       var avatarStuff = findByProps("getUserAvatarURL", "getUserAvatarSource");
       dataInterval = setInterval(() => fetchData2(), 1e3 * 60 * 60);
-      patches34.push(instead("getUser", UserStore, (args, orig) => {
+      patches34.push(instead16("getUser", UserStore, (args, orig) => {
         var ret = orig(...args);
         if (!onEnabled() || !data?.avatars?.[args[0]]) return ret;
         var ext = data.avatars[args[0]] && urlExt(data.avatars[args[0]]);
@@ -21534,11 +21873,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         return ret;
       }));
-      patches34.push(instead("getUserAvatarURL", avatarStuff, (args, orig) => {
+      patches34.push(instead16("getUserAvatarURL", avatarStuff, (args, orig) => {
         var custom = onEnabled() ? getCustomAvatar(args[0].id, !args[1]) : void 0;
         return custom ?? orig(...args);
       }));
-      patches34.push(instead("getUserAvatarSource", avatarStuff, (args, orig) => {
+      patches34.push(instead16("getUserAvatarSource", avatarStuff, (args, orig) => {
         if (!onEnabled()) return orig(...args);
         var custom = getCustomAvatar(args[0].id, !args[1]);
         if (!custom) return orig(...args);
@@ -21564,7 +21903,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_animatedprofiles();
       init_utils();
       init_logger();
       init_metro();
@@ -21687,7 +22026,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_components();
       import_react_native39 = __toESM(require_react_native());
@@ -21901,6 +22240,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|betterchatbuttons
+  var p15, after16, before17, instead17;
+  var init_patcher_betterchatbuttons = __esm({
+    "whose-code:@api/patcher|betterchatbuttons"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p15 = patcherFor("betterchatbuttons");
+      after16 = p15.after;
+      before17 = p15.before;
+      instead17 = p15.instead;
+    }
+  });
+
   // src/plugins/betterchatbuttons/storage.ts
   var useBetterChatButtonsSettings, betterChatButtonsSettings;
   var init_storage10 = __esm({
@@ -22062,7 +22415,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react19 = __toESM(require_react());
       import_react_native41 = __toESM(require_react_native());
@@ -22082,7 +22435,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_betterchatbuttons();
       init_logger();
       init_metro();
       init_plugins3();
@@ -22105,7 +22458,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return _async_to_generator(function* () {
             var state2 = useBetterChatButtonsSettings.getState();
             if (ChatInputSendButton?.type) {
-              unpatches5.push(after("render", ChatInputSendButton.type, (args, tree) => {
+              unpatches5.push(after16("render", ChatInputSendButton.type, (args, tree) => {
                 var item = tree?.props?.children?.props?.items?.[0];
                 if (item && state2.hide?.voice) {
                   item.sendVoiceMessageEnabled = false;
@@ -22114,18 +22467,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               }));
             }
             if (ChatInputRightActions?.type) {
-              unpatches5.push(before("render", ChatInputRightActions.type, ([props]) => {
+              unpatches5.push(before17("render", ChatInputRightActions.type, ([props]) => {
                 if (props) props.shouldShowGiftButton = !state2.hide?.gift;
               }));
             }
             if (ChatInputActions?.type) {
-              unpatches5.push(before("render", ChatInputActions.type, ([props, ref]) => {
+              unpatches5.push(before17("render", ChatInputActions.type, ([props, ref]) => {
                 if (props.isAppLauncherEnabled) props.isAppLauncherEnabled = !state2.hide.app;
                 props.canStartThreads = state2.show?.thread || !state2.hide.thread;
                 props.shouldShowGiftButton = !state2.hide.gift;
                 actionsRef = ref;
               }));
-              unpatches5.push(after("render", ChatInputActions.type, () => {
+              unpatches5.push(after16("render", ChatInputActions.type, () => {
                 setImmediate(() => setImmediate(() => {
                   if (actionsRef?.current) {
                     var { onDismissActions } = actionsRef.current;
@@ -22152,6 +22505,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|bettersilentleave
+  var p16, after17, before18, instead18;
+  var init_patcher_bettersilentleave = __esm({
+    "whose-code:@api/patcher|bettersilentleave"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p16 = patcherFor("bettersilentleave");
+      after17 = p16.after;
+      before18 = p16.before;
+      instead18 = p16.instead;
+    }
+  });
+
   // src/plugins/bettersilentleave/index.ts
   var bettersilentleave_exports = {};
   __export(bettersilentleave_exports, {
@@ -22163,7 +22530,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_bettersilentleave();
       init_alerts();
       init_toasts();
       init_utils();
@@ -22182,7 +22549,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "silentleave",
         version: "1.0.0",
         start() {
-          patches7.push(after("render", ActionSheet, (args, res) => {
+          patches7.push(after17("render", ActionSheet, (args, res) => {
             var dangerGroup = findInReactTree(res, (x2) => x2?.key === "gdm-destructive");
             if (!dangerGroup) return res;
             var children = React.Children.toArray(dangerGroup.props.children);
@@ -22230,6 +22597,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           for (var unpatch6 of patches7) unpatch6();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|betteryoubar
+  var p17, after18, before19, instead19;
+  var init_patcher_betteryoubar = __esm({
+    "whose-code:@api/patcher|betteryoubar"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p17 = patcherFor("betteryoubar");
+      after18 = p17.after;
+      before19 = p17.before;
+      instead19 = p17.instead;
     }
   });
 
@@ -22403,13 +22784,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     var BellAsset = findAssetId2("BellIcon");
     var npPatched = false;
     var fakeNameplate = false;
-    patches34.push(after("type", ThemedYouBarModule.ThemedYouBar, (_2, res) => {
+    patches34.push(after18("type", ThemedYouBarModule.ThemedYouBar, (_2, res) => {
       var kids = res?.props?.children;
       if (!kids) return res;
       var nameplate = kids[1]?.type;
       if (nameplate && !npPatched) {
         npPatched = true;
-        patches34.push(after("type", nameplate, (_args, npRes) => {
+        patches34.push(after18("type", nameplate, (_args, npRes) => {
           var rowKids = npRes?.props?.children;
           if (!Array.isArray(rowKids)) return npRes;
           var btnParentIndex = rowKids.findIndex((k) => {
@@ -22506,8 +22887,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_betteryoubar();
       init_common();
       init_storage11();
       init_shared2();
@@ -22522,7 +22903,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     var SettingsAsset = findAssetId2("SettingsIcon");
     var BellAsset = findAssetId2("BellIcon");
     if (YouBarNameplate) {
-      patches34.push(after("type", YouBarNameplate, (_args, res) => {
+      patches34.push(after18("type", YouBarNameplate, (_args, res) => {
         var mode = betteryoubarSettings.backgroundMode;
         if (mode === "none" || mode === "custom_image") {
           return null;
@@ -22531,7 +22912,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }));
     }
     if (YouBarBackground) {
-      patches34.push(before("type", YouBarBackground, (args) => {
+      patches34.push(before19("type", YouBarBackground, (args) => {
         var mode = betteryoubarSettings.backgroundMode;
         if (mode === "none" || mode === "custom_image") {
           if (args[0]) {
@@ -22539,7 +22920,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }
       }));
-      patches34.push(after("type", YouBarBackground, (args, res) => {
+      patches34.push(after18("type", YouBarBackground, (args, res) => {
         var mode = betteryoubarSettings.backgroundMode;
         var url2 = betteryoubarSettings.customImageUrl;
         if (mode === "custom_image" && url2 && url2.trim() !== "") {
@@ -22597,7 +22978,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }));
     }
     if (YouBarNotificationsButton) {
-      patches34.push(after("type", YouBarNotificationsButton, (args) => {
+      patches34.push(after18("type", YouBarNotificationsButton, (args) => {
         var mode = betteryoubarSettings.backgroundMode;
         var isCustom = mode === "custom_image";
         var isNone = mode === "none";
@@ -22632,8 +23013,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_betteryoubar();
       init_color();
       init_common();
       init_storage11();
@@ -22781,7 +23162,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_components();
       import_react20 = __toESM(require_react());
@@ -22854,6 +23235,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|bluetoothaudiofix
+  var p18, after19, before20, instead20;
+  var init_patcher_bluetoothaudiofix = __esm({
+    "whose-code:@api/patcher|bluetoothaudiofix"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p18 = patcherFor("bluetoothaudiofix");
+      after19 = p18.after;
+      before20 = p18.before;
+      instead20 = p18.instead;
+    }
+  });
+
   // src/plugins/bluetoothaudiofix/index.ts
   var bluetoothaudiofix_exports = {};
   __export(bluetoothaudiofix_exports, {
@@ -22865,7 +23260,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_bluetoothaudiofix();
       init_toasts();
       init_common();
       init_plugins3();
@@ -22892,13 +23287,27 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             return;
           }
           var onUnload = ReactNative.TurboModuleRegistry.get("NativeAudioManagerModule") === null ? ReactNative.TurboModuleRegistry.get("RTNAudioManager") : ReactNative.TurboModuleRegistry.get("NativeAudioManagerModule");
-          patches9.push(instead("setCommunicationModeOn", onUnload, () => {
+          patches9.push(instead20("setCommunicationModeOn", onUnload, () => {
           }));
         },
         stop() {
           for (var unpatch6 of patches9) unpatch6();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|bringbacktenor
+  var p19, after20, before21, instead21;
+  var init_patcher_bringbacktenor = __esm({
+    "whose-code:@api/patcher|bringbacktenor"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p19 = patcherFor("bringbacktenor");
+      after20 = p19.after;
+      before21 = p19.before;
+      instead21 = p19.instead;
     }
   });
 
@@ -23076,8 +23485,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
     })();
   }
-  function makeThenable(p) {
-    return p;
+  function makeThenable(p53) {
+    return p53;
   }
   var TENOR_KEY, MAX_PAGES, patches10, lastSearchController, lastTrendingController, bringbacktenor_default;
   var init_bringbacktenor = __esm({
@@ -23086,7 +23495,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_bringbacktenor();
       init_storage();
       init_metro();
       init_wrappers();
@@ -23118,14 +23527,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }
             var ProviderConfig = findByProps("getProviderForAPIRequest");
             if (ProviderConfig) {
-              patches10.push(instead("getProviderForAPIRequest", ProviderConfig, () => "tenor"));
+              patches10.push(instead21("getProviderForAPIRequest", ProviderConfig, () => "tenor"));
             }
             var GifProvider = findByFilePathLazy("modules/gif_picker/GifProvider.tsx");
-            patches10.push(instead("getSearchPlaceholder", GifProvider, (_args, orig) => {
+            patches10.push(instead21("getSearchPlaceholder", GifProvider, (_args, orig) => {
               var placeholder = orig();
               return typeof placeholder === "string" ? placeholder.replace(/klipy/gi, "Tenor") : placeholder;
             }));
-            patches10.push(instead("get", httpModule.HTTP, (args, orig) => {
+            patches10.push(instead21("get", httpModule.HTTP, (args, orig) => {
               var opts = args[0];
               if (!opts?.url || typeof opts.url !== "string") return orig(...args);
               var url2 = opts.url.toLowerCase();
@@ -23221,9 +23630,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           lastSearchController = null;
           lastTrendingController?.abort();
           lastTrendingController = null;
-          for (var p of patches10) {
+          for (var p53 of patches10) {
             try {
-              p();
+              p53();
             } catch (e) {
               console.warn("[TenorGifSearch] failed to unpatch", e);
             }
@@ -23231,6 +23640,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           patches10.length = 0;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|bypassuploadlimit
+  var p20, after21, before22, instead22;
+  var init_patcher_bypassuploadlimit = __esm({
+    "whose-code:@api/patcher|bypassuploadlimit"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p20 = patcherFor("bypassuploadlimit");
+      after21 = p20.after;
+      before22 = p20.before;
+      instead22 = p20.instead;
     }
   });
 
@@ -23627,7 +24050,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       return true;
     };
     var sendMessagePatch = patchSendMessage();
-    var limitPatch = instead("maxFileSize", FileUtils, () => Number.MAX_SAFE_INTEGER);
+    var limitPatch = instead22("maxFileSize", FileUtils, () => Number.MAX_SAFE_INTEGER);
     return [
       unpatch6,
       sendMessagePatch,
@@ -23658,8 +24081,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_bypassuploadlimit();
       init_toasts();
       init_logger();
       init_metro();
@@ -24086,6 +24509,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|chatboxavatar
+  var p21, after22, before23, instead23;
+  var init_patcher_chatboxavatar = __esm({
+    "whose-code:@api/patcher|chatboxavatar"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p21 = patcherFor("chatboxavatar");
+      after22 = p21.after;
+      before23 = p21.before;
+      instead23 = p21.instead;
+    }
+  });
+
   // src/plugins/chatboxavatar/storage.ts
   var useChatboxAvatarSettings, chatboxAvatarSettings;
   var init_storage14 = __esm({
@@ -24344,7 +24781,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_chatboxavatar();
       init_metro();
       init_common();
       init_stores();
@@ -24380,7 +24817,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         start() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches6.push(after("render", ChatInputSendButton2.type, (args, ret) => {
+            unpatches6.push(after22("render", ChatInputSendButton2.type, (args, ret) => {
               setImmediate(() => {
                 setImmediate(() => {
                   if (args?.[1]?.current && !wrapped.has(args[1].current)) {
@@ -24406,7 +24843,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         eagerStart() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches6.push(after("render", ChatInputActions2.type, (args, ret) => {
+            unpatches6.push(after22("render", ChatInputActions2.type, (args, ret) => {
               return /* @__PURE__ */ import_react23.default.createElement(View29, {
                 style: {
                   flexDirection: "row",
@@ -24674,6 +25111,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|cleanurls
+  var p22, after23, before24, instead24;
+  var init_patcher_cleanurls = __esm({
+    "whose-code:@api/patcher|cleanurls"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p22 = patcherFor("cleanurls");
+      after23 = p22.after;
+      before24 = p22.before;
+      instead24 = p22.instead;
+    }
+  });
+
   // src/plugins/cleanurls/rulesStore.ts
   var listUrl, useRulesStore;
   var init_rulesStore = __esm({
@@ -24838,12 +25289,12 @@ ${pendingInsertLink}` : pendingInsertLink;
     try {
       var Messages3 = findByProps("sendMessage", "editMessage", "startEditMessage");
       if (Messages3?.sendMessage) {
-        patches34.push(before("sendMessage", Messages3, (args) => {
+        patches34.push(before24("sendMessage", Messages3, (args) => {
           handleMessage(args[1]);
         }));
       }
       if (Messages3?.editMessage) {
-        patches34.push(before("editMessage", Messages3, (args) => {
+        patches34.push(before24("editMessage", Messages3, (args) => {
           handleMessage(args[2]);
         }));
       }
@@ -24857,7 +25308,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_cleanurls();
       init_wrappers();
       init_rules();
       HTTP_REGEX_MULTI = /https?:\/\/[^\s<>]+[^<.,:;"')\]\s]/g;
@@ -24988,6 +25439,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|clipboardgifsend
+  var p23, after24, before25, instead25;
+  var init_patcher_clipboardgifsend = __esm({
+    "whose-code:@api/patcher|clipboardgifsend"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p23 = patcherFor("clipboardgifsend");
+      after24 = p23.after;
+      before25 = p23.before;
+      instead25 = p23.instead;
+    }
+  });
+
   // src/plugins/clipboardgifsend/index.ts
   var clipboardgifsend_exports = {};
   __export(clipboardgifsend_exports, {
@@ -25024,7 +25489,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_clipboardgifsend();
       init_toasts();
       init_metro();
       init_common();
@@ -25043,9 +25508,9 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "clipboardgifsend",
         version: "1.0.0",
         start() {
-          patches13.push(before("trackSelectGIF", GifAnalytics, () => {
+          patches13.push(before25("trackSelectGIF", GifAnalytics, () => {
             selectionExpiresAt = Date.now() + 500;
-          }), instead("sendMessage", MessageActions3, (args, original) => {
+          }), instead25("sendMessage", MessageActions3, (args, original) => {
             if (!selectionExpiresAt || Date.now() > selectionExpiresAt) {
               selectionExpiresAt = 0;
               return original(...args);
@@ -25075,6 +25540,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|dashless
+  var p24, after25, before26, instead26;
+  var init_patcher_dashless = __esm({
+    "whose-code:@api/patcher|dashless"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p24 = patcherFor("dashless");
+      after25 = p24.after;
+      before26 = p24.before;
+      instead26 = p24.instead;
+    }
+  });
+
   // src/plugins/dashless/index.ts
   var dashless_exports = {};
   __export(dashless_exports, {
@@ -25087,7 +25566,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_dashless();
       init_wrappers();
       init_plugins3();
       init_Developers();
@@ -25102,7 +25581,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "dashless",
         version: "1.0.0",
         eagerStart() {
-          patches14.push(after("render", View32.prototype || View32, (_2, res) => {
+          patches14.push(after25("render", View32.prototype || View32, (_2, res) => {
             var next = traverseAndModify(res);
             return next === res ? void 0 : next;
           }));
@@ -25138,6 +25617,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|declutter
+  var p25, after26, before27, instead27;
+  var init_patcher_declutter = __esm({
+    "whose-code:@api/patcher|declutter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p25 = patcherFor("declutter");
+      after26 = p25.after;
+      before27 = p25.before;
+      instead27 = p25.instead;
+    }
+  });
+
   // src/plugins/declutter/storage.ts
   var useDeclutterSettings, declutterSettings;
   var init_storage17 = __esm({
@@ -25170,7 +25663,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/declutter/surfaces.ts
-  function installClutterSurfaces(guildActions, activity, settings3, instead4) {
+  function installClutterSurfaces(guildActions, activity, settings3, instead56) {
     var targets = [
       [
         guildActions,
@@ -25190,17 +25683,17 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
     var patches34 = [];
     try {
-      patches34.push(instead4("default", guildActions, (args, original) => {
+      patches34.push(instead56("default", guildActions, (args, original) => {
         var rows = original(...args);
         if (!settings3().hideServerBoostGoal) return rows;
         if (!Array.isArray(rows)) throw new Error("Declutter: unexpected guild action rows");
         return rows.includes(BOOST_GOAL_ROW) ? rows.filter((row) => row !== BOOST_GOAL_ROW) : rows;
       }));
-      patches34.push(instead4("type", activity.default, (args, original) => {
+      patches34.push(instead56("type", activity.default, (args, original) => {
         var tree = original(...args);
         return settings3().hideDmActivityCards ? null : tree;
       }));
-      patches34.push(instead4("getMessagesItemHappeningNowHeight", activity, (args, original) => {
+      patches34.push(instead56("getMessagesItemHappeningNowHeight", activity, (args, original) => {
         var height = original(...args);
         return settings3().hideDmActivityCards ? 0 : height;
       }));
@@ -25237,7 +25730,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
     return output;
   }
-  function installProfileAndPaymentSurfaces(find3, settings3, instead4, preview) {
+  function installProfileAndPaymentSurfaces(find3, settings3, instead56, preview) {
     var targets = [];
     var add = (module, key5, flag2, memo2 = false) => {
       targets.push([
@@ -25329,7 +25822,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     var patches34 = [];
     try {
       var _loop2 = function(target22, key32, flag2) {
-        patches34.push(instead4(key32, target22, (args, original) => {
+        patches34.push(instead56(key32, target22, (args, original) => {
           var isPreview = preview.useIsPreview();
           var result = original(...args);
           return !isPreview && settings3()[flag2] ? null : result;
@@ -25342,8 +25835,8 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (typeof primaryInfo?.default !== "function" || typeof youBar?.useIsYouBarGuildTagEnabled !== "function") {
           throw new Error("Declutter: required guild tag surfaces are unavailable");
         }
-        patches34.push(instead4("default", primaryInfo, (args, original) => removeElements(original(...args), (element) => typeof element.type === "function" && element.type.name === "GuildTag")));
-        patches34.push(instead4("useIsYouBarGuildTagEnabled", youBar, (args, original) => {
+        patches34.push(instead56("default", primaryInfo, (args, original) => removeElements(original(...args), (element) => typeof element.type === "function" && element.type.name === "GuildTag")));
+        patches34.push(instead56("useIsYouBarGuildTagEnabled", youBar, (args, original) => {
           original(...args);
           return false;
         }));
@@ -25354,16 +25847,16 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (typeof dock?.type !== "function" || typeof hooks?.useIsMobileQuestDockRendered !== "function" || typeof hooks?.useMobileQuestDockHeight !== "function" || typeof hooks?.useIsMobileQuestDockRenderedBase !== "function") {
           throw new Error("Declutter: quest dock surfaces are unavailable");
         }
-        patches34.push(instead4("type", dock, () => null));
-        patches34.push(instead4("useIsMobileQuestDockRendered", hooks, (args, original) => {
+        patches34.push(instead56("type", dock, () => null));
+        patches34.push(instead56("useIsMobileQuestDockRendered", hooks, (args, original) => {
           original(...args);
           return false;
         }));
-        patches34.push(instead4("useIsMobileQuestDockRenderedBase", hooks, (args, original) => {
+        patches34.push(instead56("useIsMobileQuestDockRenderedBase", hooks, (args, original) => {
           original(...args);
           return false;
         }));
-        patches34.push(instead4("useMobileQuestDockHeight", hooks, (args, original) => {
+        patches34.push(instead56("useMobileQuestDockHeight", hooks, (args, original) => {
           original(...args);
           return 0;
         }));
@@ -25373,13 +25866,13 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (hiddenUserEntries.size) {
         var userArea = find3.byProps("useHasSettingsBadge")?.default;
         if (typeof userArea?.type !== "function") throw new Error("Declutter: user area surface is unavailable");
-        patches34.push(instead4("type", userArea, (args, original) => removeElements(original(...args), (element) => element.key !== null && hiddenUserEntries.has(String(element.key)))));
+        patches34.push(instead56("type", userArea, (args, original) => removeElements(original(...args), (element) => element.key !== null && hiddenUserEntries.has(String(element.key)))));
       }
       for (var [target1, key2] of previewTargets) {
-        patches34.push(instead4(key2, target1, (args, original) => preview.wrap(original, args[0])));
+        patches34.push(instead56(key2, target1, (args, original) => preview.wrap(original, args[0])));
       }
       for (var [target2, key3, flag] of targets) _loop2(target2, key3, flag);
-      patches34.push(instead4("default", messages, (args, original) => {
+      patches34.push(instead56("default", messages, (args, original) => {
         var result = original(...args);
         if (!result) return result;
         var state3 = settings3();
@@ -25427,7 +25920,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         "toSettingListItems",
         "getScoredSettingListSearchResultItems"
       ]) {
-        patches34.push(instead4(key4, lists, (args, original) => filterPaymentRows(original(...args), settings3())));
+        patches34.push(instead56(key4, lists, (args, original) => filterPaymentRows(original(...args), settings3())));
       }
       return patches34;
     } catch (error) {
@@ -25653,7 +26146,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_declutter();
       init_logger();
       init_metro();
       init_plugins3();
@@ -25686,12 +26179,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           stop();
           try {
             var settings3 = () => useDeclutterSettings.getState();
-            unpatches7.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead));
+            unpatches7.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead27));
             unpatches7.push(...installProfileAndPaymentSurfaces({
               byName: findByName,
               byTypeName: findByTypeName,
               byProps: findByProps
-            }, settings3, instead, previewScope));
+            }, settings3, instead27, previewScope));
           } catch (error) {
             stop();
             throw error;
@@ -25700,6 +26193,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         stop,
         settings: DeclutterSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|decor
+  var p26, after27, before28, instead28;
+  var init_patcher_decor = __esm({
+    "whose-code:@api/patcher|decor"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p26 = patcherFor("decor");
+      after27 = p26.after;
+      before28 = p26.before;
+      instead28 = p26.instead;
     }
   });
 
@@ -26383,7 +26890,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
@@ -26433,7 +26940,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_metro();
@@ -26650,7 +27157,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_metro();
@@ -26739,7 +27246,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     var isDisabled = !isAuthorized() || loading === null;
     var personalDecorations = decorations.filter((d) => d.presetId === null || d.presetId === void 0);
     var hasPendingDecoration = decorations.some((d) => d.reviewed === false);
-    var decorPreset = presets && selectedDecoration ? presets.find((p) => p.id === selectedDecoration.presetId) : null;
+    var decorPreset = presets && selectedDecoration ? presets.find((p53) => p53.id === selectedDecoration.presetId) : null;
     var loadingTrailing = loading ? () => /* @__PURE__ */ jsx(ActivityIndicator2, {
       size: "small"
     }) : loading === null ? () => /* @__PURE__ */ jsx(TableRow.Icon, {
@@ -26874,7 +27381,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_metro();
@@ -26977,7 +27484,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native54 = __toESM(require_react_native());
       init_AuthorizationStore2();
@@ -26998,7 +27505,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_decor();
       init_metro();
       init_common();
       init_stores();
@@ -27027,7 +27534,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             patches15.push(unsubscribe);
             patches15.push(...subscriptions);
             patches15.push(...subscriptions2);
-            patches15.push(after("getUser", UserStore, (_2, user) => {
+            patches15.push(after27("getUser", UserStore, (_2, user) => {
               var store = useUsersDecorationsStore.getState();
               if (user && store.has(user.id)) {
                 var decoration = store.get(user.id);
@@ -27042,7 +27549,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 user.avatarDecorationData = user.avatarDecoration;
               }
             }));
-            patches15.push(instead("getAvatarDecorationURL", ImageResolver2, (args, orig) => {
+            patches15.push(instead28("getAvatarDecorationURL", ImageResolver2, (args, orig) => {
               var [{ avatarDecoration, canAnimate }] = args;
               if (avatarDecoration?.skuId === SKU_ID) {
                 var parts = avatarDecoration.asset.split("_");
@@ -27055,7 +27562,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }
             }));
             if (AvatarDecorationUtils) {
-              patches15.push(after("isAnimatedAvatarDecoration", AvatarDecorationUtils, ([avatarDecoration]) => {
+              patches15.push(after27("isAnimatedAvatarDecoration", AvatarDecorationUtils, ([avatarDecoration]) => {
                 if (ReactNative.Platform.OS === "ios" && avatarDecoration?.asset?.startsWith("file://")) return true;
               }));
             }
@@ -27091,7 +27598,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(react_exports, {
     jsx: () => jsx_exports
   });
-  var init_react2 = __esm({
+  var init_react3 = __esm({
     "src/api/react/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -27115,12 +27622,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_debug();
       init_flux();
       init_native();
       init_patcher();
-      init_react2();
+      init_react3();
     }
   });
 
@@ -27216,6 +27723,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           });
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|expressionutils
+  var p27, after28, before29, instead29;
+  var init_patcher_expressionutils = __esm({
+    "whose-code:@api/patcher|expressionutils"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p27 = patcherFor("expressionutils");
+      after28 = p27.after;
+      before29 = p27.before;
+      instead29 = p27.instead;
     }
   });
 
@@ -27571,7 +28092,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/expressionutils/patchMessageEmojiActionSheet.ts
   function patchSheet2(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after28(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src) return;
       var emoji = {
@@ -27593,7 +28114,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       }
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      var unpatchView = after("type", view, (_2, component) => {
+      var unpatchView = after28("type", view, (_2, component) => {
         var isButton = (c2) => c2?.type?.name === "Button";
         var buttonsContainer = findInReactTree(component, (c2) => Array.isArray(c2) && c2.some(isButton));
         if (buttonsContainer) {
@@ -27624,21 +28145,21 @@ ${pendingInsertLink}` : pendingInsertLink;
     if (!LazyActionSheet8) return () => {
     };
     var patches34 = [];
-    var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+    var unpatchLazy = before29("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
       if (![
         "MessageEmojiActionSheet",
         "MessageCustomEmojiActionSheet"
       ].includes(name)) return;
       unpatchLazy();
       lazySheet.then((module) => {
-        patches34.push(after("default", module, (_2, res) => {
+        patches34.push(after28("default", module, (_2, res) => {
           patches34.push(patchSheet2("type", res, true));
         }));
       });
     });
     return () => {
       unpatchLazy();
-      patches34.forEach((p) => p?.());
+      patches34.forEach((p53) => p53?.());
     };
   }
   var init_patchMessageEmojiActionSheet = __esm({
@@ -27646,7 +28167,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_expressionutils();
       init_findInReactTree();
       init_metro();
       init_common();
@@ -27741,7 +28262,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/expressionutils/stickerutils.ts
   function patchStickerActionSheet() {
-    return instead("type", StickerDetailSheet, (componentArgs, original) => {
+    return instead29("type", StickerDetailSheet, (componentArgs, original) => {
       var res = original(...componentArgs);
       var props = componentArgs?.[0] ?? {};
       var sticker = props.sticker ?? props.renderableSticker?.sticker ?? props.renderableSticker;
@@ -27823,7 +28344,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_expressionutils();
       init_toasts();
       init_metro();
       init_common();
@@ -27889,6 +28410,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|fakenitro
+  var p28, after29, before30, instead30;
+  var init_patcher_fakenitro = __esm({
+    "whose-code:@api/patcher|fakenitro"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p28 = patcherFor("fakenitro");
+      after29 = p28.after;
+      before30 = p28.before;
+      instead30 = p28.instead;
+    }
+  });
+
   // src/plugins/fakenitro/patches/appIcons.ts
   function ensureIconName(icon) {
     if (!icon) return icon;
@@ -27905,7 +28440,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function getPatches() {
     return [
-      after("getOfficialAlternateIcons", iconConstants, (_2, ret) => {
+      after29("getOfficialAlternateIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27914,7 +28449,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getLimitedAlternateIcons", iconConstants, (_2, ret) => {
+      after29("getLimitedAlternateIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27923,7 +28458,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getIcons", iconConstants, (_2, ret) => {
+      after29("getIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27932,14 +28467,14 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getIconById", iconConstants, (_2, ret) => {
+      after29("getIconById", iconConstants, (_2, ret) => {
         if (ret) {
           ret = ensureIconName(ret);
           ret.isPremium = false;
         }
         return ret;
       }),
-      after("getDefaultIcon", iconConstants, (_2, ret) => {
+      after29("getDefaultIcon", iconConstants, (_2, ret) => {
         if (ret) {
           ret = ensureIconName(ret);
           ret.isPremium = false;
@@ -27954,7 +28489,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       iconConstants = findByProps("getOfficialAlternateIcons", "getLimitedAlternateIcons");
     }
@@ -27967,12 +28502,12 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function getPatches2() {
     return [
-      instead("getEmojiUnavailableReason", emojiUtils, (args, origFunc) => {
+      instead30("getEmojiUnavailableReason", emojiUtils, (args, origFunc) => {
         if (getCurrentUser?.().premiumType !== null) return origFunc(...args);
         if (BYPASSABLE.includes(args[0]?.intention)) return null;
         return origFunc(...args);
       }),
-      after("getEmojiUnavailableReasons", emojiUtils, (args) => {
+      after29("getEmojiUnavailableReasons", emojiUtils, (args) => {
         if (getCurrentUser?.().premiumType !== null) return;
         if (BYPASSABLE.includes(args[0]?.intention)) {
           return {
@@ -27984,13 +28519,13 @@ ${pendingInsertLink}` : pendingInsertLink;
         }
         return;
       }),
-      after("isEmojiPremiumLocked", emojiUtils, (args, result) => {
+      after29("isEmojiPremiumLocked", emojiUtils, (args, result) => {
         if (getCurrentUser?.().premiumType !== null) return;
         if (result === true && BYPASSABLE.includes(args[0]?.intention)) return false;
         return;
       }),
       // sticker patch credits: https://github.com/aliernfrog/vd-plugins/blob/master/plugins/FreeStickers/src/patches/nitro.ts
-      instead(nitroInfo.canUseCustomStickersEverywhere ? "canUseCustomStickersEverywhere" : "canUseStickersEverywhere", nitroInfo, (args, orig) => {
+      instead30(nitroInfo.canUseCustomStickersEverywhere ? "canUseCustomStickersEverywhere" : "canUseStickersEverywhere", nitroInfo, (args, orig) => {
         return patchNitro(orig, args);
       })
     ];
@@ -28001,7 +28536,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       init_stores();
       nitroInfo = findByProps("canUseEmojisEverywhere");
@@ -28018,7 +28553,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function getPatches3() {
     var canUse = findByProps("canUseClientThemes");
     return [
-      instead("canUseClientThemes", canUse, () => true)
+      instead30("canUseClientThemes", canUse, () => true)
     ];
   }
   var init_nitroThemes = __esm({
@@ -28026,19 +28561,19 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
     }
   });
 
   // src/plugins/fakenitro/patches/removeGetNitroButton.ts
   function patchSheet3(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after29(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src) return;
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      var unpatchView = after("type", view, (_2, component) => {
+      var unpatchView = after29("type", view, (_2, component) => {
         var isButton = (c2) => c2?.type?.name === "Button";
         var isGetNitro = (c2) => typeof c2?.props?.text === "string" && c2.props.text.toLowerCase().includes("nitro") || typeof c2?.props?.children === "string" && c2.props.children.toLowerCase().includes("nitro");
         var buttonsContainer = findInReactTree(component, (c2) => Array.isArray(c2) && c2.some(isButton));
@@ -28071,21 +28606,21 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (!LazyActionSheet8) return () => {
         };
         var patches34 = [];
-        var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+        var unpatchLazy = before30("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
           if (![
             "MessageEmojiActionSheet",
             "MessageCustomEmojiActionSheet"
           ].includes(name)) return;
           unpatchLazy();
           lazySheet.then((module) => {
-            patches34.push(after("default", module, (_2, res) => {
+            patches34.push(after29("default", module, (_2, res) => {
               patches34.push(patchSheet3("type", res, true));
             }));
           });
         });
         return () => {
           unpatchLazy();
-          patches34.forEach((p) => p?.());
+          patches34.forEach((p53) => p53?.());
         };
       })()
     ];
@@ -28095,7 +28630,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_findInReactTree();
       init_metro();
     }
@@ -28196,11 +28731,11 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/fakenitro/patches/sendMessage.ts
   function getPatches5() {
     var patches34 = [
-      before("sendMessage", messageModule, (args) => {
+      before30("sendMessage", messageModule, (args) => {
         if (getCurrentUser2?.().premiumType === null) modifyIfNeeded(args[1]);
       }),
       // inspired by https://github.com/aliernfrog/vd-plugins/blob/3ee3eac528cd2ef7222d444516d4b4c3e80b6c6f/plugins/FreeStickers/src/patches/message.ts
-      instead("sendStickers", messageModule, (args, origFunc) => {
+      instead30("sendStickers", messageModule, (args, origFunc) => {
         if (getCurrentUser2?.().premiumType !== null) return origFunc(...args);
         var sticker = getStickerById2(args[1]);
         logger.log(sticker);
@@ -28216,7 +28751,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     ];
     if (uploadModule?.uploadLocalFiles !== void 0) {
-      patches34.push(before("uploadLocalFiles", uploadModule, (args) => {
+      patches34.push(before30("uploadLocalFiles", uploadModule, (args) => {
         if (getCurrentUser2?.().premiumType === null) modifyIfNeeded(args[0].parsedMessage);
       }));
     }
@@ -28228,7 +28763,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_logger();
       init_metro();
       init_stores();
@@ -28244,8 +28779,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/fakenitro/patches/stickerSendability.ts
   function getPatches6() {
     return [
-      instead("getStickerSendability", stickerUtils, () => SENDABLE),
-      instead("isSendableSticker", stickerUtils, () => true)
+      instead30("getStickerSendability", stickerUtils, () => SENDABLE),
+      instead30("isSendableSticker", stickerUtils, () => true)
     ];
   }
   var stickerUtils, SENDABLE;
@@ -28254,7 +28789,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       stickerUtils = findByProps("getStickerSendability", "isSendableSticker");
       SENDABLE = stickerUtils.StickerSendability?.SENDABLE ?? 0;
@@ -28269,8 +28804,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   function getPatches7() {
     if (!PremiumUtils) return [];
     return [
-      instead("canUseHighVideoUploadQuality", PremiumUtils, (args, orig) => patchPremium(orig, args)),
-      instead("canStreamQuality", PremiumUtils, (args, orig) => patchPremium(orig, args))
+      instead30("canUseHighVideoUploadQuality", PremiumUtils, (args, orig) => patchPremium(orig, args)),
+      instead30("canStreamQuality", PremiumUtils, (args, orig) => patchPremium(orig, args))
     ];
   }
   var PremiumUtils, getCurrentUser3;
@@ -28279,7 +28814,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       init_stores();
       PremiumUtils = findByProps("canUseHighVideoUploadQuality", "canStreamQuality");
@@ -28432,6 +28967,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|favouriteanything
+  var p29, after30, before31, instead31;
+  var init_patcher_favouriteanything = __esm({
+    "whose-code:@api/patcher|favouriteanything"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p29 = patcherFor("favouriteanything");
+      after30 = p29.after;
+      before31 = p29.before;
+      instead31 = p29.instead;
+    }
+  });
+
   // src/plugins/favouriteanything/index.ts
   var favouriteanything_exports = {};
   __export(favouriteanything_exports, {
@@ -28471,7 +29020,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     try {
       var favModule = findByProps("addFavoriteGIF");
       if (!favModule) return;
-      unpatchAddFavorite = after("addFavoriteGIF", favModule, (args) => {
+      unpatchAddFavorite = after30("addFavoriteGIF", favModule, (args) => {
         try {
           var data2 = args[0];
           if (!data2 || typeof data2 !== "object") return;
@@ -28538,7 +29087,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_favouriteanything();
       init_logger();
       init_metro();
       init_wrappers();
@@ -28573,7 +29122,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         version: "1.0.0",
         start() {
           try {
-            unpatchGIFFavButton = instead("type", GIFFavButton, (args, original) => {
+            unpatchGIFFavButton = instead31("type", GIFFavButton, (args, original) => {
               try {
                 var props = args?.[0] ?? {};
                 if (props?.source && !props.source.isGIFV) {
@@ -28606,6 +29155,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|filesizeonpicker
+  var p30, after31, before32, instead32;
+  var init_patcher_filesizeonpicker = __esm({
+    "whose-code:@api/patcher|filesizeonpicker"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p30 = patcherFor("filesizeonpicker");
+      after31 = p30.after;
+      before32 = p30.before;
+      instead32 = p30.instead;
     }
   });
 
@@ -28722,7 +29285,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_filesizeonpicker();
       init_utils();
       init_metro();
       init_common();
@@ -28764,7 +29327,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           var Pressable11 = PressableModule?.default ?? PressableModule;
           if (!Pressable11) return;
           var target = Pressable11.type ? Pressable11 : Pressable11.default ?? Pressable11;
-          unpatch2 = before("type", target, (args) => {
+          unpatch2 = before32("type", target, (args) => {
             if (!args || !args[0]) return;
             var [props] = args;
             if (!props) return;
@@ -28806,6 +29369,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           unpatch2 = void 0;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|globalbadges
+  var p31, after32, before33, instead33;
+  var init_patcher_globalbadges = __esm({
+    "whose-code:@api/patcher|globalbadges"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p31 = patcherFor("globalbadges");
+      after32 = p31.after;
+      before33 = p31.before;
+      instead33 = p31.instead;
     }
   });
 
@@ -29103,7 +29680,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_globalbadges();
       init_jsx();
       init_metro();
       init_plugins3();
@@ -29147,7 +29724,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }
             });
-            patches17.push(after("default", useBadgesModule2, ([user], result) => {
+            patches17.push(after32("default", useBadgesModule2, ([user], result) => {
               if (!user) return;
               var { userId } = user;
               var badges = GlobalBadges[userId];
@@ -29188,6 +29765,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|hideblockedandignoredmessages
+  var p32, after33, before34, instead34;
+  var init_patcher_hideblockedandignoredmessages = __esm({
+    "whose-code:@api/patcher|hideblockedandignoredmessages"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p32 = patcherFor("hideblockedandignoredmessages");
+      after33 = p32.after;
+      before34 = p32.before;
+      instead34 = p32.instead;
+    }
+  });
+
   // src/plugins/hideblockedandignoredmessages/storage.ts
   var useHideBlockedAndIgnoredMessagesSettings, hideblockedandignoredmessagesSettings;
   var init_storage21 = __esm({
@@ -29207,7 +29798,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/hideblockedandignoredmessages/patches/hidemessages.ts
   function getPatches8() {
     return [
-      before("dispatch", FluxDispatcher, ([event]) => {
+      before34("dispatch", FluxDispatcher, ([event]) => {
         if (event.type === "LOAD_MESSAGES_SUCCESS") {
           event.messages = event.messages.filter((msg) => !filterReplies(msg));
         }
@@ -29217,7 +29808,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
         }
       }),
-      before("generate", RowManager3.prototype, ([data2]) => {
+      before34("generate", RowManager3.prototype, ([data2]) => {
         if (filterReplies(data2.message)) {
           data2.renderContentOnly = true;
           data2.message.content = null;
@@ -29239,7 +29830,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_hideblockedandignoredmessages();
       init_metro();
       init_common();
       init_storage21();
@@ -29357,6 +29948,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|hidecallbuttons
+  var p33, after34, before35, instead35;
+  var init_patcher_hidecallbuttons = __esm({
+    "whose-code:@api/patcher|hidecallbuttons"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p33 = patcherFor("hidecallbuttons");
+      after34 = p33.after;
+      before35 = p33.before;
+      instead35 = p33.instead;
+    }
+  });
+
   // src/global.d.ts
   var init_global_d = __esm({
     "src/global.d.ts"() {
@@ -29433,7 +30038,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_storage22();
       ({ TableRow: TableRow2, TableSwitchRow: TableSwitchRow5, TableRowGroup: TableRowGroup6 } = findByProps("TableRow"));
@@ -29540,8 +30145,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_hidecallbuttons();
       init_storage();
       init_lib();
       init_cyrb64();
@@ -29579,7 +30184,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             var PrivateChannelButtons = find((x2) => x2?.type?.name === "PrivateChannelButtons");
             var VideoButton = findByName("VideoButton", false);
             if (UserProfileActions !== void 0) {
-              patches19.push(after("default", UserProfileActions, (_2, component) => {
+              patches19.push(after34("default", UserProfileActions, (_2, component) => {
                 if (!hidecallbuttonsSettings.upHideVideoButton && !hidecallbuttonsSettings.upHideVoiceButton) return;
                 var buttons = component?.props?.children?.props?.children[1]?.props?.children;
                 if (buttons === void 0) buttons = component?.props?.children[1]?.props?.children;
@@ -29602,17 +30207,17 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }));
             }
-            patches19.push(after("default", SimplifiedUserProfileContactButtons, (_2, component) => {
+            patches19.push(after34("default", SimplifiedUserProfileContactButtons, (_2, component) => {
               var buttons = component?.props?.children;
               if (buttons === void 0) return;
               if (hidecallbuttonsSettings.upHideVoiceButton) delete buttons[1];
               if (hidecallbuttonsSettings.upHideVideoButton) delete buttons[2];
             }));
-            patches19.push(instead("default", VideoButton, (args, orig) => {
+            patches19.push(instead35("default", VideoButton, (args, orig) => {
               if (hidecallbuttonsSettings.hideVCVideoButton) return;
               return orig.apply(this, args);
             }));
-            patches19.push(after("type", PrivateChannelButtons, (_2, component) => {
+            patches19.push(after34("type", PrivateChannelButtons, (_2, component) => {
               if (!hidecallbuttonsSettings.dmHideCallButton && !hidecallbuttonsSettings.dmHideVideoButton) return;
               var buttons = component?.props?.children;
               if (buttons === void 0) return;
@@ -29702,6 +30307,20 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_components();
       init_storage23();
+    }
+  });
+
+  // whose-code:@api/patcher|jumptotop
+  var p34, after35, before36, instead36;
+  var init_patcher_jumptotop = __esm({
+    "whose-code:@api/patcher|jumptotop"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p34 = patcherFor("jumptotop");
+      after35 = p34.after;
+      before36 = p34.before;
+      instead36 = p34.instead;
     }
   });
 
@@ -29799,19 +30418,19 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function patchActionSheets() {
     var patches34 = [];
-    patches34.push(after("default", ForumPostLongPressActionSheet, ([{ thread }], ret) => {
+    patches34.push(after35("default", ForumPostLongPressActionSheet, ([{ thread }], ret) => {
       if (!jumpToTopSettings.actionSheets || ret[SYM_PATCHED]) return;
       var actions = findActionGroups(ret);
       if (!actions) return;
       actions.unshift(buildJumpToTopRow(() => jumpToTopOfForum(thread.guild_id, thread.id)));
       ret[SYM_PATCHED] = true;
     }));
-    patches34.push(after("default", ChannelLongPressActionSheet, (_2, ret) => {
+    patches34.push(after35("default", ChannelLongPressActionSheet, (_2, ret) => {
       if (!jumpToTopSettings.actionSheets || ret?.[SYM_PATCHED]) return;
       var channel = ret?.props?.channel;
       if (!channel) return;
       if (!allowedChannelTypes.includes(channel.type)) return;
-      patches34.push(after("type", ret, (_3, component) => {
+      patches34.push(after35("type", ret, (_3, component) => {
         var actions = findActionGroups(component);
         if (!actions) return;
         actions.unshift(buildJumpToTopRow(() => jumpToTopOfDifferentChannel(channel.guild_id ?? "@me", channel.id)));
@@ -29829,8 +30448,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_jumptotop();
       init_utils();
       init_metro();
       init_components();
@@ -29906,7 +30525,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       init_utils6();
       init_UpsideDown();
@@ -29919,7 +30538,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/jumptotop/patches/jumptopresent.tsx
   function patchJumpToPresent() {
-    return after("default", JumpToPresentModule, ([{ channelId }], original) => {
+    return after35("default", JumpToPresentModule, ([{ channelId }], original) => {
       if (original == null || original[SYM_PATCHED2]) return;
       var JumpToPresentButton = original.props?.children;
       if (!isJumpToPresentButton(JumpToPresentButton)) return;
@@ -29970,8 +30589,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_jumptotop();
       init_metro();
       init_common();
       init_stores();
@@ -30024,6 +30643,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           patches20 = [];
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|messagelogger
+  var p35, after36, before37, instead37;
+  var init_patcher_messagelogger = __esm({
+    "whose-code:@api/patcher|messagelogger"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p35 = patcherFor("messagelogger");
+      after36 = p35.after;
+      before37 = p35.before;
+      instead37 = p35.instead;
     }
   });
 
@@ -30443,7 +31076,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_SettingsTextInput();
       init_metro();
       init_components();
@@ -30505,7 +31138,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var moment = findByProps("utc", "unix", "duration");
       if (!FluxDispatcher2 || !moment) return () => {
       };
-      return before("dispatch", FluxDispatcher2, (args) => {
+      return before37("dispatch", FluxDispatcher2, (args) => {
         try {
           var event = args[0];
           if (!event || event.type !== "MESSAGE_DELETE") return args;
@@ -30583,7 +31216,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var emojiRegex2 = /https:\/\/cdn\.discordapp\.com\/emojis\/\d+\.\w+/g;
       if (!FluxDispatcher2 || !MessageStore) return () => {
       };
-      return before("dispatch", FluxDispatcher2, (args) => {
+      return before37("dispatch", FluxDispatcher2, (args) => {
         try {
           var event = args[0];
           if (!event || event.type !== "MESSAGE_UPDATE" || !event.message) return args;
@@ -30626,7 +31259,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!RowManager6) return () => {
       };
       var EDIT_HISTORY_SEPARATOR = "`[ EDITED ]`";
-      return before("generate", RowManager6.prototype, (args) => {
+      return before37("generate", RowManager6.prototype, (args) => {
         try {
           var data2 = args[0];
           if (!data2?.message) return args;
@@ -30703,7 +31336,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var MessageActions5 = findByProps("deleteMessage");
       if (!MessageActions5) return () => {
       };
-      return before("deleteMessage", MessageActions5, (args) => {
+      return before37("deleteMessage", MessageActions5, (args) => {
         try {
           var [, messageId] = args;
           if (messageId) selfDeletedMessages.add(messageId);
@@ -30724,7 +31357,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_messagelogger();
       init_toasts();
       init_metro();
       init_stores();
@@ -30770,6 +31403,21 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|moreconfirm
+  var p36, after37, before38, instead38, patcher_moreconfirm_default;
+  var init_patcher_moreconfirm = __esm({
+    "whose-code:@api/patcher|moreconfirm"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p36 = patcherFor("moreconfirm");
+      after37 = p36.after;
+      before38 = p36.before;
+      instead38 = p36.instead;
+      patcher_moreconfirm_default = p36;
+    }
+  });
+
   // src/plugins/moreconfirm/index.ts
   var moreconfirm_exports = {};
   __export(moreconfirm_exports, {
@@ -30781,7 +31429,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_moreconfirm();
       init_logger();
       init_stores();
       init_wrappers();
@@ -30802,7 +31450,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "moreconfirm",
         version: "1.0.0",
         start() {
-          patches22.push(patcher_default.instead("handleStartCall", callManager, (args, orig) => {
+          patches22.push(patcher_moreconfirm_default.instead("handleStartCall", callManager, (args, orig) => {
             var [{ rawRecipients: [{ username, discriminator }, multiple] }, isVideo2] = args;
             var action = isVideo2 ? "video call" : "call";
             dialog.show({
@@ -30820,7 +31468,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }
             });
           }));
-          patches22.push(patcher_default.instead("addRelationship", relationshipManager, (args, orig) => {
+          patches22.push(patcher_moreconfirm_default.instead("addRelationship", relationshipManager, (args, orig) => {
             if (typeof args[0] !== "object" || !args[0].userId) return orig.apply(this, args);
             var { username, discriminator } = UserStore.getUser(args[0].userId);
             var hideASInterval = setInterval(() => actionSheetManager.hideActionSheet(), 100);
@@ -32640,7 +33288,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_common();
       init_modules4();
@@ -32729,7 +33377,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       import_react_native63 = __toESM(require_react_native());
       init_storage26();
@@ -32816,7 +33464,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       import_react_native64 = __toESM(require_react_native());
       init_storage26();
@@ -32903,7 +33551,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       import_react_native65 = __toESM(require_react_native());
       init_storage26();
@@ -33816,6 +34464,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|pastelize
+  var p37, after38, before39, instead39;
+  var init_patcher_pastelize = __esm({
+    "whose-code:@api/patcher|pastelize"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p37 = patcherFor("pastelize");
+      after38 = p37.after;
+      before39 = p37.before;
+      instead39 = p37.instead;
+    }
+  });
+
   // src/plugins/pastelize/storage.ts
   var usePastelizeSettings, pastelizeSettings;
   var init_storage27 = __esm({
@@ -33881,7 +34543,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native66 = __toESM(require_react_native());
       init_storage27();
@@ -33959,7 +34621,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_pastelize();
       init_metro();
       init_stores();
       init_wrappers();
@@ -33981,7 +34643,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "pastelize",
         version: "1.0.0",
         start() {
-          patches23.push(after("generate", RowManager4.prototype, ([row], { message }) => {
+          patches23.push(after38("generate", RowManager4.prototype, ([row], { message }) => {
             if (row.rowType !== 1) return;
             message.shouldShowRoleOnName = true;
             processMessage(message, row.message);
@@ -33996,6 +34658,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         },
         settings: PastelizeSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|permissionviewer
+  var p38, after39, before40, instead40;
+  var init_patcher_permissionviewer = __esm({
+    "whose-code:@api/patcher|permissionviewer"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p38 = patcherFor("permissionviewer");
+      after39 = p38.after;
+      before40 = p38.before;
+      instead40 = p38.instead;
     }
   });
 
@@ -34191,8 +34867,8 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/permissionviewer/components/ChannelPermissionPage.tsx
   function getPermsFromOverwrite(ow) {
-    var allowed = OVERWRITE_PERMISSIONS.filter((p) => hasBits(ow.allow, PERMISSIONS[p]));
-    var denied = OVERWRITE_PERMISSIONS.filter((p) => hasBits(ow.deny, PERMISSIONS[p]));
+    var allowed = OVERWRITE_PERMISSIONS.filter((p53) => hasBits(ow.allow, PERMISSIONS[p53]));
+    var denied = OVERWRITE_PERMISSIONS.filter((p53) => hasBits(ow.deny, PERMISSIONS[p53]));
     return {
       allowed,
       denied
@@ -34303,7 +34979,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -34317,9 +34993,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.GREEN_360
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
                         style: {
@@ -34327,7 +35003,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -34341,9 +35017,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.RED_400
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       allowed.length === 0 && denied.length === 0 && /* @__PURE__ */ jsx(Text, {
                         variant: "text-sm/medium",
@@ -34425,7 +35101,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -34439,9 +35115,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.GREEN_360
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
                         style: {
@@ -34449,7 +35125,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -34463,9 +35139,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.RED_400
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       allowed.length === 0 && denied.length === 0 && /* @__PURE__ */ jsx(Text, {
                         variant: "text-sm/medium",
@@ -34520,8 +35196,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_permissionviewer();
       init_sheets();
       init_utils();
       init_metro();
@@ -34533,11 +35209,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (!ChannelLongPressActionSheet2) return () => {
         };
         var innerUnpatch = null;
-        var outerUnpatch = after("default", ChannelLongPressActionSheet2, (_2, ret) => {
+        var outerUnpatch = after39("default", ChannelLongPressActionSheet2, (_2, ret) => {
           var channel = ret?.props?.channel;
           if (!channel || !channel.guild_id) return;
           if (innerUnpatch) innerUnpatch();
-          innerUnpatch = after("type", ret, (_3, component) => {
+          innerUnpatch = after39("type", ret, (_3, component) => {
             var actions = findActionGroups2(component);
             if (!actions) return;
             actions.push(React2.createElement(ActionSheetRow.Group, {
@@ -34568,7 +35244,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     return /* @__PURE__ */ jsxs(Fragment, {
       children: [
         PERMISSION_CATEGORIES.map((section) => {
-          var sectionPerms = section.permissions.filter((p) => PERMISSIONS[p] != null);
+          var sectionPerms = section.permissions.filter((p53) => PERMISSIONS[p53] != null);
           if (sectionPerms.length === 0) return null;
           return /* @__PURE__ */ jsx(import_react_native69.View, {
             style: {
@@ -34724,7 +35400,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_permissionviewer();
       init_sheets();
       init_metro();
       init_common();
@@ -34734,7 +35410,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       patchServer_default = (() => {
         if (!GuildActionSheetProgress) return () => {
         };
-        return after("default", GuildActionSheetProgress, (args, ret) => {
+        return after39("default", GuildActionSheetProgress, (args, ret) => {
           var guild = args[0]?.guild;
           if (!guild) return;
           return React2.createElement(React2.Fragment, null, ret, React2.createElement(TableRowGroup, null, React2.createElement(TableRow, {
@@ -34918,7 +35594,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_permissionviewer();
       init_sheets();
       init_utils();
       init_metro();
@@ -34932,11 +35608,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         var _loop2 = function(name2) {
           var mod = findByName(name2, false);
           if (mod) {
-            unpatches10.push(after("default", mod, patchFn));
+            unpatches10.push(after39("default", mod, patchFn));
           } else {
             var nameFilter = (exports) => exports?.name === name2 || exports?.default?.name === name2 ? exports : void 0;
             var cancel2 = waitFor(nameFilter, (exports) => {
-              unpatches10.push(after("default", exports, patchFn));
+              unpatches10.push(after39("default", exports, patchFn));
             });
             unpatches10.push(cancel2);
           }
@@ -35075,7 +35751,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_types();
       init_modules();
       init_logger();
@@ -35132,6 +35808,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|picturelinks
+  var p39, after40, before41, instead41;
+  var init_patcher_picturelinks = __esm({
+    "whose-code:@api/patcher|picturelinks"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p39 = patcherFor("picturelinks");
+      after40 = p39.after;
+      before41 = p39.before;
+      instead41 = p39.instead;
+    }
+  });
+
   // src/plugins/picturelinks/patches/picturelinks.ts
   function getImageSize(uri) {
     return new Promise((resolve, reject) => {
@@ -35173,7 +35863,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     })();
   }
   function unpatchAvatar() {
-    return after("render", HeaderAvatar, ([{ user, style, guildId }], res) => {
+    return after40("render", HeaderAvatar, ([{ user, style, guildId }], res) => {
       var ext = "png";
       if (typeof user.guildMemberAvatars?.[guildId] === "string") {
         if (user.guildMemberAvatars?.[guildId].includes("a_")) {
@@ -35193,7 +35883,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     });
   }
   function unpatchBanner() {
-    return after("default", ProfileBanner, ([bannerHeight], res) => {
+    return after40("default", ProfileBanner, ([bannerHeight], res) => {
       var bannerSource = bannerHeight?.bannerSource;
       if (typeof bannerSource?.uri !== "string" || !res) return res;
       var url2 = `${bannerSource.uri.split("?")[0]}?size=4096`;
@@ -35209,7 +35899,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_picturelinks();
       init_metro();
       init_common();
       init_stores();
@@ -35256,6 +35946,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           for (var unpatch6 of patches25) unpatch6();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|platformindicators
+  var p40, after41, before42, instead42;
+  var init_patcher_platformindicators = __esm({
+    "whose-code:@api/patcher|platformindicators"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p40 = patcherFor("platformindicators");
+      after41 = p40.after;
+      before42 = p40.before;
+      instead42 = p40.instead;
     }
   });
 
@@ -35520,8 +36224,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_platformindicators();
       init_storage();
       init_utils();
       init_metro();
@@ -35548,12 +36252,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             waitForHydration(usePlatformIndicatorSettings);
             var debugLabels = false;
-            unpatches9.push(after("default", findByName("ChannelHeader", false), (args, res) => {
+            unpatches9.push(after41("default", findByName("ChannelHeader", false), (args, res) => {
               if (!platformIndicatorSettings.dmTopBar) return;
               if (!(res.type?.type?.name === "PrivateChannelHeader")) return;
               if (patchedHeaders.has(res.type)) return;
               patchedHeaders.add(res.type);
-              unpatches9.push(after("type", res.type, (args2, res2) => {
+              unpatches9.push(after41("type", res.type, (args2, res2) => {
                 if (!platformIndicatorSettings.dmTopBar) return;
                 if (!res2.props?.children?.props?.children) return;
                 var userId = findInReactTree(res2, (m2) => m2.props?.user?.id)?.props?.user?.id;
@@ -35563,7 +36267,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   if (dmTopBar.props?.children?.props?.children[1]) {
                     if (typeof dmTopBar.props?.children?.props?.children[1]?.type === "function") {
                       var titleThing = dmTopBar.props?.children?.props?.children[1];
-                      var unpatchTV2HdrV2 = after("type", titleThing, (args3, res3) => {
+                      var unpatchTV2HdrV2 = after41("type", titleThing, (args3, res3) => {
                         unpatchTV2HdrV2();
                         if (!findInReactTree(res3, (c2) => c2.key === "DMTabsV2Header-v2")) {
                           res3.props.children[0].props.children.push(/* @__PURE__ */ jsx(PresenceUpdatedContainer_default, {
@@ -35602,13 +36306,13 @@ ${pendingInsertLink}` : pendingInsertLink;
               }));
             }));
             var UserProfileContent = findByTypeName("UserProfileContent");
-            unpatches9.push(after("type", UserProfileContent, (args, res) => {
+            unpatches9.push(after41("type", UserProfileContent, (args, res) => {
               var primaryInfo = findInReactTree(res, (c2) => c2?.type?.name === "PrimaryInfo");
-              after("type", primaryInfo, (args2, res2) => {
+              after41("type", primaryInfo, (args2, res2) => {
                 if (res2?.type?.name === "UserProfilePrimaryInfo") {
-                  after("type", res2, (args3, res3) => {
+                  after41("type", res2, (args3, res3) => {
                     var displayName = findInReactTree(res3, (c2) => c2?.type?.name === "DisplayName");
-                    after("type", displayName, (args4, res4) => {
+                    after41("type", displayName, (args4, res4) => {
                       var userId = args4[0]?.user?.id;
                       if (userId) {
                         res4.props.children.push(/* @__PURE__ */ jsx(PresenceUpdatedContainer_default, {
@@ -35623,7 +36327,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               });
             }));
             var DisplayName2 = findByProps("DisplayName");
-            unpatches9.push(after("DisplayName", DisplayName2, (args, res) => {
+            unpatches9.push(after41("DisplayName", DisplayName2, (args, res) => {
               var user = args[0]?.user;
               if (user === void 0) return;
               if (!res) return;
@@ -35634,7 +36338,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }));
             }));
             var Status2 = findByName("Status", false);
-            unpatches9.push(before("default", Status2, (args) => {
+            unpatches9.push(before42("default", Status2, (args) => {
               if (!args) return;
               if (!args[0]) return;
               if (!platformIndicatorSettings.removeDefaultMobile) return;
@@ -35642,7 +36346,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             }));
             var Rows = findByProps("GuildMemberRow");
             if (Rows?.GuildMemberRow) {
-              unpatches9.push(after("type", Rows.GuildMemberRow, (args, res) => {
+              unpatches9.push(after41("type", Rows.GuildMemberRow, (args, res) => {
                 var user = args[0]?.user;
                 if (!platformIndicatorSettings.userList) return;
                 var statusIconsView = findInReactTree(res, (c2) => c2.key === "GuildMemberRowStatusIconsView");
@@ -35689,7 +36393,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   ]
                 }, "TabsV2MemberListStatusIconsView");
                 if (!patchedAvatar && res.props.icon?.type) {
-                  unpatches9.push(before("type", res.props.icon.type, (args2) => {
+                  unpatches9.push(before42("type", res.props.icon.type, (args2) => {
                     if (platformIndicatorSettings.removeDefaultMobile) {
                       args2[0].isMobileOnline = false;
                     }
@@ -35698,9 +36402,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }
             };
-            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches9.push(after("type", UserRow, rowPatch2)));
+            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches9.push(after41("type", UserRow, rowPatch2)));
             var MessagesItemChannelContent = findByTypeName("MessagesItemChannelContent");
-            unpatches9.push(after("type", MessagesItemChannelContent, (args, res) => {
+            unpatches9.push(after41("type", MessagesItemChannelContent, (args, res) => {
               var channel = args[0]?.channel;
               if (channel?.recipients?.length === 1) {
                 var userId = channel.recipients[0];
@@ -35728,6 +36432,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         },
         settings: Settings7
       });
+    }
+  });
+
+  // whose-code:@api/patcher|quickdelete
+  var p41, after42, before43, instead43;
+  var init_patcher_quickdelete = __esm({
+    "whose-code:@api/patcher|quickdelete"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p41 = patcherFor("quickdelete");
+      after42 = p41.after;
+      before43 = p41.before;
+      instead43 = p41.instead;
     }
   });
 
@@ -35787,7 +36505,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native72 = __toESM(require_react_native());
       init_storage29();
@@ -35819,7 +36537,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_quickdelete();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -35864,7 +36582,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
           var Popup = findByProps("show", "openLazy");
           if (!Popup) return;
-          unpatch3 = instead("show", Popup, (args, fn) => {
+          unpatch3 = instead43("show", Popup, (args, fn) => {
             var popup = args?.[0];
             var title = popup?.title;
             var confirmText = popup?.confirmText;
@@ -35890,6 +36608,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           unpatch3?.();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|quoter
+  var p42, after43, before44, instead44;
+  var init_patcher_quoter = __esm({
+    "whose-code:@api/patcher|quoter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p42 = patcherFor("quoter");
+      after43 = p42.after;
+      before44 = p42.before;
+      instead44 = p42.instead;
     }
   });
 
@@ -36661,7 +37393,7 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_color();
       init_toasts();
@@ -36750,8 +37482,8 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_quoter();
       init_color();
       init_utils();
       init_logger();
@@ -36767,12 +37499,12 @@ render().catch(error => {
           tintColor: semanticColors.INTERACTIVE_NORMAL
         }
       };
-      ActionSheet_default = (() => before("openLazy", LazyActionSheet3, ([component, key, msg]) => {
+      ActionSheet_default = (() => before44("openLazy", LazyActionSheet3, ([component, key, msg]) => {
         var message = msg?.message;
         if (key !== "MessageLongPressActionSheet" || !message?.content) return;
         Promise.resolve(component).then((instance) => {
           if (!instance || typeof instance.default !== "function") return;
-          var unpatch6 = after("default", instance, (_2, sheet) => {
+          var unpatch6 = after43("default", instance, (_2, sheet) => {
             React2.useEffect(() => () => {
               unpatch6();
             }, []);
@@ -36854,7 +37586,7 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native74 = __toESM(require_react_native());
       init_storage30();
@@ -36916,7 +37648,7 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_toasts();
       init_metro();
       init_plugins3();
@@ -37147,6 +37879,20 @@ render().catch(error => {
     }
   });
 
+  // whose-code:@api/patcher|reviewdb
+  var p43, after44, before45, instead45;
+  var init_patcher_reviewdb = __esm({
+    "whose-code:@api/patcher|reviewdb"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p43 = patcherFor("reviewdb");
+      after44 = p43.after;
+      before45 = p43.before;
+      instead45 = p43.instead;
+    }
+  });
+
   // src/plugins/reviewdb/components/ActionSheet.tsx
   var _ActionSheet, BottomSheetTitleHeader2, ActionSheetCloseButton3, LazyActionSheet4, openLazy, hideActionSheet8, ActionSheet4;
   var init_ActionSheet2 = __esm({
@@ -37310,7 +38056,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
@@ -37363,7 +38109,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_metro();
@@ -37519,7 +38265,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
@@ -37827,12 +38573,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_metro();
       init_ActionSheet2();
       init_ReviewActionSheet();
       ContextMenuPopout = findByProps("ContextMenuPopout");
-      patchContextMenu_default = (() => before("ContextMenuPopout", ContextMenuPopout, (args) => {
+      patchContextMenu_default = (() => before45("ContextMenuPopout", ContextMenuPopout, (args) => {
         var userId = args[0]?.menu?.key;
         if (userId !== void 0 && args[0]?.menu?.items?.length === 3 && userId?.length >= 17) {
           args[0].menu.items.push({
@@ -37855,14 +38601,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_common();
       init_ReviewSection();
       UserProfile = findByTypeName("UserProfile");
       if (UserProfile === void 0) UserProfile = findByTypeName("UserProfileContent");
-      patchProfile_default = (() => after("type", UserProfile, (args, ret) => {
+      patchProfile_default = (() => after44("type", UserProfile, (args, ret) => {
         var profileSections = findInReactTree(ret, (r) => r?.type?.displayName === "View" && // UserProfileBio still exists even when the user has no bio. Yep.
         r?.props?.children.findIndex((i) => i?.type?.name === "UserProfileBio" || i?.type?.name === "UserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = args[0]?.userId;
@@ -37881,12 +38627,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_ReviewSection();
       SegmentedControlPages2 = findByFilePath("design/components/SegmentedControl/native/SegmentedControlPages.native.tsx");
-      patchSegmentedProfile_default = (() => SegmentedControlPages2 !== void 0 ? after("SegmentedControlPages", SegmentedControlPages2, (args, ret) => {
+      patchSegmentedProfile_default = (() => SegmentedControlPages2 !== void 0 ? after44("SegmentedControlPages", SegmentedControlPages2, (args, ret) => {
         var profileSections = findInReactTree(ret?.props?.children[0]?.props?.item?.page?.props?.children, (r) => r?.type?.displayName === "View" && // UserProfileBio still exists even when the user has no bio. Yep.
         r?.props?.children.findIndex((i) => i?.type?.name === "UserProfileBio" || i?.type?.name === "UserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = profileSections?.[profileSections?.length - 1]?.props?.userId;
@@ -37936,14 +38682,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_logger();
       init_metro();
       init_common();
       init_ReviewCard();
       GuildActionSheetProgress2 = findByName("GuildActionSheetProgress", false);
       logger.log(GuildActionSheetProgress2);
-      patchServer_default2 = (() => instead("default", GuildActionSheetProgress2, (args, ret) => {
+      patchServer_default2 = (() => instead45("default", GuildActionSheetProgress2, (args, ret) => {
         var guildId = args[0]?.guild?.id;
         return React2.createElement(ReviewCard, {
           userId: guildId
@@ -37959,12 +38705,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_ReviewSection();
       SimplifiedUserProfileContent = findByTypeName("SimplifiedUserProfileContent");
-      patchSimplifiedProfile_default = (() => SimplifiedUserProfileContent !== void 0 ? after("type", SimplifiedUserProfileContent, (args, ret) => {
+      patchSimplifiedProfile_default = (() => SimplifiedUserProfileContent !== void 0 ? after44("type", SimplifiedUserProfileContent, (args, ret) => {
         var profileSections = findInReactTree(ret, (r) => r?.type?.displayName === "View" && r?.props?.children.findIndex((i) => i?.type?.name === "SimplifiedUserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = args[0]?.user?.id;
         profileSections?.push(React.createElement(ReviewSection, {
@@ -37984,7 +38730,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_metro();
@@ -38048,7 +38794,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_showAuthModal2();
       init_storage31();
@@ -38567,7 +39313,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_metro();
       init_components();
@@ -38768,6 +39514,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         },
         settings: Settings9
       });
+    }
+  });
+
+  // whose-code:@api/patcher|serverdrawer
+  var p44, after45, before46, instead46;
+  var init_patcher_serverdrawer = __esm({
+    "whose-code:@api/patcher|serverdrawer"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p44 = patcherFor("serverdrawer");
+      after45 = p44.after;
+      before46 = p44.before;
+      instead46 = p44.instead;
     }
   });
 
@@ -39403,7 +40163,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             children,
             name: folder2.folderName?.trim() || void 0,
             color: folder2.folderColor,
-            mentionCount: children.reduce((total, guild) => total + guild.mentionCount, 0),
+            mentionCount: children.reduce((total2, guild) => total2 + guild.mentionCount, 0),
             unread: children.some((guild) => guild.unread)
           }
         ];
@@ -39486,7 +40246,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   function createGuildMenu(signal, folder = false) {
     var getItems = folder ? findByProps("getGuildFolderMenuItems")?.getGuildFolderMenuItems : findByName("getGuildsBarGuildMenuItems");
     if (typeof getItems !== "function") throw new Error("ServerDrawer: native guild menu is unavailable");
-    var wrap = (item) => ({
+    var wrap2 = (item) => ({
       ...item,
       action() {
         return _async_to_generator(function* () {
@@ -39506,7 +40266,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ], () => getItems(id).map((item) => item.label).join("\0"), [
         guild.id
       ]);
-      var items = (0, import_react43.useMemo)(() => getItems(id).map(wrap), [
+      var items = (0, import_react43.useMemo)(() => getItems(id).map(wrap2), [
         guild.id,
         labels2
       ]);
@@ -39879,9 +40639,9 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         snapshot.directMessages,
         stored.dmOrder
       ]);
-      var directMessageBadge = (0, import_react43.useMemo)(() => directMessages.reduce((total, channel) => ({
-        mentionCount: total.mentionCount + channel.mentionCount,
-        unread: total.unread || channel.unread
+      var directMessageBadge = (0, import_react43.useMemo)(() => directMessages.reduce((total2, channel) => ({
+        mentionCount: total2.mentionCount + channel.mentionCount,
+        unread: total2.unread || channel.unread
       }), {
         mentionCount: 0,
         unread: false
@@ -40722,7 +41482,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_storage();
       init_color();
       init_styles();
@@ -41100,7 +41860,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_serverdrawer();
       init_jsx();
       init_toasts();
       init_logger();
@@ -41176,10 +41936,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                   var height = inset.useYouBarTotalHeight();
                   return Math.max(0, Number.isFinite(height) ? height : 0);
                 };
-                unpatch6.push(after("type", shade, (_args, element2) => /* @__PURE__ */ jsx(YouBarBackdrop, {
+                unpatch6.push(after45("type", shade, (_args, element2) => /* @__PURE__ */ jsx(YouBarBackdrop, {
                   element: element2
                 })));
-                unpatch6.push(after("default", channelWidth, (_args, width) => chatLayout.getChatLayout().isChatBesideChannelList ? width : width + DM_WIDTH));
+                unpatch6.push(after45("default", channelWidth, (_args, width) => chatLayout.getChatLayout().isChatBesideChannelList ? width : width + DM_WIDTH));
                 DrawerSurface = surface;
               }
             } catch (error) {
@@ -41207,9 +41967,23 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|showimagelinks
+  var p45, after46, before47, instead47;
+  var init_patcher_showimagelinks = __esm({
+    "whose-code:@api/patcher|showimagelinks"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p45 = patcherFor("showimagelinks");
+      after46 = p45.after;
+      before47 = p45.before;
+      instead47 = p45.instead;
+    }
+  });
+
   // src/plugins/showimagelinks/patches/showimagelinks.ts
   function onLoad() {
-    return after("generate", RowManager5.prototype, ([row], { message }) => {
+    return after46("generate", RowManager5.prototype, ([row], { message }) => {
       if (row.rowType !== 1 || !message?.embeds || !message?.content) return;
       var imageCount = 0;
       var urls = [];
@@ -41250,7 +42024,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_showimagelinks();
       init_metro();
       RowManager5 = findByName("RowManager");
     }
@@ -41290,6 +42064,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|silenttyping
+  var p46, after47, before48, instead48;
+  var init_patcher_silenttyping = __esm({
+    "whose-code:@api/patcher|silenttyping"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p46 = patcherFor("silenttyping");
+      after47 = p46.after;
+      before48 = p46.before;
+      instead48 = p46.instead;
+    }
+  });
+
   // src/plugins/silenttyping/index.ts
   var silenttyping_exports = {};
   __export(silenttyping_exports, {
@@ -41301,7 +42089,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_silenttyping();
       init_wrappers();
       init_plugins3();
       init_Developers();
@@ -41316,8 +42104,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         id: "silenttyping",
         version: "1.0.0",
         start() {
-          patches29.push(instead("startTyping", Typing, () => {
-          }), instead("stopTyping", Typing, () => {
+          patches29.push(instead48("startTyping", Typing, () => {
+          }), instead48("stopTyping", Typing, () => {
           }));
         },
         stop() {
@@ -41325,6 +42113,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           patches29.length = 0;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|stafftags
+  var p47, after48, before49, instead49;
+  var init_patcher_stafftags = __esm({
+    "whose-code:@api/patcher|stafftags"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p47 = patcherFor("stafftags");
+      after48 = p47.after;
+      before49 = p47.before;
+      instead49 = p47.instead;
     }
   });
 
@@ -41488,14 +42290,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_stafftags();
       init_metro();
       init_common();
       init_stores();
       import_chroma_js8 = __toESM(require_chroma_js());
       init_getTag();
       getTagProperties = findByName("getTagProperties", false);
-      chat_default = (() => after("default", getTagProperties, ([{ message }], ret) => {
+      chat_default = (() => after48("default", getTagProperties, ([{ message }], ret) => {
         if (!getBuiltInTags().includes(ret.tagText)) {
           var channel = ChannelStore.getChannel(message.channel_id);
           var guild = GuildStore.getGuild(channel?.guild_id);
@@ -41523,7 +42325,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       init_stores();
@@ -41569,7 +42371,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       };
       details_default = (() => {
         var patches34 = [];
-        findByTypeNameAll("UserRow").forEach((UserRow) => patches34.push(after("type", UserRow, (args, res) => rowPatch(args, res))));
+        findByTypeNameAll("UserRow").forEach((UserRow) => patches34.push(after48("type", UserRow, (args, res) => rowPatch(args, res))));
         return () => patches34.forEach((unpatch6) => unpatch6());
       });
     }
@@ -41583,7 +42385,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       init_stores();
@@ -41595,12 +42397,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       name_default = (() => {
         var patches34 = [];
         if (HeaderName) {
-          patches34.push(after("default", HeaderName, ([{ channelId }], ret) => {
+          patches34.push(after48("default", HeaderName, ([{ channelId }], ret) => {
             ret.props.channelId = channelId;
           }));
         }
         if (DisplayName) {
-          patches34.push(after("default", DisplayName, ([{ guildId, channelId, user }], ret) => {
+          patches34.push(after48("default", DisplayName, ([{ guildId, channelId, user }], ret) => {
             var tagComponent = findInReactTree(ret, (c2) => c2?.type?.Types);
             var labelText = getBotLabel2?.(tagComponent?.props?.type);
             if (!tagComponent || labelText && !getBuiltInTags().includes(labelText)) {
@@ -41644,14 +42446,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       Tag = findByProps("getBotLabel");
       tag_default = (() => {
         if (!Tag) return () => {
         };
-        return after("default", Tag, ([{ text, textColor, backgroundColor }], ret) => {
+        return after48("default", Tag, ([{ text, textColor, backgroundColor }], ret) => {
           var label = findInReactTree(ret, (c2) => typeof c2?.props?.children === "string");
           if (!label) return;
           if (text) label.props.children = text;
@@ -41743,6 +42545,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         },
         settings: Settings10
       });
+    }
+  });
+
+  // whose-code:@api/patcher|taptap
+  var p48, after49, before50, instead50;
+  var init_patcher_taptap = __esm({
+    "whose-code:@api/patcher|taptap"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p48 = patcherFor("taptap");
+      after49 = p48.after;
+      before50 = p48.before;
+      instead50 = p48.instead;
     }
   });
 
@@ -41960,7 +42776,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_taptap();
       init_logger();
       init_common();
       init_stores();
@@ -41991,7 +42807,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               logger.error("TapTap: Messages render target is unavailable");
               return;
             }
-            unpatch4 = after("render", MessageView.type, (_args, result) => patchMessageView(result));
+            unpatch4 = after49("render", MessageView.type, (_args, result) => patchMessageView(result));
             active = true;
           })();
         },
@@ -42002,6 +42818,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         },
         settings: TapTapSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|textreplace
+  var p49, after50, before51, instead51;
+  var init_patcher_textreplace = __esm({
+    "whose-code:@api/patcher|textreplace"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p49 = patcherFor("textreplace");
+      after50 = p49.after;
+      before51 = p49.before;
+      instead51 = p49.instead;
     }
   });
 
@@ -42021,12 +42851,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/textreplace/patches/MessageLongPressActionSheet.tsx
   function patchMessageLongPressActionSheet() {
-    return before("openLazy", LazyActionSheet5, ([component, key, msg]) => {
+    return before51("openLazy", LazyActionSheet5, ([component, key, msg]) => {
       if (key !== "MessageLongPressActionSheet") return;
       var content = msg?.message?.content;
       if (!content) return;
       component.then((instance) => {
-        var unpatch6 = after("default", instance, (_2, res) => {
+        var unpatch6 = after50("default", instance, (_2, res) => {
           React2.useEffect(() => {
             return () => {
               unpatch6();
@@ -42074,8 +42904,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_textreplace();
       init_toasts();
       init_utils();
       init_metro();
@@ -42090,7 +42920,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/textreplace/patches/sendMessage.ts
   function patchSendMessage2() {
-    return before("sendMessage", Messages2, (args) => {
+    return before51("sendMessage", Messages2, (args) => {
       var rules = useTextReplaceSettings.getState().rules.filter((rule2) => rule2.match);
       var content = args[1].content;
       for (var rule of rules) {
@@ -42115,8 +42945,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_textreplace();
       init_toasts();
       init_logger();
       init_metro();
@@ -42308,7 +43138,7 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_common();
@@ -42416,7 +43246,7 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
       init_storage35();
@@ -42465,6 +43295,20 @@ ${ruleJson}
         },
         settings: Settings11
       });
+    }
+  });
+
+  // whose-code:@api/patcher|translator
+  var p50, after51, before52, instead52;
+  var init_patcher_translator = __esm({
+    "whose-code:@api/patcher|translator"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p50 = patcherFor("translator");
+      after51 = p50.after;
+      before52 = p50.before;
+      instead52 = p50.instead;
     }
   });
 
@@ -42779,8 +43623,8 @@ ${ruleJson}
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_translator();
       init_color();
       init_toasts();
       init_utils();
@@ -42801,11 +43645,11 @@ ${ruleJson}
         }
       };
       cachedData = [];
-      ActionSheet_default2 = (() => before("openLazy", LazyActionSheet6, ([component, key, msg]) => {
+      ActionSheet_default2 = (() => before52("openLazy", LazyActionSheet6, ([component, key, msg]) => {
         var message = msg?.message;
         if (key !== "MessageLongPressActionSheet" || !message) return;
         component.then((instance) => {
-          var unpatch6 = after("default", instance, (_2, component2) => {
+          var unpatch6 = after51("default", instance, (_2, component2) => {
             React2.useEffect(() => {
               return () => {
                 unpatch6();
@@ -43062,7 +43906,7 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_common();
       init_components();
@@ -43116,6 +43960,20 @@ ${ruleJson}
     }
   });
 
+  // whose-code:@api/patcher|unlimitedzoom
+  var p51, after52, before53, instead53;
+  var init_patcher_unlimitedzoom = __esm({
+    "whose-code:@api/patcher|unlimitedzoom"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p51 = patcherFor("unlimitedzoom");
+      after52 = p51.after;
+      before53 = p51.before;
+      instead53 = p51.instead;
+    }
+  });
+
   // src/plugins/unlimitedzoom/index.ts
   var unlimitedzoom_exports = {};
   __export(unlimitedzoom_exports, {
@@ -43126,7 +43984,7 @@ ${ruleJson}
     return ret;
   }
   function hook(mod) {
-    unpatch5 = after("default", mod, patchRet);
+    unpatch5 = after52("default", mod, patchRet);
   }
   var NAME, unpatch5, cancelWait, unlimitedzoom_default;
   var init_unlimitedzoom = __esm({
@@ -43134,7 +43992,7 @@ ${ruleJson}
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_unlimitedzoom();
       init_metro();
       init_modules2();
       init_plugins3();
@@ -43162,6 +44020,20 @@ ${ruleJson}
           cancelWait = null;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|viewraw
+  var p52, after53, before54, instead54;
+  var init_patcher_viewraw = __esm({
+    "whose-code:@api/patcher|viewraw"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p52 = patcherFor("viewraw");
+      after53 = p52.after;
+      before54 = p52.before;
+      instead54 = p52.instead;
     }
   });
 
@@ -43251,7 +44123,7 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_toasts();
       init_common();
@@ -43269,8 +44141,8 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_viewraw();
       init_utils();
       init_logger();
       init_metro();
@@ -43283,11 +44155,11 @@ ${ruleJson}
       Navigator = findByName("Navigator") ?? findByProps("Navigator")?.Navigator;
       ({ FormRow: FormRow2, FormIcon } = Forms);
       viewraw_default = (() => [
-        before("openLazy", LazyActionSheet7, ([component, key, msg]) => {
+        before54("openLazy", LazyActionSheet7, ([component, key, msg]) => {
           var message = msg?.message;
           if (key !== "MessageLongPressActionSheet" || !message) return;
           component.then((instance) => {
-            var unpatch6 = after("default", instance, (_2, component2) => {
+            var unpatch6 = after53("default", instance, (_2, component2) => {
               React2.useEffect(() => () => {
                 unpatch6();
               }, []);
@@ -44200,7 +45072,7 @@ ${ruleJson}
   init_asyncIteratorSymbol();
   init_promiseAllSettled();
   init_async_to_generator();
-  var { instead: instead3 } = require_dist();
+  var { instead: instead55 } = require_dist();
   globalThis.window = globalThis;
   function initializeRain() {
     return _async_to_generator(function* () {
@@ -44217,7 +45089,7 @@ ${ruleJson}
     deferredCalls = [];
     unpatches10 = /* @__PURE__ */ new Set();
     deferMethodExecution = (object, method, condition, resume, returnWith) => {
-      var restore = instead3(method, object, function(args, original) {
+      var restore = instead55(method, object, function(args, original) {
         if (!condition || condition(...args)) {
           var queue = {
             object,

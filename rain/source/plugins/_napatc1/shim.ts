@@ -2,7 +2,7 @@
 // `vendetta` API it uses, built from Rain's own APIs, and saves its settings to a file.
 import { findAssetId } from "@api/assets";
 import { fileExists, readFile, writeFile } from "@api/native/fs";
-import { after, before, instead } from "@api/patcher";
+import { patcherFor } from "@api/profile";
 import { showCustomAlert } from "@api/ui/alerts";
 import { showToast } from "@api/ui/toasts";
 import { findByProps, findByStoreName } from "@metro";
@@ -49,7 +49,7 @@ export function kettuPlugin(id: string, name: string, description: string, facto
             byPath: exportsByPath,
             onPath: onPathLoaded,
         },
-        patcher: { after, before, instead },
+        patcher: patcherFor(id),
         plugin: { storage, id: `napatc1.${id}`, manifest: {} },
         ui: {
             toasts: { showToast: (m: string) => showToast(m) },

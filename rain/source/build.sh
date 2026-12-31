@@ -3,10 +3,11 @@
 # Usage: git clone https://github.com/ra1ncord/rain && cd rain && bun install --frozen-lockfile --ignore-scripts && sh <this repo>/rain/source/build.sh
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-git checkout -q "$(cat "$HERE/patches/BASE_COMMIT")" -- src
+git checkout -q "$(cat "$HERE/patches/BASE_COMMIT")" -- src scripts/build.mjs
 rm -rf src/plugins/_napatc1 src/plugins/_core/napatc1updater
 git apply "$HERE/patches/rain.patch"
 cp "$HERE/patches/paths.ts" src/metro/internals/paths.ts
+cp "$HERE/patches/profile.ts" src/api/profile.ts
 cp -r "$HERE/plugins/." src/plugins/
 python3 - "$HERE" <<'PY'
 import json, sys
@@ -18,4 +19,8 @@ for pid, folder in json.load(open(base + "kettu-plugins.json")).items():
 PY
 rm -f src/plugins/_napatc1/kettu-plugins.json
 node scripts/build.mjs --release-branch main
+BUILD=$(TZ=Asia/Bangkok date +%Y-%m-%d.%H%M)
+sed -i "s/NAPATC1-BUILD-ID/$BUILD/" dist/rain.js
+grep -q "$BUILD" dist/rain.js
 cp dist/rain.js "$HERE/../rain.js"
+echo "$BUILD" > "$HERE/../version.txt"

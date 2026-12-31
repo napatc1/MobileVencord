@@ -154,11 +154,18 @@ function onSessions() {
     phoneWasOpen = open;
 }
 
+let poll: ReturnType<typeof setInterval> | undefined;
+let listening = false;
+let lastError = "";
 const checkPhone = () => {
     try {
+        if (!listening) {
+            SessionsStore.addChangeListener(checkPhone);
+            listening = true;
+        }
         onSessions();
     } catch (err) {
-        Native.note(`couldn't check the phone: ${err}`);
+        if (String(err) !== lastError) Native.note(`couldn't check the phone: ${lastError = String(err)}`);
     }
 };
 
@@ -270,11 +277,14 @@ export default definePlugin({
     ),
 
     start() {
-        SessionsStore.addChangeListener?.(checkPhone);
-        setTimeout(checkPhone, 15_000);
+        Native.note("started");
+        // also look every 15 seconds, in case Discord doesn't announce a change
+        poll = setInterval(checkPhone, 15_000);
     },
     stop() {
-        SessionsStore.removeChangeListener?.(checkPhone);
+        clearInterval(poll);
+        try { SessionsStore.removeChangeListener(checkPhone); } catch { }
+        listening = false;
         held = [];
     },
 
