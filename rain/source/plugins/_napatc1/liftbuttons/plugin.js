@@ -29,6 +29,7 @@ export default function (vendetta) {
         hook: "not started",
         draws: 0,
         buttons: 0,
+        touches: 0,
         tree: ""
       };
       let typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
@@ -59,17 +60,30 @@ export default function (vendetta) {
         let press = el.props.onPress;
         if (typeof press === "function") {
           status.buttons++;
-          let firedAt = 0;
-          let own = el.props.onPressIn;
+          let own = el.props.onPressIn, ownTouch = el.props.onTouchStart;
+          let open = (self, args) => {
+            // onPressIn and onTouchStart both report the same touch: open only once
+            if (Date.now() - touch.at < 400) return;
+            touch.at = Date.now();
+            touch.opened = true;
+            status.touches++;
+            return press.apply(self, args);
+          };
           return React.cloneElement(el, {
             onPressIn: function onPressIn() {
               if (typeof own === "function") safe(() => own.apply(this, arguments));
-              firedAt = Date.now();
-              return press.apply(this, arguments);
+              return open(this, arguments);
+            },
+            onTouchStart: function onTouchStart() {
+              if (typeof ownTouch === "function") safe(() => ownTouch.apply(this, arguments));
+              return open(this, arguments);
             },
             // the normal "on lift" press still works, but never twice for one tap
             onPress: function onPress() {
-              if (Date.now() - firedAt < 1500) return;
+              if (touch.opened) {
+                touch.opened = false;
+                return;
+              }
               return press.apply(this, arguments);
             }
           });
@@ -81,7 +95,33 @@ export default function (vendetta) {
             n
           ]);
         }
+        // The real button can be inside a component of its own, so look in there when it draws.
+        let inner = lookInside(el.type, depth);
+        if (inner) {
+          let props = Object.assign({}, el.props);
+          if (el.key != null) props.key = el.key;
+          if (el.ref != null) props.ref = el.ref;
+          return h(inner, props);
+        }
         return el;
+      }
+      let touch = { at: 0, opened: false };
+      let wrapped = new Map();
+      function lookInside(type, depth) {
+        if (!type || typeof type === "string" || type === View || type === Text || type === Pressable) return null;
+        if (wrapped.has(type)) return wrapped.get(type);
+        let base = type, memo = false;
+        if (typeof base === "object" && base.type && !base.render) {
+          memo = true;
+          base = base.type;
+        }
+        let W = null;
+        let finish = (res) => instant() ? safe(() => fastButtons(res, depth + 1), res) : res;
+        if (typeof base === "function" && !(base.prototype && base.prototype.isReactComponent)) W = (props) => finish(base(props));
+        else if (base && typeof base.render === "function") W = React.forwardRef((props, ref) => finish(base.render(props, ref)));
+        if (W && memo) W = React.memo(W, type.compare || undefined);
+        wrapped.set(type, W);
+        return W;
       }
       let unpatches = [];
       function hook() {
@@ -100,7 +140,6 @@ export default function (vendetta) {
           if (!status.tree) status.tree = safe(() => describe(res, 0, []).join("\n"), "");
           let out = res;
           if (instant()) {
-            status.buttons = 0;
             out = safe(() => fastButtons(out, 0), out);
           }
           if (lift()) out = safe(() => React.cloneElement(out, {
@@ -202,9 +241,9 @@ export default function (vendetta) {
             fontSize: 12,
             marginTop: 12
           }
-        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons}`), h(Pressable, {
+        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons} \xB7 opened on touch: ${status.touches}`), h(Pressable, {
           onPress: () => {
-            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}
+            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, touches ${status.touches}
 ${status.tree}`));
             safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
           },
