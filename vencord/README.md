@@ -28,7 +28,7 @@ pnpm install --frozen-lockfile
 ## 3. Add the plugins
 
 1. [Download this repo as a ZIP](https://github.com/napatc1/MobileVencord/archive/refs/heads/main.zip) and unzip it.
-2. Open its `vencord` folder and copy the plugin folders you want: `pingBox`, `pingFeed`, `readAsYouGo`, `secondsTimestamps`.
+2. Open its `vencord` folder and copy the plugin folders you want: `pingBox`, `pingFeed`, `phonePings`, `readAsYouGo`, `secondsTimestamps`.
 3. Paste them into `Documents\Vencord\src\userplugins`. Create the `userplugins` folder if it isn't there.
 
 It should look like this: `Vencord\src\userplugins\pingBox\index.tsx`
@@ -45,7 +45,16 @@ Choose your Discord, then **Install**.
 
 ## 5. Turn them on
 
-Open Discord → **Settings → Vencord → Plugins** and switch on **PingBox**, **PingFeed**, **ReadAsYouGo** and **SecondsTimestamps**.
+Open Discord → **Settings → Vencord → Plugins** and switch on **PingBox**, **PingFeed**, **PhonePings**, **ReadAsYouGo** and **SecondsTimestamps**.
+
+## PhonePings: Discord pings on your iPhone that open the exact chat
+
+1. Install **Bark** from the App Store, open it and allow notifications.
+2. In Bark press **Copy**. Send that to your PC (keep it private: anyone with it can send you notifications).
+3. In Discord on your PC open the **PhonePings** settings and paste it.
+4. Press **Send a test to my phone**.
+
+Your PC has to be on with Discord open. Everything it sends passes through Bark's server; turn off "Include the message text" to send only who and where.
 
 ## Good to know
 
