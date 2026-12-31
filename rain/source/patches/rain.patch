@@ -106,6 +106,141 @@ index 9c37bff..5fb7ef8 100644
              }
  
              // Fallback to default
+diff --git a/src/plugins/bypassuploadlimit/index.ts b/src/plugins/bypassuploadlimit/index.ts
+index b2748eb..0eaff25 100644
+--- a/src/plugins/bypassuploadlimit/index.ts
++++ b/src/plugins/bypassuploadlimit/index.ts
+@@ -8,7 +8,7 @@ const patches: (() => boolean)[] = [];
+ 
+ export default definePlugin({
+     name: "BypassUploadLimit",
+-    description: "Bypass Discord's file size limit by uploading to Catbox, Litterbox or Zipline",
++    description: "Bypass Discord's file size limit by uploading to Google Drive, Catbox, Litterbox or Zipline",
+     author: [Contributors.LampDelivery, Developers.SerStars],
+     id: "bypassuploadlimit",
+     version: "1.2.0",
+diff --git a/src/plugins/bypassuploadlimit/patches/upload.ts b/src/plugins/bypassuploadlimit/patches/upload.ts
+index 530b7a0..611b9b1 100644
+--- a/src/plugins/bypassuploadlimit/patches/upload.ts
++++ b/src/plugins/bypassuploadlimit/patches/upload.ts
+@@ -9,6 +9,7 @@ import { findByProps as findByPropsWrappers } from "@metro/wrappers";
+ // For robust chat input manipulation
+ let getChatInputRef: ((channelId: string, idx?: number) => any) | null = null;
+ import { uploadToCatbox } from "../api/catbox";
++import { uploadToDrive } from "../api/gdrive";
+ import { uploadToLitterbox } from "../api/litterbox";
+ import { uploadToUguu } from "../api/uguu";
+ import { uploadToZipline } from "../api/zipline";
+@@ -54,7 +55,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
+         const size: number = file?.preCompressionSize ?? 0;
+         const readableSize = formatBytes(size);
+ 
+-        const { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain } = uploaderSettings;
++        const { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain, driveScript } = uploaderSettings;
+         let useHost = selectedHost;
+ 
+         // Automatically fall back to Litterbox when the file is too large for Catbox (200 MB)
+@@ -79,7 +80,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
+ 
+         if (!shouldUpload) return original.apply(this, args);
+ 
+-        const hostLabel = useHost.charAt(0).toUpperCase() + useHost.slice(1);
++        const hostLabel = useHost === "gdrive" ? "Google Drive" : useHost.charAt(0).toUpperCase() + useHost.slice(1);
+         showToast(`Uploading ${readableSize} to ${hostLabel}...`, findAssetId("UploadIcon"));
+ 
+         const channelId: string = file?.channelId ?? "";
+@@ -97,6 +98,9 @@ export default function getUploaderPatch(): (() => boolean)[] {
+                 case "uguu":
+                     link = await uploadToUguu(file);
+                     break;
++                case "gdrive":
++                    link = await uploadToDrive(file, driveScript);
++                    break;
+                 case "zipline":
+                     link = await uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
+                     break;
+diff --git a/src/plugins/bypassuploadlimit/settings.tsx b/src/plugins/bypassuploadlimit/settings.tsx
+index 9246a8e..f581489 100644
+--- a/src/plugins/bypassuploadlimit/settings.tsx
++++ b/src/plugins/bypassuploadlimit/settings.tsx
+@@ -1,9 +1,11 @@
++import { showToast } from "@api/ui/toasts";
+ import SettingsTextInput from "@api/ui/components/SettingsTextInput";
+ import { findByProps } from "@metro";
+ import { Stack, TableRow, TableRowGroup, TableSwitchRow } from "@metro/common/components";
+ import { useEffect, useState } from "react";
+ import { ScrollView, Text } from "react-native";
+ 
++import { checkDrive } from "./api/gdrive";
+ import { fetchZiplinePublicDomains } from "./api/zipline";
+ import { useUploaderSettings } from "./storage";
+ 
+@@ -19,6 +21,7 @@ const UPLOAD_ACTIONS = [
+ ];
+ 
+ const FILE_HOSTS = [
++    { label: "Google Drive", subLabel: "Your own Drive, uses your storage", value: "gdrive" },
+     { label: "Catbox", subLabel: "Files are stored permanently, max 200MB", value: "catbox" },
+     { label: "Litterbox", subLabel: "Files expire after a set duration, max 1GB", value: "litterbox" },
+     { label: "Uguu", subLabel: "Files are stored temporarily, max 128MB, expires in 3h", value: "uguu" },
+@@ -197,6 +200,30 @@ export default function UploaderSettings() {
+                     />
+                 </TableRowGroup>
+ 
++                {settings.selectedHost === "gdrive" && (
++                    <TableRowGroup title="Google Drive">
++                        <Card>
++                            <SettingsTextInput
++                                placeholder="Web app URL (ends in /exec)"
++                                value={settings.driveScript}
++                                onChange={(v: string) => updateSettings({ driveScript: v.trim() })}
++                                isClearable
++                            />
++                        </Card>
++                        <TableRow
++                            label="Check connection"
++                            subLabel="How to set it up: github.com/napatc1/MobileVencord, google-drive folder"
++                            onPress={() => {
++                                showToast("Checking...");
++                                checkDrive(settings.driveScript).then(
++                                    folder => showToast(`Works! Files go to "${folder}"`),
++                                    e => showToast(`Didn't work: ${e?.message ?? e}`),
++                                );
++                            }}
++                        />
++                    </TableRowGroup>
++                )}
++
+                 {settings.selectedHost === "catbox" && (
+                     <TableRowGroup title="Catbox">
+                         <Card>
+diff --git a/src/plugins/bypassuploadlimit/storage.ts b/src/plugins/bypassuploadlimit/storage.ts
+index af06294..b7dbc6d 100644
+--- a/src/plugins/bypassuploadlimit/storage.ts
++++ b/src/plugins/bypassuploadlimit/storage.ts
+@@ -1,6 +1,6 @@
+ import { createPluginStore } from "@api/storage";
+ 
+-export type HostType = "catbox" | "litterbox" | "uguu" | "zipline";
++export type HostType = "catbox" | "litterbox" | "uguu" | "zipline" | "gdrive";
+ 
+ export interface UploaderSettings {
+     /** Always upload to the selected host, ignoring the file size threshold. */
+@@ -25,6 +25,8 @@ export interface UploaderSettings {
+     ziplineFileNameFormat: string;
+     /** Selected Zipline domain override. Empty string means use server default. */
+     ziplineDomain: string;
++    /** Web app URL of the script in the user's Google account. */
++    driveScript: string;
+ }
+ 
+ export const {
+@@ -42,4 +44,5 @@ export const {
+     ziplineFileNameFormat: "date",
+     ziplineDuration: "never",
+     ziplineDomain: "",
++    driveScript: "",
+ });
 diff --git a/src/plugins/chatboxavatar/index.tsx b/src/plugins/chatboxavatar/index.tsx
 index d49f57f..0c27c74 100644
 --- a/src/plugins/chatboxavatar/index.tsx

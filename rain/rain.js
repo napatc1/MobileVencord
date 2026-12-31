@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2026-12-31.1815";
+      BUILD = "2027-01-01.0019";
     }
   });
 
@@ -20170,7 +20170,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         if (code === 413) return "This audio is too big (the limit is 25 MB).";
         return `Groq error ${code}${detail ? ": " + String(detail).slice(0, 160) : ""}`;
       }
-      function ask(audio, english, upload) {
+      function ask2(audio, english, upload) {
         var form = new FormData();
         form.append("model", english ? "whisper-large-v3" : "whisper-large-v3-turbo");
         form.append("response_format", "json");
@@ -20198,8 +20198,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function transcribe(audio, english) {
         var id = `${audio.id || audio.url}:${english ? "en" : "text"}`;
         if (cache[id] !== void 0) return Promise.resolve(cache[id]);
-        return ask(audio, english, false).catch((e) => {
-          if (e.status === 400 || e.status === 404 || e.status === 422) return ask(audio, english, true);
+        return ask2(audio, english, false).catch((e) => {
+          if (e.status === 400 || e.status === 404 || e.status === 422) return ask2(audio, english, true);
           throw e;
         }).then((text) => {
           cache[id] = text;
@@ -23698,6 +23698,87 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // src/plugins/bypassuploadlimit/api/gdrive.ts
+  function ask(script, body) {
+    return _async_to_generator(function* () {
+      var res = yield fetch(script.trim(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify(body)
+      });
+      var text = yield res.text();
+      var json2;
+      try {
+        json2 = JSON.parse(text);
+      } catch (unused) {
+        throw new Error(/accounts\.google|sign in/i.test(text) ? 'set "Who has access" to Anyone and deploy again' : `Google answered with an error (${res.status})`);
+      }
+      if (json2.error) throw new Error(json2.error);
+      return json2;
+    })();
+  }
+  function putFile(url2, uri, type) {
+    return new Promise((resolve, reject) => {
+      var xhr = new XMLHttpRequest();
+      xhr.open("PUT", url2);
+      xhr.setRequestHeader("Content-Type", type);
+      xhr.onload = () => {
+        if (xhr.status !== 200 && xhr.status !== 201) return reject(new Error(/storageQuota/i.test(xhr.responseText) ? "your Google Drive is full" : `Drive said ${xhr.status}`));
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      xhr.onerror = xhr.ontimeout = () => reject(new Error("the connection was lost"));
+      xhr.send({
+        uri
+      });
+    });
+  }
+  function checkDrive(script) {
+    return _async_to_generator(function* () {
+      if (!isDriveScript(script)) throw new Error("that isn't a Web app URL (it should end in /exec)");
+      return (yield ask(script, {
+        action: "check"
+      })).folder;
+    })();
+  }
+  function uploadToDrive(file, script) {
+    return _async_to_generator(function* () {
+      if (!isDriveScript(script)) throw new Error("add your Google Drive link in the plugin's settings first");
+      var uri = file?.item?.originalUri ?? file?.uri ?? file?.fileUri ?? file?.path ?? file?.sourceURL;
+      if (!uri) throw new Error("couldn't find the file");
+      var type = file.mimeType ?? "application/octet-stream";
+      var { uploadUrl } = yield ask(script, {
+        action: "start",
+        name: file.filename ?? "upload",
+        type
+      });
+      if (!/^https:\/\/www\.googleapis\.com\//.test(uploadUrl ?? "")) throw new Error("Google gave no upload address");
+      var { id } = yield putFile(uploadUrl, uri, type);
+      var { link } = yield ask(script, {
+        action: "finish",
+        id
+      });
+      logger.info("[Uploader/Drive] Uploaded");
+      return link;
+    })();
+  }
+  var isDriveScript;
+  var init_gdrive = __esm({
+    "src/plugins/bypassuploadlimit/api/gdrive.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      init_logger();
+      isDriveScript = (url2) => /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(url2.trim());
+    }
+  });
+
   // src/plugins/bypassuploadlimit/api/litterbox.ts
   function uploadToLitterbox(file, duration = "1h") {
     return _async_to_generator(function* () {
@@ -23888,7 +23969,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ziplineUserToken: "",
         ziplineFileNameFormat: "date",
         ziplineDuration: "never",
-        ziplineDomain: ""
+        ziplineDomain: "",
+        driveScript: ""
       }));
     }
   });
@@ -23924,7 +24006,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var file = this;
         var size = file?.preCompressionSize ?? 0;
         var readableSize = formatBytes(size);
-        var { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain } = uploaderSettings;
+        var { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain, driveScript } = uploaderSettings;
         var useHost = selectedHost;
         var CATBOX_LIMIT = 200 * 1024 * 1024;
         if (useHost === "catbox" && size > CATBOX_LIMIT) {
@@ -23942,7 +24024,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var DISCORD_LIMIT = 8 * 1024 * 1024;
         var shouldUpload = alwaysUpload || size > DISCORD_LIMIT;
         if (!shouldUpload) return original.apply(this, args);
-        var hostLabel = useHost.charAt(0).toUpperCase() + useHost.slice(1);
+        var hostLabel = useHost === "gdrive" ? "Google Drive" : useHost.charAt(0).toUpperCase() + useHost.slice(1);
         showToast(`Uploading ${readableSize} to ${hostLabel}...`, findAssetId2("UploadIcon"));
         var channelId = file?.channelId ?? "";
         var link = null;
@@ -23957,6 +24039,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               break;
             case "uguu":
               link = yield uploadToUguu(file);
+              break;
+            case "gdrive":
+              link = yield uploadToDrive(file, driveScript);
               break;
             case "zipline":
               link = yield uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
@@ -24089,6 +24174,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_wrappers();
       init_catbox();
+      init_gdrive();
       init_litterbox();
       init_uguu();
       init_zipline();
@@ -24262,6 +24348,29 @@ ${pendingInsertLink}` : pendingInsertLink;
               })
             ]
           }),
+          settings3.selectedHost === "gdrive" && /* @__PURE__ */ jsxs(TableRowGroup, {
+            title: "Google Drive",
+            children: [
+              /* @__PURE__ */ jsx(Card4, {
+                children: /* @__PURE__ */ jsx(SettingsTextInput, {
+                  placeholder: "Web app URL (ends in /exec)",
+                  value: settings3.driveScript,
+                  onChange: (v2) => updateSettings({
+                    driveScript: v2.trim()
+                  }),
+                  isClearable: true
+                })
+              }),
+              /* @__PURE__ */ jsx(TableRow, {
+                label: "Check connection",
+                subLabel: "How to set it up: github.com/napatc1/MobileVencord, google-drive folder",
+                onPress: () => {
+                  showToast("Checking...");
+                  checkDrive(settings3.driveScript).then((folder) => showToast(`Works! Files go to "${folder}"`), (e) => showToast(`Didn't work: ${e?.message ?? e}`));
+                }
+              })
+            ]
+          }),
           settings3.selectedHost === "catbox" && /* @__PURE__ */ jsx(TableRowGroup, {
             title: "Catbox",
             children: /* @__PURE__ */ jsx(Card4, {
@@ -24357,11 +24466,13 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
+      init_toasts();
       init_SettingsTextInput();
       init_metro();
       init_components();
       import_react21 = __toESM(require_react());
       import_react_native45 = __toESM(require_react_native());
+      init_gdrive();
       init_zipline();
       init_storage13();
       ({ Card: Card4 } = findByProps("Card"));
@@ -24386,6 +24497,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         }
       ];
       FILE_HOSTS = [
+        {
+          label: "Google Drive",
+          subLabel: "Your own Drive, uses your storage",
+          value: "gdrive"
+        },
         {
           label: "Catbox",
           subLabel: "Files are stored permanently, max 200MB",
@@ -24490,7 +24606,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       patches11 = [];
       bypassuploadlimit_default = definePlugin({
         name: "BypassUploadLimit",
-        description: "Bypass Discord's file size limit by uploading to Catbox, Litterbox or Zipline",
+        description: "Bypass Discord's file size limit by uploading to Google Drive, Catbox, Litterbox or Zipline",
         author: [
           Contributors.LampDelivery,
           Developers.SerStars
