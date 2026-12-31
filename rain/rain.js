@@ -5515,6 +5515,12 @@
   });
 
   // src/plugins/_core/painter/themes/patches/resolver.ts
+  function withAlpha(color2, opacity) {
+    var key = `${color2}|${opacity}`;
+    var hex = alphaCache.get(key);
+    if (hex === void 0) alphaCache.set(key, hex = (0, import_chroma_js3.default)(color2).alpha(opacity).hex());
+    return hex;
+  }
   function patchDefinitionAndResolver() {
     var callback = ([theme]) => theme === _colorRef.key ? [
       _colorRef.current.reference
@@ -5556,11 +5562,11 @@
           semanticDef = _colorRef.current.semantic[SEMANTIC_FALLBACK_MAP[name]];
         }
         if (semanticDef?.value) {
-          return semanticDef.opacity === 1 ? semanticDef.value : (0, import_chroma_js3.default)(semanticDef.value).alpha(semanticDef.opacity).hex();
+          return semanticDef.opacity === 1 ? semanticDef.value : withAlpha(semanticDef.value, semanticDef.opacity);
         }
         var rawValue = _colorRef.current.raw[colorDef.raw];
         if (rawValue) {
-          return colorDef.opacity === 1 ? rawValue : (0, import_chroma_js3.default)(rawValue).alpha(colorDef.opacity).hex();
+          return colorDef.opacity === 1 ? rawValue : withAlpha(rawValue, colorDef.opacity);
         }
         return orig(...args);
       }),
@@ -5594,7 +5600,7 @@
       colorDef[themeName]
     ];
   }
-  var import_chroma_js3, tokenReference, themeTypes, origRawColor2, origDarker, origLight, SEMANTIC_FALLBACK_MAP;
+  var import_chroma_js3, tokenReference, themeTypes, alphaCache, origRawColor2, origDarker, origLight, SEMANTIC_FALLBACK_MAP;
   var init_resolver = __esm({
     "src/plugins/_core/painter/themes/patches/resolver.ts"() {
       "use strict";
@@ -5607,6 +5613,7 @@
       init_updater();
       tokenReference = findByProps("SemanticColor");
       themeTypes = findByProps("ThemeTypes")?.ThemeTypes;
+      alphaCache = /* @__PURE__ */ new Map();
       origRawColor2 = {
         ...tokenReference.RawColor
       };
@@ -14174,15 +14181,26 @@ Type: ${asset.type}`,
   });
 
   // src/plugins/_napatc1/batterysaver/test.ts
+  function voiceState() {
+    try {
+      var store = findByStoreName("RTCConnectionStore");
+      return `${store?.getState?.() ?? "unknown"}${store?.getChannelId?.() ? " (in a channel)" : " (no channel)"}`;
+    } catch (unused) {
+      return "unknown";
+    }
+  }
   function runTest() {
     cancel?.();
     return new Promise((resolve) => {
       var counts = {};
+      var slow = [];
+      var recent = [];
       var events = 0, late = 0, freezes = 0, worst = 0;
       var began = Date.now();
       var last = began;
       var off = intercept((e) => {
         events++;
+        if (recent.length < 40) recent.push(e.type);
         counts[e.type] = (counts[e.type] ?? 0) + 1;
         return void 0;
       });
@@ -14190,9 +14208,16 @@ Type: ${asset.type}`,
         var now = Date.now();
         var extra = Math.max(0, now - last - TICK);
         last = now;
+        var during = [
+          ...new Set(recent)
+        ].slice(0, 4).join("+") || "drawing";
+        recent = [];
         if (extra > 5e3) return;
         if (extra > 8) late += extra;
-        if (extra > 100) freezes++;
+        if (extra > 100) {
+          freezes++;
+          if (slow.length < 10) slow.push(`${extra}ms ${during}`);
+        }
         worst = Math.max(worst, extra);
         if (now - began >= SECONDS * 1e3) finish();
       }, TICK);
@@ -14216,6 +14241,8 @@ Type: ${asset.type}`,
           worst,
           text: [
             `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events / seconds)} events/s`,
+            `freezes: ${slow.join(", ") || "none"}`,
+            `voice: ${voiceState()}`,
             `top events: ${top.join(", ")}`,
             `plugins on (${on.length}): ${on.join(", ")}`
           ].join("\n")
@@ -14230,6 +14257,7 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_flux();
+      init_metro();
       init_plugins3();
       SECONDS = 20;
       TICK = 50;
@@ -25010,9 +25038,10 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/dashless/index.ts
   var dashless_exports = {};
   __export(dashless_exports, {
-    default: () => dashless_default
+    default: () => dashless_default,
+    traverseAndModify: () => traverseAndModify
   });
-  var View32, patches14, dashless_default, traverseAndModify;
+  var View32, patches14, dashless_default, looksLikeName, traverseAndModify;
   var init_dashless = __esm({
     "src/plugins/dashless/index.ts"() {
       "use strict";
@@ -25034,7 +25063,8 @@ ${pendingInsertLink}` : pendingInsertLink;
         version: "1.0.0",
         eagerStart() {
           patches14.push(after("render", View32.prototype || View32, (_2, res) => {
-            return traverseAndModify(res);
+            var next = traverseAndModify(res);
+            return next === res ? void 0 : next;
           }));
         },
         stop() {
@@ -25042,23 +25072,28 @@ ${pendingInsertLink}` : pendingInsertLink;
           patches14.length = 0;
         }
       });
-      traverseAndModify = (node) => {
-        if (typeof node === "string") {
-          return node.replace(/-/g, " ");
-        }
+      looksLikeName = (s) => s.length <= 100 && s.includes("-") && !/[\s/:.@]/.test(s) && !/^[\d-]+$/.test(s);
+      traverseAndModify = (node, depth = 0) => {
+        if (typeof node === "string") return looksLikeName(node) ? node.replace(/-/g, " ") : node;
+        if (node === null || typeof node !== "object" || depth > 4) return node;
         if (Array.isArray(node)) {
-          return node.map(traverseAndModify);
+          var copy = null;
+          for (var i = 0; i < node.length; i++) {
+            var next = traverseAndModify(node[i], depth);
+            if (next !== node[i]) (copy ??= node.slice())[i] = next;
+          }
+          return copy ?? node;
         }
-        if (node?.props?.children) {
-          return {
-            ...node,
-            props: {
-              ...node.props,
-              children: traverseAndModify(node.props.children)
-            }
-          };
-        }
-        return node;
+        var children = node.props?.children;
+        if (!children) return node;
+        var next1 = traverseAndModify(children, depth + 1);
+        return next1 === children ? node : {
+          ...node,
+          props: {
+            ...node.props,
+            children: next1
+          }
+        };
       };
     }
   });
@@ -41270,6 +41305,22 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   // src/plugins/stafftags/lib/getTag.ts
   function getTag(guild, channel, user) {
     if (!guild || !user) return void 0;
+    var key = `${guild.id}:${channel?.id}:${user.id}`;
+    var hit = tagCache.get(key);
+    if (hit && Date.now() - hit.at < 6e4) return hit.tag && {
+      ...hit.tag
+    };
+    if (tagCache.size > 2e3) tagCache.clear();
+    var tag = computeTag(guild, channel, user);
+    tagCache.set(key, {
+      at: Date.now(),
+      tag
+    });
+    return tag && {
+      ...tag
+    };
+  }
+  function computeTag(guild, channel, user) {
     var permissions = [];
     if (computePermissions) {
       var permissionsInt = computePermissions({
@@ -41299,7 +41350,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       }
     }
   }
-  var import_chroma_js7, computePermissions, messageCache, getMessage, getBuiltInTags, tags;
+  var import_chroma_js7, computePermissions, messageCache, getMessage, builtIn, builtInAt, getBuiltInTags, readBuiltInTags, tags, tagCache;
   var init_getTag = __esm({
     "src/plugins/stafftags/lib/getTag.ts"() {
       "use strict";
@@ -41322,7 +41373,16 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         if (resolved) messageCache.set(key, resolved);
         return resolved;
       };
-      getBuiltInTags = () => [
+      builtIn = [];
+      builtInAt = 0;
+      getBuiltInTags = () => {
+        if (Date.now() - builtInAt > 6e4) {
+          builtIn = readBuiltInTags();
+          builtInAt = Date.now();
+        }
+        return builtIn;
+      };
+      readBuiltInTags = () => [
         getMessage("AI_TAG"),
         getMessage("BOT_TAG_BOT"),
         getMessage("BOT_TAG_SERVER"),
@@ -41377,6 +41437,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           ]
         }
       ];
+      tagCache = /* @__PURE__ */ new Map();
     }
   });
 

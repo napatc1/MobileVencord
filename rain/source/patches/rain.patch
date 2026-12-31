@@ -19,6 +19,42 @@ index 81a85dd..d59c3e8 100644
  }
  
  export function getImportingModuleId() {
+diff --git a/src/plugins/_core/painter/themes/patches/resolver.ts b/src/plugins/_core/painter/themes/patches/resolver.ts
+index 9c37bff..5fb7ef8 100644
+--- a/src/plugins/_core/painter/themes/patches/resolver.ts
++++ b/src/plugins/_core/painter/themes/patches/resolver.ts
+@@ -8,6 +8,15 @@ import { _colorRef } from "../updater";
+ const tokenReference = findByProps("SemanticColor");
+ const themeTypes = findByProps("ThemeTypes")?.ThemeTypes;
+ 
++// napatc1: the same few colours are worked out thousands of times, so remember them
++const alphaCache = new Map<string, string>();
++function withAlpha(color: string, opacity: number): string {
++    const key = `${color}|${opacity}`;
++    let hex = alphaCache.get(key);
++    if (hex === undefined) alphaCache.set(key, hex = chroma(color).alpha(opacity).hex());
++    return hex;
++}
++
+ const origRawColor = { ...tokenReference.RawColor };
+ let origDarker: string;
+ let origLight: string;
+@@ -74,13 +83,13 @@ export default function patchDefinitionAndResolver() {
+             if (semanticDef?.value) {
+                 return semanticDef.opacity === 1
+                     ? semanticDef.value
+-                    : chroma(semanticDef.value).alpha(semanticDef.opacity).hex();
++                    : withAlpha(semanticDef.value, semanticDef.opacity);
+             }
+ 
+             const rawValue = _colorRef.current.raw[colorDef.raw];
+             if (rawValue) {
+                 // Set opacity if needed
+-                return colorDef.opacity === 1 ? rawValue : chroma(rawValue).alpha(colorDef.opacity).hex();
++                return colorDef.opacity === 1 ? rawValue : withAlpha(rawValue, colorDef.opacity);
+             }
+ 
+             // Fallback to default
 diff --git a/src/plugins/chatboxavatar/index.tsx b/src/plugins/chatboxavatar/index.tsx
 index d49f57f..0c27c74 100644
 --- a/src/plugins/chatboxavatar/index.tsx
@@ -64,6 +100,62 @@ index d49f57f..0c27c74 100644
                                      if (origSetHasText) return origSetHasText.call(sendBtnRef, hasText_);
                                  };
                              }
+diff --git a/src/plugins/dashless/index.ts b/src/plugins/dashless/index.ts
+index 95af5bf..59727d4 100644
+--- a/src/plugins/dashless/index.ts
++++ b/src/plugins/dashless/index.ts
+@@ -15,7 +15,8 @@ export default definePlugin({
+     eagerStart() {
+         patches.push(
+             after("render", View.prototype || View, (_, res) => {
+-                return traverseAndModify(res);
++                const next = traverseAndModify(res);
++                return next === res ? undefined : next;
+             })
+         );
+     },
+@@ -25,24 +26,25 @@ export default definePlugin({
+     },
+ });
+ 
+-const traverseAndModify = (node: any): any => {
+-    if (typeof node === "string") {
+-        return node.replace(/-/g, " ");
+-    }
++// napatc1: this runs for every box on the screen, so it must be cheap, and it must hand back the very same
++// object unless a name really changed. Copying everything made Discord redraw things that hadn't changed.
++const looksLikeName = (s: string) => s.length <= 100 && s.includes("-") && !/[\s/:.@]/.test(s) && !/^[\d-]+$/.test(s);
+ 
+-    if (Array.isArray(node)) {
+-        return node.map(traverseAndModify);
+-    }
++export const traverseAndModify = (node: any, depth = 0): any => {
++    if (typeof node === "string") return looksLikeName(node) ? node.replace(/-/g, " ") : node;
++    if (node === null || typeof node !== "object" || depth > 4) return node;
+ 
+-    if (node?.props?.children) {
+-        return {
+-            ...node,
+-            props: {
+-                ...node.props,
+-                children: traverseAndModify(node.props.children),
+-            },
+-        };
++    if (Array.isArray(node)) {
++        let copy: any[] | null = null;
++        for (let i = 0; i < node.length; i++) {
++            const next = traverseAndModify(node[i], depth);
++            if (next !== node[i]) (copy ??= node.slice())[i] = next;
++        }
++        return copy ?? node;
+     }
+ 
+-    return node;
++    const children = node.props?.children;
++    if (!children) return node;
++    const next = traverseAndModify(children, depth + 1);
++    return next === children ? node : { ...node, props: { ...node.props, children: next } };
+ };
 diff --git a/src/plugins/platformindicators/PresenceUpdatedContainer.tsx b/src/plugins/platformindicators/PresenceUpdatedContainer.tsx
 index a4da653..e665385 100644
 --- a/src/plugins/platformindicators/PresenceUpdatedContainer.tsx
@@ -129,3 +221,56 @@ index 073f27f..7b926c0 100644
      },
      settings: Settings,
  });
+diff --git a/src/plugins/stafftags/lib/getTag.ts b/src/plugins/stafftags/lib/getTag.ts
+index 391a7ff..0e530ec 100644
+--- a/src/plugins/stafftags/lib/getTag.ts
++++ b/src/plugins/stafftags/lib/getTag.ts
+@@ -21,14 +21,25 @@ const getMessage = (key: string) => {
+     return resolved;
+ };
+ 
+-export const getBuiltInTags = () => [
++// napatc1: these were looked up again for every message and every name on screen
++let builtIn: string[] = [];
++let builtInAt = 0;
++export const getBuiltInTags = () => {
++    if (Date.now() - builtInAt > 60_000) {
++        builtIn = readBuiltInTags();
++        builtInAt = Date.now();
++    }
++    return builtIn;
++};
++
++const readBuiltInTags = () => [
+     getMessage("AI_TAG"),
+     getMessage("BOT_TAG_BOT"),
+     getMessage("BOT_TAG_SERVER"),
+     getMessage("SYSTEM_DM_TAG_SYSTEM"),
+     getMessage("GUILD_AUTOMOD_USER_BADGE_TEXT"),
+     getMessage("REMIXING_TAG")
+-].filter(Boolean);
++].filter(Boolean) as string[];
+ 
+ interface Tag {
+     text: string
+@@ -70,8 +81,20 @@ const tags: Tag[] = [
+     }
+ ];
+ 
++// napatc1: remember each person's tag for a minute instead of recalculating their permissions every time
++const tagCache = new Map<string, { at: number; tag: any; }>();
+ export default function getTag(guild: any, channel: any, user: any) {
+     if (!guild || !user) return undefined;
++    const key = `${guild.id}:${channel?.id}:${user.id}`;
++    const hit = tagCache.get(key);
++    if (hit && Date.now() - hit.at < 60_000) return hit.tag && { ...hit.tag };
++    if (tagCache.size > 2000) tagCache.clear();
++    const tag = computeTag(guild, channel, user);
++    tagCache.set(key, { at: Date.now(), tag });
++    return tag && { ...tag };
++}
++
++function computeTag(guild: any, channel: any, user: any): any {
+ 
+     let permissions: string[] = [];
+     if (computePermissions) {

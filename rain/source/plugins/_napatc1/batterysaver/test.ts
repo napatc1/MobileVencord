@@ -1,5 +1,6 @@
 // A 20-second check of how busy Discord is while you use it. Does nothing outside the test.
 import { intercept } from "@api/flux";
+import { findByStoreName } from "@metro";
 import { pluginInstances, usePluginSettings } from "@plugins";
 
 const SECONDS = 20;
@@ -8,15 +9,27 @@ let cancel: (() => void) | null = null;
 
 export interface TestResult { text: string; busy: number; freezes: number; worst: number; }
 
+function voiceState(): string {
+    try {
+        const store: any = findByStoreName("RTCConnectionStore");
+        return `${store?.getState?.() ?? "unknown"}${store?.getChannelId?.() ? " (in a channel)" : " (no channel)"}`;
+    } catch {
+        return "unknown";
+    }
+}
+
 export function runTest(): Promise<TestResult> {
     cancel?.();
     return new Promise(resolve => {
         const counts: Record<string, number> = {};
+        const slow: string[] = [];
+        let recent: string[] = [];
         let events = 0, late = 0, freezes = 0, worst = 0;
         const began = Date.now();
         let last = began;
         const off = intercept(e => {
             events++;
+            if (recent.length < 40) recent.push(e.type);
             counts[e.type] = (counts[e.type] ?? 0) + 1;
             return undefined;
         });
@@ -26,9 +39,14 @@ export function runTest(): Promise<TestResult> {
             const extra = Math.max(0, now - last - TICK);
             last = now;
             // ignore small jitter; a gap over 5 s means the app was in the background
+            const during = [...new Set(recent)].slice(0, 4).join("+") || "drawing";
+            recent = [];
             if (extra > 5000) return;
             if (extra > 8) late += extra;
-            if (extra > 100) freezes++;
+            if (extra > 100) {
+                freezes++;
+                if (slow.length < 10) slow.push(`${extra}ms ${during}`);
+            }
             worst = Math.max(worst, extra);
             if (now - began >= SECONDS * 1000) finish();
         }, TICK);
@@ -48,6 +66,8 @@ export function runTest(): Promise<TestResult> {
                 busy, freezes, worst,
                 text: [
                     `Battery Saver test · ${Math.round(seconds)}s · busy ${busy}% · freezes ${freezes} · longest ${worst} ms · ${Math.round(events / seconds)} events/s`,
+                    `freezes: ${slow.join(", ") || "none"}`,
+                    `voice: ${voiceState()}`,
                     `top events: ${top.join(", ")}`,
                     `plugins on (${on.length}): ${on.join(", ")}`,
                 ].join("\n"),
