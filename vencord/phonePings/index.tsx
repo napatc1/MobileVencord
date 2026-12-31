@@ -10,12 +10,13 @@ import { Button } from "@components/Button";
 import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { findStoreLazy } from "@webpack";
 import {
-    ChannelStore, GuildMemberStore, GuildRoleStore, GuildStore, IconUtils, RelationshipStore, SelectedChannelStore,
+    ChannelStore, GuildMemberStore, GuildRoleStore, GuildStore, IconUtils, ReadStateStore, RelationshipStore, SelectedChannelStore,
     showToast, UserStore, WindowStore
 } from "@webpack/common";
 
 const Native = VencordNative.pluginHelpers.PhonePings as PluginNative<typeof import("./native")>;
 const UserGuildSettingsStore: any = findStoreLazy("UserGuildSettingsStore");
+const SessionsStore: any = findStoreLazy("SessionsStore");
 
 const settings = definePluginSettings({
     barkLink: {
@@ -53,6 +54,11 @@ const settings = definePluginSettings({
     showText: {
         type: OptionType.BOOLEAN,
         description: "Include the message text. Turn off to send only who and where (everything sent passes through Bark's server)",
+        default: true,
+    },
+    pauseOnPhone: {
+        type: OptionType.BOOLEAN,
+        description: "Stay quiet while Discord is open on your phone",
         default: true,
     },
     skipOpenChat: {
@@ -113,6 +119,48 @@ async function send(title: string, body: string, link: string, group: string, ic
     return res;
 }
 
+// ── is Discord open on the phone right now? ──
+// Discord lists every device you're connected on. The phone drops off that list after you leave the app, but
+// it can take a moment, so recent pings are held and sent if the phone disappears before you read them.
+const HOLD_MS = 90_000;
+interface Held { at: number; channelId: string; messageId: string; send(): void; }
+let held: Held[] = [];
+let phoneWasOpen = false;
+let lastNote = "";
+
+const phoneSessions = () => (Object.values(SessionsStore.getSessions?.() ?? {}) as any[])
+    .filter(s => s?.clientInfo?.client === "mobile");
+const phoneOpen = () => phoneSessions().some(s => s.status !== "offline" && s.active !== false);
+
+function wasRead(h: Held) {
+    try {
+        const ack = ReadStateStore.ackMessageId(h.channelId);
+        return !!ack && BigInt(ack) >= BigInt(h.messageId);
+    } catch {
+        return false;
+    }
+}
+
+function onSessions() {
+    const open = phoneOpen();
+    const note = `phone ${open ? "open" : "closed"} [${phoneSessions().map(s => `${s.clientInfo.os} ${s.status} active=${s.active}`).join(", ")}]`;
+    if (note !== lastNote) Native.note(lastNote = note);
+    if (phoneWasOpen && !open) {
+        const now = Date.now();
+        const missed = held.filter(h => now - h.at < HOLD_MS && !wasRead(h));
+        held = [];
+        missed.forEach(h => h.send());
+    }
+    phoneWasOpen = open;
+}
+
+function sendOrHold(channelId: string, messageId: string, go: () => void) {
+    if (!settings.store.pauseOnPhone || !phoneOpen()) return go();
+    phoneWasOpen = true;
+    held = held.filter(h => Date.now() - h.at < HOLD_MS).slice(-9);
+    held.push({ at: Date.now(), channelId, messageId, send: go });
+}
+
 const nameOf = (u: any) => u?.global_name || u?.globalName || u?.username || "Someone";
 
 function readable(m: any, guildId?: string): string {
@@ -165,18 +213,17 @@ function onMessage({ message: m, optimistic }: any) {
     if (isMuted(ch, guildId)) return;
     // you're already looking at this chat on the PC
     if (settings.store.skipOpenChat && WindowStore.isFocused() && SelectedChannelStore.getChannelId() === ch.id) return;
-    if (tooMany()) return;
 
     const author = (guildId && (m.member?.nick || GuildMemberStore.getNick(guildId, m.author.id))) || nameOf(m.author);
     const guildName = guildId && GuildStore.getGuild(guildId)?.name;
     const where = guildId ? `#${ch.name} · ${guildName}` : ch.type === GROUP_DM ? ch.name || "Group chat" : "";
-    send(
+    sendOrHold(ch.id, m.id, () => void (tooMany() || send(
         where ? `${author} (${where})` : author,
         settings.store.showText ? readable(m, guildId) : "New message",
         `discord://-/channels/${guildId ?? "@me"}/${ch.id}${settings.store.jumpToMessage ? `/${m.id}` : ""}`,
         guildName || where || author,
         IconUtils.getUserAvatarURL(m.author, false, 128),
-    );
+    )));
 }
 
 const rung = new Set<string>();
@@ -189,7 +236,7 @@ function onCall(e: any) {
     if (rung.has(channelId) || !settings.store.calls || !settings.store.barkLink) return;
     rung.add(channelId);
     const ch: any = ChannelStore.getChannel(channelId);
-    if (!ch || isMuted(ch) || tooMany()) return;
+    if (!ch || isMuted(ch) || (settings.store.pauseOnPhone && phoneOpen()) || tooMany()) return;
     const who = ch.name || nameOf(UserStore.getUser(ch.recipients?.[0]));
     send(who, "Incoming call", `discord://-/channels/@me/${channelId}`, who, undefined, true);
 }
@@ -216,6 +263,7 @@ export default definePlugin({
 
     flux: {
         MESSAGE_CREATE(e: any) { try { onMessage(e); } catch (err) { console.error("[PhonePings]", err); } },
+        SESSIONS_REPLACE() { setTimeout(() => { try { onSessions(); } catch (err) { console.error("[PhonePings]", err); } }, 0); },
         CALL_CREATE(e: any) { try { onCall(e); } catch (err) { console.error("[PhonePings]", err); } },
         CALL_UPDATE(e: any) { try { onCall(e); } catch (err) { console.error("[PhonePings]", err); } },
         CALL_DELETE(e: any) { rung.delete(e?.channelId ?? e?.call?.channel_id); },

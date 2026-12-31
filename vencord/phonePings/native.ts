@@ -22,3 +22,8 @@ export async function push(_: IpcMainInvokeEvent, server: string, body: Record<s
         return { ok: false, error: String((e as Error)?.message ?? e) };
     }
 }
+
+/** One line in the app's log whenever the phone opens or closes Discord, to check that part works. */
+export function note(_: IpcMainInvokeEvent, text: string) {
+    console.log(`[PhonePings] ${new Date().toLocaleTimeString("en-GB")} ${String(text).slice(0, 200)}`);
+}
