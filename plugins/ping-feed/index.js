@@ -11,7 +11,7 @@
     const { View, Text, Pressable, Linking, Image, ScrollView } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.2.0";
+    const VERSION = "0.3.0";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", muted: "#576175", box: "#1C1F26", border: "#2B303B", red: "#CA6E8C", ring: "#16181D" };
     const CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
 
@@ -33,6 +33,8 @@
     const props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
 
     function exportsByPath(path) {
+        // my Rain build keeps an index of loaded files, so there's nothing to search
+        if (typeof metro.byPath === "function") return metro.byPath(path);
         const mods = safe(() => vendetta.metro.modules || window.modules, {}) || {};
         for (const id in mods) {
             const m = mods[id];
@@ -130,7 +132,8 @@
             if (!m || !m.id || !channelId || !guildId || e.optimistic) return;
             const uid = me();
             if (!uid || (m.author && m.author.id === uid)) return;
-            if (!pingsMe(m, uid, myRoleIds(guildId))) return;
+            // only look up your roles when the message actually pings a role
+            if (!pingsMe(m, uid, (m.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
             const list = livePings[channelId] || (livePings[channelId] = []);
             if (list.indexOf(m.id) === -1) list.push(m.id);
             if (list.length > 50) list.shift();
@@ -304,13 +307,38 @@
     }
 
     // ── the box ────────────────────────────────────────────────────────────
-    function useStoreUpdates(names) {
-        const [, force] = React.useReducer((x) => x + 1, 0);
+    // Keep a value up to date with Discord's stores. They change on every message in every server, so
+    // recalculate at most once every 800 ms, and only redraw if the result is really different.
+    function useLive(names, compute, sig) {
+        const [value, setValue] = React.useState(compute);
         React.useEffect(() => {
-            const subs = names.map(store).filter((s) => s && typeof s.addChangeListener === "function");
-            subs.forEach((s) => s.addChangeListener(force));
-            return () => subs.forEach((s) => safe(() => s.removeChangeListener(force)));
+            let wait = null;
+            let last = sig(value);
+            const run = () => {
+                wait = null;
+                const next = compute();
+                const s = sig(next);
+                if (s === last) return;
+                last = s;
+                setValue(next);
+            };
+            const later = () => {
+                if (!wait) wait = setTimeout(run, 800);
+            };
+            const now = () => {
+                if (wait) clearTimeout(wait);
+                run();
+            };
+            const subs = names.map((n) => [store(n), n === "SelectedGuildStore" ? now : later])
+                .filter(([s]) => s && typeof s.addChangeListener === "function");
+            subs.forEach(([s, f]) => s.addChangeListener(f));
+            run();
+            return () => {
+                if (wait) clearTimeout(wait);
+                subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
+            };
         }, []);
+        return value;
     }
 
     const Badge = ({ n }) =>
@@ -372,13 +400,24 @@
         );
     }
 
-    function PingFeed() {
-        useStoreUpdates(["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"]);
-        status.boxRenders++;
-        const list = storage.enabled === false || where() === "notifications" ? [] : allPings();
-        if (!list.length) return null;
+    const FEED_STORES = ["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"];
+    const feedSig = (list) => list.map((p) => `${p.id}:${p.count}:${p.name}`).join();
+    function useFeed() {
+        const list = useLive(FEED_STORES, allPings, feedSig);
         // look up the newest 3 in the background so tapping is instant
-        safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
+        React.useEffect(() => {
+            safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
+        }, [list]);
+        return list;
+    }
+
+    // In "Over notifications" mode the channel list strip isn't shown, so it does no work at all.
+    const PingFeed = () => (storage.enabled === false || where() === "notifications" ? null : h(FeedStrip));
+
+    const FeedStrip = React.memo(function FeedStrip() {
+        const list = useFeed();
+        status.boxRenders++;
+        if (!list.length) return null;
         return h(
             View,
             {
@@ -395,7 +434,7 @@
                 list.slice(0, 30).map((p) => h(Tile, { key: p.id, p })),
             ),
         );
-    }
+    });
 
     // where the feed shows: "notifications" (overlay when you open notifications), "channels" (strip at the
     // top of the channel list) or "both"
@@ -441,9 +480,7 @@
     }
 
     function FeedSheet() {
-        useStoreUpdates(["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"]);
-        const list = allPings();
-        safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
+        const list = useFeed();
         const body = h(
             View,
             { style: { paddingBottom: 24 } },
@@ -460,6 +497,29 @@
         if (!force && !allPings().length) return; // nothing to show: just let notifications open
         safe(() => getSheets().openLazy(Promise.resolve({ default: FeedSheet }), SHEET_KEY, {}));
         status.lastSheet = new Date().toLocaleTimeString();
+    }
+
+    // Run attempt() now. If that screen isn't loaded yet, wait for Discord to load it instead of searching
+    // over and over. Apps without that ability (Kettu) check again with longer and longer gaps.
+    let timer = null;
+    let stopped = false;
+    function whenReady(paths, attempt) {
+        if (safe(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+            const off = metro.onPath(paths, () => {
+                if (stopped || safe(attempt, false)) off();
+            });
+            unpatches.push(off);
+            return;
+        }
+        let wait = 1000;
+        let tries = 0;
+        const loop = () => {
+            if (stopped || safe(attempt, false) || ++tries > 25) return;
+            wait = Math.min(wait * 1.5, 20000);
+            timer = setTimeout(loop, wait);
+        };
+        timer = setTimeout(loop, wait);
     }
 
     // ── hook the bell (notifications) button: Discord opens notifications as usual, then the feed slides up ──
@@ -588,8 +648,6 @@
         );
     }
 
-    let timer = null;
-    let stopped = false;
     // ── self-repair after a partial update ─────────────────────────────────
     // Render's CDN can briefly serve a new manifest with old code; Kettu then stores the old code under
     // the new hash and a normal Refetch never downloads it again. If our code's VERSION doesn't match
@@ -633,14 +691,8 @@
             safe(() => selfRepair("Ping Feed"));
             safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
             stopped = false;
-            let tries = 0;
-            const loop = () => {
-                const a = safe(hookChannelList, false);
-                const b = safe(hookBell, false);
-                if (stopped || (a && b)) return;
-                if (++tries < 120) timer = setTimeout(loop, 1000);
-            };
-            loop();
+            whenReady([CHANNEL_LIST], hookChannelList);
+            whenReady([BELL], hookBell);
         },
         onUnload() {
             stopped = true;

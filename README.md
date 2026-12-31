@@ -41,12 +41,15 @@ Go to Rain's settings → **Plugins**, search `napatc1`, and switch on the ones 
 | **Voice Transcriber** | Turns voice messages into text | Hold a voice message → **Transcribe**. [Needs a free key](#voice-transcriber-setup). |
 | **ValidUser** | Fixes `@unknown-user` | Hold the message → **Fix @Mentions**. Search `ValidUser` to find it. |
 | **ValidChannel** | Fixes `#unknown` | Hold the message → **Fix #Channels**. |
+| **Battery Saver** | Stops avatars and icons from animating, and finds what makes Discord slow | Turn it on. If Discord feels slow, open its settings and run the 20-second test. |
 | **Lift Bottom Buttons** | Makes the bottom buttons on your profile open on the first tap | Just turn it on. |
 | **No Suggested** | Hides the Suggested channels section | Just turn it on. |
 | **Better Folders (napatc1)** | Opens server folders in a panel | Tap a folder. Leave this off if you use ServerDrawer. |
 | **Midnight Layout** | Rounded panels | Just turn it on. Looks best with the Midnight theme. |
 
 **Updating:** open Rain, wait about 30 seconds, then close and reopen it. If that doesn't work, do step 2 again.
+
+**New version acting weird?** Do step 2 with `https://mobilevencord.onrender.com/rain/rain-previous.js` to go back one version.
 
 **Going back to normal Rain:** shake your phone → **Reset Bundle**.
 

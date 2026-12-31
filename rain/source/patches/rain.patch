@@ -1,0 +1,131 @@
+diff --git a/src/metro/internals/modules.ts b/src/metro/internals/modules.ts
+index 81a85dd..d59c3e8 100644
+--- a/src/metro/internals/modules.ts
++++ b/src/metro/internals/modules.ts
+@@ -1,4 +1,5 @@
+ import { getMetroCache, indexBlacklistFlag, indexExportsFlags } from "@metro/internals/caches";
++import { pathLoaded } from "@metro/internals/paths";
+ import { Metro } from "@metro/types";
+ 
+ import { ModuleFlags, ModulesMapInternal } from "./enums";
+@@ -153,6 +154,10 @@ function onModuleRequire(moduleExports: any, id: Metro.ModuleID) {
+         subs.forEach(s => s());
+         moduleSubscriptions.delete(Number(id));
+     }
++
++    // napatc1: let plugins know this file is ready, so they never have to search for it
++    const path = metroModules[id as number]?.__filePath;
++    if (path) pathLoaded(path, id);
+ }
+ 
+ export function getImportingModuleId() {
+diff --git a/src/plugins/chatboxavatar/index.tsx b/src/plugins/chatboxavatar/index.tsx
+index d49f57f..0c27c74 100644
+--- a/src/plugins/chatboxavatar/index.tsx
++++ b/src/plugins/chatboxavatar/index.tsx
+@@ -13,6 +13,8 @@ const Flux = findByProps("useStateFromStores");
+ const ChatInputActions = findByTypeDisplayName("ChatInputActions");
+ const ChatInputSendButton = findByTypeDisplayName("ChatInputSendButton");
+ let hasText = false;
++const textListeners = new Set<(has: boolean) => void>(); // napatc1: replaces checking 10 times a second
++const wrapped = new WeakSet<object>();
+ let sendBtnRef: { setHasText?: (hasText: boolean) => void } | undefined;
+ const { Pressable, View, Animated } = ReactNative;
+ 
+@@ -36,10 +38,9 @@ function AvatarAction() {
+     const animated = useRef(avatarCollapse).current;
+ 
+     React.useEffect(() => {
+-        const interval = setInterval(() => {
+-            setTextState(hasText);
+-        }, 100);
+-        return () => clearInterval(interval);
++        textListeners.add(setTextState);
++        setTextState(hasText);
++        return () => void textListeners.delete(setTextState);
+     }, []);
+ 
+     useEffect(() => {
+@@ -140,13 +141,16 @@ export default definePlugin({
+             after("render", ChatInputSendButton.type, (args, ret) => {
+                 setImmediate(() => {
+                     setImmediate(() => {
+-                        if (args?.[1]?.current) {
++                        // wrap each button once, not again on every redraw
++                        if (args?.[1]?.current && !wrapped.has(args[1].current)) {
++                            wrapped.add(args[1].current);
+                             sendBtnRef = args[1].current;
+                             const origSetHasText = sendBtnRef?.setHasText;
+                             unpatches.push(() => { if (sendBtnRef && origSetHasText) sendBtnRef.setHasText = origSetHasText; });
+                             if (sendBtnRef) {
+                                 sendBtnRef.setHasText = (hasText_: boolean) => {
+                                     hasText = hasText_;
++                                    textListeners.forEach(l => l(hasText_));
+                                     if (origSetHasText) return origSetHasText.call(sendBtnRef, hasText_);
+                                 };
+                             }
+diff --git a/src/plugins/platformindicators/PresenceUpdatedContainer.tsx b/src/plugins/platformindicators/PresenceUpdatedContainer.tsx
+index a4da653..e665385 100644
+--- a/src/plugins/platformindicators/PresenceUpdatedContainer.tsx
++++ b/src/plugins/platformindicators/PresenceUpdatedContainer.tsx
+@@ -1,11 +1,16 @@
+ import { FluxDispatcher } from "@metro/common";
+-import React, { useEffect,useState } from "react";
++import React, { useEffect, useRef, useState } from "react";
+ 
+ const PresenceUpdatedContainer = ({ children }: { children: React.ReactNode }) => {
+     const [counter, setCounter] = useState(0);
++    const shown = useRef<string[]>([]);
++    shown.current = React.Children.toArray(children).map(c => (c as any)?.props?.userId).filter(Boolean);
+     useEffect(() => {
+ 
+-        const presenceUpdate = () => {
++        const presenceUpdate = (e: any) => {
++            // napatc1: only redraw when the person shown here changed, not for everyone in every server
++            const ids = shown.current;
++            if (ids.length && Array.isArray(e?.updates) && !e.updates.some((u: any) => ids.includes(u?.user?.id))) return;
+             setCounter(prevCounter => prevCounter + 1);
+         };
+         FluxDispatcher.subscribe("PRESENCE_UPDATES",presenceUpdate);
+diff --git a/src/plugins/platformindicators/index.tsx b/src/plugins/platformindicators/index.tsx
+index 073f27f..7b926c0 100644
+--- a/src/plugins/platformindicators/index.tsx
++++ b/src/plugins/platformindicators/index.tsx
+@@ -17,6 +17,8 @@ const { View, Text } = ReactNative;
+ type Unpatch = () => void;
+ 
+ const unpatches: Unpatch[] = [];
++// napatc1: headers already patched. Without this, every redraw added one more patch and Discord kept getting slower.
++let patchedHeaders = new WeakSet<object>();
+ 
+ export default definePlugin({
+     name: "PlatformIndicators",
+@@ -34,7 +36,10 @@ export default definePlugin({
+             if (!platformIndicatorSettings.dmTopBar) return;
+             if (!(res.type?.type?.name === "PrivateChannelHeader")) return;
+ 
+-            after("type", res.type, (args, res) => {
++            if (patchedHeaders.has(res.type)) return;
++            patchedHeaders.add(res.type);
++            unpatches.push(after("type", res.type, (args, res) => {
++                if (!platformIndicatorSettings.dmTopBar) return;
+                 if (!res.props?.children?.props?.children) return;
+                 const userId = findInReactTree(res, m => m.props?.user?.id)?.props?.user?.id;
+                 if (!userId) return;
+@@ -79,7 +84,7 @@ export default definePlugin({
+                 if (topIcons) {
+                     topIcons.props.children = <StatusIcons userId={userId} />;
+                 }
+-            });
++            }));
+         }));
+ 
+         // User profile content
+@@ -206,6 +211,7 @@ export default definePlugin({
+     stop() {
+         for (const unpatch of unpatches) unpatch();
+         unpatches.length = 0;
++        patchedHeaders = new WeakSet();
+     },
+     settings: Settings,
+ });

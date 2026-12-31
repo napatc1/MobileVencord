@@ -13,7 +13,7 @@
     const { Text, Pressable, ScrollView } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.1.0";
+    const VERSION = "0.2.0";
     const COLORS = { sub: "#8592AD", btn: "#3673CB" };
 
     const safe = (fn, fb) => {
@@ -69,30 +69,32 @@
     const isComponentName = (k) => /^[A-Z]/.test(k) && !/^use/.test(k) && !/Provider|Context|Wrapper|Container|Store/.test(k);
     const suggestPath = (p) => /suggest/i.test(p) && /channel/i.test(p) && /\.tsx$/.test(p);
 
+    // only files that can hold the section: opening every one of Discord's files would load them all
+    const RX = /suggest|channel/i;
+    function check(path, exp) {
+        if (!exp || (typeof exp !== "object" && typeof exp !== "function")) return;
+        // A) the known component name
+        if (safe(() => exp.SuggestedCategory, null)) safe(() => hide(exp, "SuggestedCategory", `${path} :: SuggestedCategory`));
+        // B) components in channel-list "suggest" files
+        if (!suggestPath(path)) return;
+        for (const k of safe(() => Object.keys(exp), [])) {
+            if (k === "default") {
+                const d = safe(() => exp.default, null);
+                const name = safe(() => d.name || d.displayName || (d.type && (d.type.name || d.type.displayName)) || "", "");
+                // only hide a default export that looks like a component, never a hook/helper
+                if (d && name && isComponentName(name)) safe(() => hide(exp, "default", `${path} :: default (${name})`));
+            } else if (isComponentName(k) && /suggest/i.test(k)) {
+                safe(() => hide(exp, k, `${path} :: ${k}`));
+            }
+        }
+    }
     function scan() {
         status.scans++;
         const mods = allModules();
         for (const id in mods) {
             const m = mods[id];
-            const exp = m && loadedExports(m);
-            if (!exp || (typeof exp !== "object" && typeof exp !== "function")) continue;
-            const path = safe(() => m.__filePath, "") || "";
-            // A) the known component name, wherever it lives
-            if (safe(() => exp.SuggestedCategory, null)) safe(() => hide(exp, "SuggestedCategory", `${path || id} :: SuggestedCategory`));
-            // B) components in channel-list "suggest" files
-            if (path && suggestPath(path)) {
-                const keys = safe(() => Object.keys(exp), []);
-                for (const k of keys) {
-                    if (k === "default") {
-                        const d = safe(() => exp.default, null);
-                        const name = safe(() => d.name || d.displayName || (d.type && (d.type.name || d.type.displayName)) || "", "");
-                        // only hide a default export that looks like a component, never a hook/helper
-                        if (d && name && isComponentName(name)) safe(() => hide(exp, "default", `${path} :: default (${name})`));
-                    } else if (isComponentName(k) && /suggest/i.test(k)) {
-                        safe(() => hide(exp, k, `${path} :: ${k}`));
-                    }
-                }
-            }
+            const path = m && m.__filePath;
+            if (path && RX.test(path)) check(path, loadedExports(m));
         }
     }
 
@@ -167,21 +169,26 @@
         }, 8000);
     }
 
-    // the suggested section's code may only load when you first open a server, so keep looking
-    // for a while (cheap: modules already hidden are skipped)
+    // the suggested section's code may only load when you first open a server
     let timer = null;
     let stopped = false;
     return {
         onLoad() {
             safe(() => selfRepair("No Suggested"));
             stopped = false;
+            safe(scan);
+            if (typeof metro.onPath === "function") {
+                // check each matching file once, when Discord loads it
+                unpatches.push(metro.onPath(RX, (path, exp) => stopped || check(path, exp)));
+                return;
+            }
             let tries = 0;
             const loop = () => {
                 if (stopped) return;
                 safe(scan);
-                if (++tries < 90) timer = setTimeout(loop, tries < 30 ? 2000 : 10000);
+                if (++tries < 8) timer = setTimeout(loop, 5000 * tries);
             };
-            loop();
+            timer = setTimeout(loop, 3000);
         },
         onUnload() {
             stopped = true;

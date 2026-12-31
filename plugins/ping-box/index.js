@@ -10,7 +10,7 @@
     const { View, Text, Pressable, Linking } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "1.3.0";
+    const VERSION = "1.4.0";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", muted: "#576175", box: "#1C1F26", border: "#2B303B", red: "#CA6E8C", ring: "#16181D" };
     const CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
 
@@ -32,6 +32,8 @@
     const props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
 
     function exportsByPath(path) {
+        // my Rain build keeps an index of loaded files, so there's nothing to search
+        if (typeof metro.byPath === "function") return metro.byPath(path);
         const mods = safe(() => vendetta.metro.modules || window.modules, {}) || {};
         for (const id in mods) {
             const m = mods[id];
@@ -129,7 +131,8 @@
             if (!m || !m.id || !channelId || !guildId || e.optimistic) return;
             const uid = me();
             if (!uid || (m.author && m.author.id === uid)) return;
-            if (!pingsMe(m, uid, myRoleIds(guildId))) return;
+            // only look up your roles when the message actually pings a role
+            if (!pingsMe(m, uid, (m.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
             const list = livePings[channelId] || (livePings[channelId] = []);
             if (list.indexOf(m.id) === -1) list.push(m.id);
             if (list.length > 50) list.shift();
@@ -303,13 +306,38 @@
     }
 
     // ── the box ────────────────────────────────────────────────────────────
-    function useStoreUpdates(names) {
-        const [, force] = React.useReducer((x) => x + 1, 0);
+    // Keep a value up to date with Discord's stores. They change on every message in every server, so
+    // recalculate at most once every 800 ms, and only redraw if the result is really different.
+    function useLive(names, compute, sig) {
+        const [value, setValue] = React.useState(compute);
         React.useEffect(() => {
-            const subs = names.map(store).filter((s) => s && typeof s.addChangeListener === "function");
-            subs.forEach((s) => s.addChangeListener(force));
-            return () => subs.forEach((s) => safe(() => s.removeChangeListener(force)));
+            let wait = null;
+            let last = sig(value);
+            const run = () => {
+                wait = null;
+                const next = compute();
+                const s = sig(next);
+                if (s === last) return;
+                last = s;
+                setValue(next);
+            };
+            const later = () => {
+                if (!wait) wait = setTimeout(run, 800);
+            };
+            const now = () => {
+                if (wait) clearTimeout(wait);
+                run();
+            };
+            const subs = names.map((n) => [store(n), n === "SelectedGuildStore" ? now : later])
+                .filter(([s]) => s && typeof s.addChangeListener === "function");
+            subs.forEach(([s, f]) => s.addChangeListener(f));
+            run();
+            return () => {
+                if (wait) clearTimeout(wait);
+                subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
+            };
         }, []);
+        return value;
     }
 
     const Badge = ({ n }) =>
@@ -319,13 +347,16 @@
             h(Text, { style: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" } }, n > 99 ? "99+" : String(n)),
         );
 
-    function PingBox() {
-        useStoreUpdates(["ReadStateStore", "SelectedGuildStore", "GuildChannelStore"]);
+    const PingBox = React.memo(function PingBox() {
+        const { guildId, list } = useLive(["ReadStateStore", "SelectedGuildStore", "GuildChannelStore"], () => {
+            const id = safe(() => store("SelectedGuildStore").getGuildId(), null);
+            return { guildId: id, list: storage.enabled === false ? [] : pingedChannels(id) };
+        }, (v) => `${v.guildId}|${v.list.map((c) => `${c.id}:${c.count}:${c.name}`).join()}`);
         status.boxRenders++;
-        const guildId = safe(() => store("SelectedGuildStore").getGuildId(), null);
-        const list = pingedChannels(guildId);
+        React.useEffect(() => {
+            if (list.length) safe(() => prefetch(guildId, list));
+        }, [guildId, list]);
         if (!list.length || storage.enabled === false) return null;
-        safe(() => prefetch(guildId, list));
         return h(
             View,
             {
@@ -355,6 +386,29 @@
             ),
             list.length > 6 ? h(Text, { style: { color: COLORS.muted, fontSize: 11, paddingHorizontal: 12, paddingTop: 2 } }, `+${list.length - 6} more`) : null,
         );
+    });
+
+    // Run attempt() now. If that screen isn't loaded yet, wait for Discord to load it instead of searching
+    // over and over. Apps without that ability (Kettu) check again with longer and longer gaps.
+    let timer = null;
+    let stopped = false;
+    function whenReady(paths, attempt) {
+        if (safe(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+            const off = metro.onPath(paths, () => {
+                if (stopped || safe(attempt, false)) off();
+            });
+            unpatches.push(off);
+            return;
+        }
+        let wait = 1000;
+        let tries = 0;
+        const loop = () => {
+            if (stopped || safe(attempt, false) || ++tries > 25) return;
+            wait = Math.min(wait * 1.5, 20000);
+            timer = setTimeout(loop, wait);
+        };
+        timer = setTimeout(loop, wait);
     }
 
     // ── hook the channel list (plain function -> applies on next redraw, e.g. switching servers) ──
@@ -407,8 +461,6 @@
         );
     }
 
-    let timer = null;
-    let stopped = false;
     // ── self-repair after a partial update ─────────────────────────────────
     // Render's CDN can briefly serve a new manifest with old code; Kettu then stores the old code under
     // the new hash and a normal Refetch never downloads it again. If our code's VERSION doesn't match
@@ -452,18 +504,14 @@
             safe(() => selfRepair("Ping Box"));
             safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
             stopped = false;
-            let tries = 0;
-            const loop = () => {
-                if (stopped || safe(hookChannelList, false)) return;
-                if (++tries < 120) timer = setTimeout(loop, 1000);
-            };
-            loop();
+            whenReady([CHANNEL_LIST], hookChannelList);
         },
         onUnload() {
             stopped = true;
             safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
             if (timer) clearTimeout(timer);
             unpatches.splice(0).forEach((u) => safe(u));
+            status.hook = "not started";
         },
         settings: Settings,
     };

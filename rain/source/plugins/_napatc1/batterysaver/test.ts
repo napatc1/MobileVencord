@@ -1,0 +1,61 @@
+// A 20-second check of how busy Discord is while you use it. Does nothing outside the test.
+import { intercept } from "@api/flux";
+import { pluginInstances, usePluginSettings } from "@plugins";
+
+const SECONDS = 20;
+const TICK = 50;
+let cancel: (() => void) | null = null;
+
+export interface TestResult { text: string; busy: number; freezes: number; worst: number; }
+
+export function runTest(): Promise<TestResult> {
+    cancel?.();
+    return new Promise(resolve => {
+        const counts: Record<string, number> = {};
+        let events = 0, late = 0, freezes = 0, worst = 0;
+        const began = Date.now();
+        let last = began;
+        const off = intercept(e => {
+            events++;
+            counts[e.type] = (counts[e.type] ?? 0) + 1;
+            return undefined;
+        });
+        // a timer that should tick every 50 ms: any extra wait means Discord was too busy to answer
+        const timer = setInterval(() => {
+            const now = Date.now();
+            const extra = Math.max(0, now - last - TICK);
+            last = now;
+            // ignore small jitter; a gap over 5 s means the app was in the background
+            if (extra > 5000) return;
+            if (extra > 8) late += extra;
+            if (extra > 100) freezes++;
+            worst = Math.max(worst, extra);
+            if (now - began >= SECONDS * 1000) finish();
+        }, TICK);
+        const stop = cancel = () => {
+            clearInterval(timer);
+            off();
+            if (cancel === stop) cancel = null;
+        };
+        function finish() {
+            stop();
+            const seconds = (Date.now() - began) / 1000;
+            const busy = Math.min(100, Math.round(late / seconds / 10));
+            const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
+            const { settings } = usePluginSettings.getState();
+            const on = [...pluginInstances.keys()].filter(id => !id.startsWith("core") && settings[id]?.enabled);
+            resolve({
+                busy, freezes, worst,
+                text: [
+                    `Battery Saver test · ${Math.round(seconds)}s · busy ${busy}% · freezes ${freezes} · longest ${worst} ms · ${Math.round(events / seconds)} events/s`,
+                    `top events: ${top.join(", ")}`,
+                    `plugins on (${on.length}): ${on.join(", ")}`,
+                ].join("\n"),
+            });
+        }
+    });
+}
+
+export const stopTest = () => cancel?.();
+export const isTesting = () => !!cancel;
+export const TEST_SECONDS = SECONDS;

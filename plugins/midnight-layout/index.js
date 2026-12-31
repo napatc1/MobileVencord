@@ -1,9 +1,7 @@
 (() => {
     "use strict";
-    // Midnight Layout - step 1: layout scanner.
-    // Watches which screen components Discord actually draws on this device, so the next
-    // version can give the right ones midnight's rounded, floating-panel look.
-    // Hooks only count renders and describe the root element; they never change output.
+    // Midnight Layout: midnight's rounded, floating-panel look.
+    // The recorder that lists what Discord draws only runs after you tap "Record screen parts" in settings.
 
     const { metro, patcher, plugin } = vendetta;
     const { storage } = plugin;
@@ -11,7 +9,7 @@
     const { View, Text, ScrollView, Pressable, StyleSheet, ImageBackground, TextInput } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.6.0";
+    const VERSION = "0.7.0";
     // every module that can draw part of the main screens (server bar, channel list, DMs, chat, tabs)
     const RX = /(main_tabs_v2\/native|channel_list_v2\/native|guilds_bar\/native|guild_sidebar\/native|home\/native|home_drawer\/native|chat\/native|chat_input\/native|you_tab|user_profile\/native\/UserPanel|notifications\/native|private_channels)/i;
 
@@ -27,7 +25,29 @@
 
     const hooked = new Map(); // key -> record
     const unpatches = [];
+
+    // Run attempt() now. If that screen isn't loaded yet, wait for Discord to load it instead of searching
+    // over and over. Apps without that ability (Kettu) check again with longer and longer gaps.
+    let timer = null;
     let stopped = false;
+    function whenReady(paths, attempt) {
+        if (safe(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+            const off = metro.onPath(paths, () => {
+                if (stopped || safe(attempt, false)) off();
+            });
+            unpatches.push(off);
+            return;
+        }
+        let wait = 1000;
+        let tries = 0;
+        const loop = () => {
+            if (stopped || safe(attempt, false) || ++tries > 25) return;
+            wait = Math.min(wait * 1.5, 20000);
+            timer = setTimeout(loop, wait);
+        };
+        timer = setTimeout(loop, wait);
+    }
 
     function describeRoot(res) {
         return safe(() => {
@@ -171,7 +191,7 @@
             h(Row, { label: "Rounded DMs list", value: on("roundDMs"), onChange: (v) => { storage.roundDMs = v; force(); } }),
             h(Text, { style: { color: "#576175", fontSize: 12, paddingHorizontal: 16 } }, "Changes show the next time each screen redraws (open another channel)."),
             btn("Copy report", () => {
-                sweep();
+                if (!hooked.size) toast("Tip: tap Record screen parts first if Claude asked for the full list");
                 const r = report();
                 setOut(r);
                 const ok = safe(() => {
@@ -180,7 +200,7 @@
                 }, false);
                 toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
             }),
-            btn("Rescan", () => {
+            btn("Record screen parts (slow, until restart)", () => {
                 const n = sweep();
                 toast(`Midnight Layout: ${n} new parts hooked (${hooked.size} total)`);
                 force();
@@ -211,6 +231,8 @@
     const on = (k) => storage[k] !== false;
 
     function exportsByPath(path) {
+        // my Rain build keeps an index of loaded files, so there's nothing to search
+        if (typeof metro.byPath === "function") return metro.byPath(path);
         const mods = safe(() => vendetta.metro.modules || window.modules, {}) || {};
         for (const id in mods) {
             const m = mods[id];
@@ -394,10 +416,10 @@
         safe(hookChatBackground);
         safe(hookChat);
         safe(hookInput);
-        safe(hookLayout);
         safe(hookChannels);
         safe(hookChannelsWidth);
         safe(hookDMs);
+        return ["chat", "input", "channels", "channelsWidth", "dms", "chatBg"].every((k) => /^(ok|failed)/.test(lookStatus[k] || ""));
     }
 
     function lookReport() {
@@ -409,7 +431,6 @@
         ].join("\n");
     }
 
-    let timer = null;
     // ── self-repair after a partial update ─────────────────────────────────
     // Render's CDN can briefly serve a new manifest with old code; Kettu then stores the old code under
     // the new hash and a normal Refetch never downloads it again. If our code's VERSION doesn't match
@@ -452,14 +473,7 @@
         onLoad() {
             safe(() => selfRepair("Midnight Layout"));
             stopped = false;
-            let tries = 0;
-            const loop = () => {
-                if (stopped) return;
-                safe(sweep);
-                safe(applyLook);
-                if (++tries < 40) timer = setTimeout(loop, 3000); // keep catching screens as they load (2 min)
-            };
-            loop();
+            whenReady(Object.keys(LOOK).map((k) => LOOK[k]).concat("modules/chat/native/Chat.ios.tsx"), applyLook);
             if (storage.announcedVersion !== VERSION) {
                 storage.announcedVersion = VERSION;
                 toast(`Midnight Layout updated to ${VERSION}: switch servers to see the rounded channel list`);
@@ -471,6 +485,7 @@
             unpatches.splice(0).forEach((u) => safe(u));
             lookUnpatches.splice(0).forEach((u) => safe(u));
             hooked.clear();
+            Object.keys(lookStatus).forEach((k) => { lookStatus[k] = "not started"; });
         },
         settings: Settings,
     };

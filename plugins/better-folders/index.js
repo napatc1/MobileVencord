@@ -10,7 +10,7 @@
     const { React, ReactNative, FluxDispatcher } = metro.common;
     const { View, Text, Image, ScrollView, Switch, Pressable, Modal, Linking } = ReactNative;
 
-    const VERSION = "1.10.1";
+    const VERSION = "1.11.0";
     const status = { autoCollapse: "not started", hideIcons: "not started", column: "not started", nav: "unused" };
     const stats = { renders: 0, previewPatched: 0, hostAttached: 0, hostMounted: false, attachMode: "none" };
     const unpatches = [];
@@ -692,6 +692,7 @@
     };
     const allMods = () => safe(() => vendetta.metro.modules || window.modules, {}) || {};
     function modByPath(path) {
+        if (typeof metro.byPath === "function") return metro.byPath(path);
         const mods = allMods();
         // fast path: id remembered from a previous run
         const known = (storage.ids && storage.ids[path]) != null ? storage.ids[path] : ID_HINTS[path];
@@ -710,6 +711,9 @@
 
     // Load remembered modules early so we can patch them before Discord first draws the server bar.
     function preloadKnownModules() {
+        // remembered numbers can point at the wrong file after a Discord update, so skip this when the app
+        // can tell us as soon as the server bar loads
+        if (typeof metro.onPath === "function") return 0;
         const ids = Object.assign({}, ID_HINTS, storage.ids || {});
         let n = 0;
         for (const path in ids) {
@@ -829,14 +833,7 @@
     }
 
     let msgTimer = null;
-    function hookMessagesWhenReady() {
-        let tries = 0;
-        const attempt = () => {
-            if (stopped || safe(hookMessages, false)) return;
-            if (++tries < 300) msgTimer = setTimeout(attempt, 1000);
-        };
-        attempt();
-    }
+    const hookMessagesWhenReady = () => whenReady([PATHS.messages], hookMessages, (t) => { msgTimer = t; });
 
     // find a folder id anywhere shallow in an item's props (we don't know Discord's prop names yet)
     function folderIdFromProps(props, folderIds) {
@@ -1018,23 +1015,37 @@
 
     let retryTimer = null;
     let stopped = false;
-    function patchWhenReady() {
+    const patchWhenReady = () => whenReady([PATHS.bar], () => {
+        if (!safe(startGuildContainerPatch, false)) return false;
+        setTimeout(refreshFolders, 200);
+        return true;
+    }, (t) => { retryTimer = t; });
+
+    // Run attempt() now. If that screen isn't loaded yet, wait for Discord to load it instead of searching
+    // over and over. Apps without that ability (Kettu) check again with longer and longer gaps.
+    function whenReady(paths, attempt, setTimer) {
+        if (safe(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+            let done = false;
+            const off = metro.onPath(paths, () => {
+                // a moment later, so the files the server bar uses have loaded too
+                setTimeout(() => {
+                    if (done || (!stopped && !safe(attempt, false))) return;
+                    done = true;
+                    off();
+                }, 250);
+            });
+            unpatches.push(off);
+            return;
+        }
+        let wait = 1000;
         let tries = 0;
-        const attempt = () => {
-            if (stopped) return;
-            tries++;
-            if (safe(startGuildContainerPatch, false)) {
-                setTimeout(refreshFolders, 200);
-                return;
-            }
-            if (tries >= 120) {
-                status.hideIcons = "failed: GuildContainer not found after 2 min";
-                status.column = "failed: nowhere to mount (GuildContainer not found)";
-                return;
-            }
-            retryTimer = setTimeout(attempt, 1000);
+        const loop = () => {
+            if (stopped || safe(attempt, false) || ++tries > 25) return;
+            wait = Math.min(wait * 1.5, 20000);
+            setTimer(setTimeout(loop, wait));
         };
-        attempt();
+        setTimer(setTimeout(loop, wait));
     }
 
     // ── scanner: list Discord modules related to guild folders ────────────
