@@ -154,6 +154,14 @@ function onSessions() {
     phoneWasOpen = open;
 }
 
+const checkPhone = () => {
+    try {
+        onSessions();
+    } catch (err) {
+        Native.note(`couldn't check the phone: ${err}`);
+    }
+};
+
 function sendOrHold(channelId: string, messageId: string, go: () => void) {
     if (!settings.store.pauseOnPhone || !phoneOpen()) return go();
     phoneWasOpen = true;
@@ -261,9 +269,18 @@ export default definePlugin({
         </Button>
     ),
 
+    start() {
+        SessionsStore.addChangeListener?.(checkPhone);
+        setTimeout(checkPhone, 15_000);
+    },
+    stop() {
+        SessionsStore.removeChangeListener?.(checkPhone);
+        held = [];
+    },
+
     flux: {
         MESSAGE_CREATE(e: any) { try { onMessage(e); } catch (err) { console.error("[PhonePings]", err); } },
-        SESSIONS_REPLACE() { setTimeout(() => { try { onSessions(); } catch (err) { console.error("[PhonePings]", err); } }, 0); },
+        CONNECTION_OPEN() { setTimeout(checkPhone, 3000); },
         CALL_CREATE(e: any) { try { onCall(e); } catch (err) { console.error("[PhonePings]", err); } },
         CALL_UPDATE(e: any) { try { onCall(e); } catch (err) { console.error("[PhonePings]", err); } },
         CALL_DELETE(e: any) { rung.delete(e?.channelId ?? e?.call?.channel_id); },
