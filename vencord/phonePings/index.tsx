@@ -58,7 +58,7 @@ const settings = definePluginSettings({
     },
     pauseOnPhone: {
         type: OptionType.BOOLEAN,
-        description: "Stay quiet while Discord is open on your phone",
+        description: "Stay quiet while Discord is open on your phone. Just after you close it, unread pings can come up to 3 minutes late. Calls are always sent",
         default: true,
     },
     skipOpenChat: {
@@ -121,8 +121,8 @@ async function send(title: string, body: string, link: string, group: string, ic
 
 // ── is Discord open on the phone right now? ──
 // Discord lists every device you're connected on. The phone drops off that list after you leave the app, but
-// it can take a moment, so recent pings are held and sent if the phone disappears before you read them.
-const HOLD_MS = 90_000;
+// it takes about 2.5 minutes, so pings are held and sent if the phone disappears before you read them.
+const HOLD_MS = 4 * 60_000;
 interface Held { at: number; channelId: string; messageId: string; send(): void; }
 let held: Held[] = [];
 let phoneWasOpen = false;
@@ -130,7 +130,7 @@ let lastNote = "";
 
 const phoneSessions = () => (Object.values(SessionsStore.getSessions?.() ?? {}) as any[])
     .filter(s => s?.clientInfo?.client === "mobile");
-const phoneOpen = () => phoneSessions().some(s => s.status !== "offline" && s.active !== false);
+const phoneOpen = () => phoneSessions().some(s => s.status !== "offline");
 
 function wasRead(h: Held) {
     try {
@@ -172,7 +172,7 @@ const checkPhone = () => {
 function sendOrHold(channelId: string, messageId: string, go: () => void) {
     if (!settings.store.pauseOnPhone || !phoneOpen()) return go();
     phoneWasOpen = true;
-    held = held.filter(h => Date.now() - h.at < HOLD_MS).slice(-9);
+    held = held.filter(h => Date.now() - h.at < HOLD_MS).slice(-14);
     held.push({ at: Date.now(), channelId, messageId, send: go });
 }
 
@@ -251,7 +251,7 @@ function onCall(e: any) {
     if (rung.has(channelId) || !settings.store.calls || !settings.store.barkLink) return;
     rung.add(channelId);
     const ch: any = ChannelStore.getChannel(channelId);
-    if (!ch || isMuted(ch) || (settings.store.pauseOnPhone && phoneOpen()) || tooMany()) return;
+    if (!ch || isMuted(ch) || tooMany()) return;
     const who = ch.name || nameOf(UserStore.getUser(ch.recipients?.[0]));
     send(who, "Incoming call", `discord://-/channels/@me/${channelId}`, who, undefined, true);
 }
