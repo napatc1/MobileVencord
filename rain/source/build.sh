@@ -8,6 +8,7 @@ rm -rf src/plugins/_napatc1 src/plugins/_core/napatc1updater
 git apply "$HERE/patches/rain.patch"
 cp "$HERE/patches/paths.ts" src/metro/internals/paths.ts
 cp "$HERE/patches/profile.ts" src/api/profile.ts
+cp "$HERE/patches/realfile.ts" src/plugins/bypassuploadlimit/lib/realfile.ts
 cp "$HERE/patches/gdrive.ts" src/plugins/bypassuploadlimit/api/gdrive.ts
 cp -r "$HERE/plugins/." src/plugins/
 python3 - "$HERE" <<'PY'

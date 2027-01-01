@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.1209";
+      BUILD = "2027-01-01.1302";
     }
   });
 
@@ -24179,6 +24179,84 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // src/plugins/bypassuploadlimit/lib/realfile.ts
+  function withRealFile(file) {
+    return _async_to_generator(function* () {
+      var uri = uriOf(file);
+      if (import_react_native45.Platform.OS !== "ios" || !uri || uri.startsWith("file://") || uri.startsWith("/") || !isVideoFile(file)) return file;
+      var media = import_react_native45.NativeModules.MediaManager;
+      var isMov = !/\.(mp4|m4v)$/i.test(file?.filename ?? file?.item?.filename ?? "");
+      var size = (v2, fallback) => Number.isFinite(v2) && v2 > 0 ? Math.round(v2) : fallback;
+      var problems = [];
+      var encodingConfig = {
+        bitrateFloor: 3e5,
+        createHDR: false,
+        frameRate: 30,
+        keyFrameIntervalSeconds: 2,
+        rotationDegrees: 0,
+        skipVideoTranscode: true,
+        targetBitrate: 12e6,
+        targetWidth: size(file?.item?.width, 1920),
+        targetHeight: size(file?.item?.height, 1080),
+        useHEVC: false,
+        hevcIsSupported: false,
+        useTranscodedVideoForMovSources: false,
+        transmuxLivePhotos: true,
+        progressUpdateGranularity: 10
+      };
+      var ways = [
+        [
+          "compressVideo",
+          {
+            encodingConfig,
+            isMov,
+            skipVideoTranscode: true
+          }
+        ],
+        [
+          "convertToVideoFilePath",
+          {}
+        ]
+      ];
+      for (var [name, options] of ways) {
+        if (typeof media?.[name] !== "function") continue;
+        try {
+          var path = asPath(yield media[name](uri, options));
+          if (path) return {
+            filename: file.filename,
+            mimeType: file.mimeType,
+            item: {
+              ...file.item,
+              originalUri: path
+            }
+          };
+          problems.push("no file came back");
+        } catch (e) {
+          problems.push(String(e?.message ?? e).slice(0, 80));
+        }
+      }
+      throw new Error(`couldn't get the video from Photos (${problems.join("; ") || "not supported"})`);
+    })();
+  }
+  var import_react_native45, uriOf, isVideoFile, asPath;
+  var init_realfile = __esm({
+    "src/plugins/bypassuploadlimit/lib/realfile.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      import_react_native45 = __toESM(require_react_native());
+      uriOf = (file) => file?.item?.originalUri ?? file?.uri ?? file?.fileUri ?? file?.path ?? file?.sourceURL;
+      isVideoFile = (file) => /^video\//i.test(file?.mimeType ?? file?.item?.mimeType ?? "") || /\.(mov|qt|mp4|m4v)$/i.test(file?.filename ?? file?.item?.filename ?? "");
+      asPath = (r) => {
+        var p53 = typeof r === "string" ? r : r?.path ?? r?.uri;
+        if (typeof p53 !== "string" || !p53) return null;
+        if (p53.startsWith("/")) return `file://${p53}`;
+        return p53.startsWith("file://") ? p53 : null;
+      };
+    }
+  });
+
   // src/plugins/bypassuploadlimit/lib/utils.ts
   function formatBytes(bytes, decimals = 2) {
     if (bytes === 0) return "0 Bytes";
@@ -24282,21 +24360,22 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var link = null;
         var uploadError = null;
         try {
+          var source = yield withRealFile(file);
           switch (useHost) {
             case "catbox":
-              link = yield uploadToCatbox(file, userHash);
+              link = yield uploadToCatbox(source, userHash);
               break;
             case "litterbox":
-              link = yield uploadToLitterbox(file, `${litterboxDuration}h`);
+              link = yield uploadToLitterbox(source, `${litterboxDuration}h`);
               break;
             case "uguu":
-              link = yield uploadToUguu(file);
+              link = yield uploadToUguu(source);
               break;
             case "gdrive":
-              link = yield uploadToDrive(file, driveScript);
+              link = yield uploadToDrive(source, driveScript);
               break;
             case "zipline":
-              link = yield uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
+              link = yield uploadToZipline(source, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
               break;
           }
         } catch (err) {
@@ -24430,6 +24509,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_litterbox();
       init_uguu();
       init_zipline();
+      init_realfile();
       init_utils2();
       init_storage13();
       getChatInputRef = null;
@@ -24485,7 +24565,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     ]);
     if (!serverURL || domains === null && !loading) return null;
     if (loading) {
-      return /* @__PURE__ */ jsx(import_react_native45.Text, {
+      return /* @__PURE__ */ jsx(import_react_native46.Text, {
         style: {
           padding: 12,
           opacity: 0.5,
@@ -24497,7 +24577,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     if (!domains || domains.length === 0) {
       return /* @__PURE__ */ jsxs(Fragment, {
         children: [
-          /* @__PURE__ */ jsx(import_react_native45.Text, {
+          /* @__PURE__ */ jsx(import_react_native46.Text, {
             style: {
               paddingHorizontal: 12,
               paddingBottom: 8,
@@ -24553,7 +24633,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function UploaderSettings() {
     var settings3 = useUploaderSettings();
     var { updateSettings } = settings3;
-    return /* @__PURE__ */ jsx(import_react_native45.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native46.ScrollView, {
       style: {
         flex: 1
       },
@@ -24711,7 +24791,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react21, import_react_native45, Card4, showSimpleActionSheet4, hideActionSheet4, UPLOAD_ACTIONS, FILE_HOSTS, LITTERBOX_DURATIONS, ZIPLINE_DURATIONS, ZIPLINE_FILENAMES;
+  var import_react21, import_react_native46, Card4, showSimpleActionSheet4, hideActionSheet4, UPLOAD_ACTIONS, FILE_HOSTS, LITTERBOX_DURATIONS, ZIPLINE_DURATIONS, ZIPLINE_FILENAMES;
   var init_settings12 = __esm({
     "src/plugins/bypassuploadlimit/settings.tsx"() {
       "use strict";
@@ -24723,7 +24803,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_metro();
       init_components();
       import_react21 = __toESM(require_react());
-      import_react_native45 = __toESM(require_react_native());
+      import_react_native46 = __toESM(require_react_native());
       init_gdrive();
       init_zipline();
       init_storage13();
@@ -25230,19 +25310,19 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/api/native/modules/bubble.ts
-  var import_react_native46, bubble_default;
+  var import_react_native47, bubble_default;
   var init_bubble = __esm({
     "src/api/native/modules/bubble.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      import_react_native46 = __toESM(require_react_native());
+      import_react_native47 = __toESM(require_react_native());
       init_bridge();
       bubble_default = {
         hookBubbles: () => callBridgeMethod("bubbles.hook"),
         unhookBubbles: () => callBridgeMethod("bubbles.unhook"),
         configure: (avatarRadius, bubbleRadius, bubbleColor) => {
-          var processedColor = typeof bubbleColor === "string" && bubbleColor.trim().length > 0 ? Number((0, import_react_native46.processColor)(bubbleColor)) : void 0;
+          var processedColor = typeof bubbleColor === "string" && bubbleColor.trim().length > 0 ? Number((0, import_react_native47.processColor)(bubbleColor)) : void 0;
           return callBridgeMethod("bubbles.configure", avatarRadius, bubbleRadius, processedColor);
         }
       };
@@ -25250,7 +25330,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/api/ui/components/SliderRow.tsx
-  var import_react_native47, SliderRow, styles;
+  var import_react_native48, SliderRow, styles;
   var init_SliderRow = __esm({
     "src/api/ui/components/SliderRow.tsx"() {
       "use strict";
@@ -25258,12 +25338,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native47 = __toESM(require_react_native());
+      import_react_native48 = __toESM(require_react_native());
       init_color();
       SliderRow = ({ label, value, onChange, minimumValue = 0, maximumValue = 100, suffix = "px" }) => {
-        return /* @__PURE__ */ jsxs(import_react_native47.View, {
+        return /* @__PURE__ */ jsxs(import_react_native48.View, {
           children: [
-            /* @__PURE__ */ jsxs(import_react_native47.View, {
+            /* @__PURE__ */ jsxs(import_react_native48.View, {
               style: styles.labelRow,
               children: [
                 /* @__PURE__ */ jsx(Text, {
@@ -25293,7 +25373,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           ]
         });
       };
-      styles = import_react_native47.StyleSheet.create({
+      styles = import_react_native48.StyleSheet.create({
         labelRow: {
           flexDirection: "row",
           justifyContent: "space-between",
@@ -25320,7 +25400,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/chatbubbles/settings.tsx
-  var import_react_native48, useStyles6, settings_default4;
+  var import_react_native49, useStyles6, settings_default4;
   var init_settings14 = __esm({
     "src/plugins/chatbubbles/settings.tsx"() {
       "use strict";
@@ -25331,7 +25411,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_SliderRow();
       init_styles();
       init_components();
-      import_react_native48 = __toESM(require_react_native());
+      import_react_native49 = __toESM(require_react_native());
       init_storage15();
       useStyles6 = createStyles({
         container: {
@@ -25358,7 +25438,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       settings_default4 = (() => {
         var styles5 = useStyles6();
         var { avatarRadius, bubbleChatRadius, bubbleChatColor, updateSettings } = useChatBubblesSettings();
-        return /* @__PURE__ */ jsx(import_react_native48.ScrollView, {
+        return /* @__PURE__ */ jsx(import_react_native49.ScrollView, {
           children: /* @__PURE__ */ jsx(Stack, {
             style: styles5.container,
             spacing: 24,
@@ -25692,7 +25772,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         url2.openURL("https://gitlab.com/ClearURLs/Rules");
       }
     };
-    return /* @__PURE__ */ jsxs(import_react_native49.View, {
+    return /* @__PURE__ */ jsxs(import_react_native50.View, {
       children: [
         /* @__PURE__ */ jsx(Stack, {
           style: {
@@ -25722,7 +25802,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             ]
           })
         }),
-        /* @__PURE__ */ jsx(import_react_native49.View, {
+        /* @__PURE__ */ jsx(import_react_native50.View, {
           style: {
             marginHorizontal: 16,
             marginTop: 12
@@ -25735,7 +25815,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react24, import_react_native49;
+  var import_react24, import_react_native50;
   var init_settings15 = __esm({
     "src/plugins/cleanurls/settings.tsx"() {
       "use strict";
@@ -25745,7 +25825,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_components();
       import_react24 = __toESM(require_react());
-      import_react_native49 = __toESM(require_react_native());
+      import_react_native50 = __toESM(require_react_native());
       init_storage16();
     }
   });
@@ -26385,7 +26465,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/declutter/settings.tsx
   function DeclutterSettings() {
     var settings3 = useDeclutterSettings();
-    return /* @__PURE__ */ jsx(import_react_native50.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native51.ScrollView, {
       style: {
         flex: 1
       },
@@ -26473,7 +26553,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react26, import_react_native50;
+  var import_react26, import_react_native51;
   var init_settings16 = __esm({
     "src/plugins/declutter/settings.tsx"() {
       "use strict";
@@ -26485,7 +26565,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_toasts();
       init_components();
       import_react26 = __toESM(require_react());
-      import_react_native50 = __toESM(require_react_native());
+      import_react_native51 = __toESM(require_react_native());
       init_storage17();
       init_surfaces();
     }
@@ -27048,9 +27128,9 @@ ${pendingInsertLink}` : pendingInsertLink;
     var styles5 = useStyles7();
     var selectedDecoration = useCurrentUserDecorationsStore((s) => s.selectedDecoration);
     var decoration = pendingAvatarDecoration ?? (selectedDecoration ? discordifyDecoration_default(selectedDecoration) : null);
-    return /* @__PURE__ */ jsx(import_react_native51.View, {
+    return /* @__PURE__ */ jsx(import_react_native52.View, {
       style: styles5.container,
-      children: /* @__PURE__ */ jsxs(import_react_native51.View, {
+      children: /* @__PURE__ */ jsxs(import_react_native52.View, {
         style: styles5.avatarContainer,
         children: [
           /* @__PURE__ */ jsx(Avatar, {
@@ -27064,7 +27144,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               ]
             }
           }),
-          decoration && /* @__PURE__ */ jsx(import_react_native51.Image, {
+          decoration && /* @__PURE__ */ jsx(import_react_native52.Image, {
             source: {
               uri: /^(file|content|ph):\/\//.test(decoration.asset) ? decoration.asset : `${CDN_URL}/${decoration.asset}.png`
             },
@@ -27078,7 +27158,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native51, useStyles7;
+  var import_react_native52, useStyles7;
   var init_AvatarDecorationPreviews = __esm({
     "src/plugins/decor/ui/components/AvatarDecorationPreviews.tsx"() {
       "use strict";
@@ -27092,7 +27172,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_constants3();
       init_CurrentUserDecorationsStore();
       init_discordifyDecoration();
-      import_react_native51 = __toESM(require_react_native());
+      import_react_native52 = __toESM(require_react_native());
       useStyles7 = createStyles((_2) => ({
         avatarContainer: {
           display: "flex",
@@ -27131,16 +27211,16 @@ ${pendingInsertLink}` : pendingInsertLink;
     var createDecoration = useCurrentUserDecorationsStore((state2) => state2.create);
     var styles5 = useStyles8();
     var isDisabled = !asset || !alt.trim() || asset.type !== "image/png" || !!error;
-    return /* @__PURE__ */ jsxs(import_react_native52.View, {
+    return /* @__PURE__ */ jsxs(import_react_native53.View, {
       style: styles5.root,
       children: [
-        /* @__PURE__ */ jsx(import_react_native52.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native53.ScrollView, {
           contentContainerStyle: {
             flexGrow: 1
           },
           keyboardShouldPersistTaps: "handled",
           automaticallyAdjustKeyboardInsets: ReactNative.Platform.OS === "ios",
-          children: /* @__PURE__ */ jsxs(import_react_native52.View, {
+          children: /* @__PURE__ */ jsxs(import_react_native53.View, {
             style: styles5.content,
             children: [
               /* @__PURE__ */ jsx(AvatarDecorationPreviews, {
@@ -27164,7 +27244,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                       icon: /* @__PURE__ */ jsx(TableRow.Icon, {
                         source: findAssetId2(asset ? "ic_image_text_channel" : "ic_image")
                       }),
-                      trailing: asset ? /* @__PURE__ */ jsx(import_react_native52.Pressable, {
+                      trailing: asset ? /* @__PURE__ */ jsx(import_react_native53.Pressable, {
                         onPress: () => setAsset(null),
                         hitSlop: 8,
                         style: {
@@ -27210,7 +27290,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             ]
           })
         }),
-        /* @__PURE__ */ jsx(import_react_native52.View, {
+        /* @__PURE__ */ jsx(import_react_native53.View, {
           style: [
             styles5.footer,
             {
@@ -27250,7 +27330,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native52, launchImageLibrary, useSafeAreaInsets2, useNavigation, Parser, useStyles8;
+  var import_react_native53, launchImageLibrary, useSafeAreaInsets2, useNavigation, Parser, useStyles8;
   var init_CreateDecoration = __esm({
     "src/plugins/decor/ui/pages/CreateDecoration.tsx"() {
       "use strict";
@@ -27265,7 +27345,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_metro();
       init_common();
       init_components();
-      import_react_native52 = __toESM(require_react_native());
+      import_react_native53 = __toESM(require_react_native());
       init_constants3();
       init_CurrentUserDecorationsStore();
       init_readFileAsBase64();
@@ -27569,14 +27649,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       renderItem: ({ item }) => /* @__PURE__ */ jsx(Preset, {
         preset: item
       }),
-      ListFooterComponent: () => /* @__PURE__ */ jsx(import_react_native53.View, {
+      ListFooterComponent: () => /* @__PURE__ */ jsx(import_react_native54.View, {
         style: {
           height: 18
         }
       })
     });
   }
-  var import_react_native53, FlatList3;
+  var import_react_native54, FlatList3;
   var init_Presets = __esm({
     "src/plugins/decor/ui/pages/Presets.tsx"() {
       "use strict";
@@ -27584,7 +27664,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_common();
-      import_react_native53 = __toESM(require_react_native());
+      import_react_native54 = __toESM(require_react_native());
       init_api2();
       init_Preset();
       ({ FlatList: FlatList3 } = ReactNative);
@@ -27796,7 +27876,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function Settings3() {
     var isAuthorized = useAuthorizationStore2((state2) => !!state2.token);
     var setToken = useAuthorizationStore2((state2) => state2.setToken);
-    return /* @__PURE__ */ jsxs(import_react_native54.ScrollView, {
+    return /* @__PURE__ */ jsxs(import_react_native55.ScrollView, {
       style: {
         flex: 1
       },
@@ -27845,7 +27925,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native54;
+  var import_react_native55;
   var init_Settings2 = __esm({
     "src/plugins/decor/ui/pages/Settings.tsx"() {
       "use strict";
@@ -27854,7 +27934,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_components();
-      import_react_native54 = __toESM(require_react_native());
+      import_react_native55 = __toESM(require_react_native());
       init_AuthorizationStore2();
       init_showAuthorizationModal();
       init_DecorationPicker();
@@ -28260,12 +28340,12 @@ ${pendingInsertLink}` : pendingInsertLink;
     var guildsRaw = GuildStore?.getGuilds?.() ?? {};
     var guilds = Object.values(guildsRaw).filter((guild) => PermissionsStore?.can(permission, guild)).sort((a, b3) => a.name?.localeCompare?.(b3.name));
     return /* @__PURE__ */ jsx(ActionSheet, {
-      children: /* @__PURE__ */ jsxs(import_react_native55.ScrollView, {
+      children: /* @__PURE__ */ jsxs(import_react_native56.ScrollView, {
         contentContainerStyle: {
           gap: 0
         },
         children: [
-          /* @__PURE__ */ jsxs(import_react_native55.View, {
+          /* @__PURE__ */ jsxs(import_react_native56.View, {
             style: {
               flexDirection: "row",
               alignItems: "center",
@@ -28297,7 +28377,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               })
             ]
           }),
-          /* @__PURE__ */ jsx(import_react_native55.View, {
+          /* @__PURE__ */ jsx(import_react_native56.View, {
             style: {
               paddingHorizontal: 16,
               paddingBottom: 8
@@ -28309,7 +28389,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               placeholder: "Emoji name"
             })
           }),
-          guilds.length === 0 ? /* @__PURE__ */ jsx(import_react_native55.View, {
+          guilds.length === 0 ? /* @__PURE__ */ jsx(import_react_native56.View, {
             style: {
               padding: 16
             },
@@ -28333,7 +28413,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       emoji
     });
   }
-  var import_react29, import_react_native55, ActionSheetCloseButton, TableRowGroup4;
+  var import_react29, import_react_native56, ActionSheetCloseButton, TableRowGroup4;
   var init_AddToServerActionSheet = __esm({
     "src/plugins/expressionutils/ui/sheets/AddToServerActionSheet.tsx"() {
       "use strict";
@@ -28346,7 +28426,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react29 = __toESM(require_react());
-      import_react_native55 = __toESM(require_react_native());
+      import_react_native56 = __toESM(require_react_native());
       init_AddToServerRow();
       ({ ActionSheetCloseButton } = findByProps("ActionSheetCloseButton"));
       ({ TableRowGroup: TableRowGroup4 } = findByProps("TableRow"));
@@ -29191,7 +29271,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/fakenitro/settings.tsx
-  var import_react_native56, TableSwitchRow4, TableRadioGroup3, TableRadioRow3, TableRowGroup5, Stack4, sizeOptions, previewUri, settings_default6;
+  var import_react_native57, TableSwitchRow4, TableRadioGroup3, TableRadioRow3, TableRowGroup5, Stack4, sizeOptions, previewUri, settings_default6;
   var init_settings18 = __esm({
     "src/plugins/fakenitro/settings.tsx"() {
       "use strict";
@@ -29200,7 +29280,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_metro();
       init_common();
-      import_react_native56 = __toESM(require_react_native());
+      import_react_native57 = __toESM(require_react_native());
       init_storage19();
       ({ TableSwitchRow: TableSwitchRow4, TableRadioGroup: TableRadioGroup3, TableRadioRow: TableRadioRow3, TableRowGroup: TableRowGroup5 } = findByProps("TableRow"));
       ({ Stack: Stack4 } = findByProps("Stack"));
@@ -29216,7 +29296,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       settings_default6 = (() => {
         var settings3 = useFakeNitroSettings();
         var { updateSettings } = settings3;
-        return /* @__PURE__ */ jsx(import_react_native56.ScrollView, {
+        return /* @__PURE__ */ jsx(import_react_native57.ScrollView, {
           style: {
             flex: 1
           },
@@ -29615,17 +29695,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       url2
     ]);
     if (loading) {
-      return /* @__PURE__ */ jsx(import_react_native57.Text, {
+      return /* @__PURE__ */ jsx(import_react_native58.Text, {
         style,
         children: "..."
       });
     }
-    return /* @__PURE__ */ jsx(import_react_native57.Text, {
+    return /* @__PURE__ */ jsx(import_react_native58.Text, {
       style,
       children: size
     });
   }
-  var import_react32, import_react_native57, sizeCache;
+  var import_react32, import_react_native58, sizeCache;
   var init_SizeTag = __esm({
     "src/plugins/filesizeonpicker/SizeTag.tsx"() {
       "use strict";
@@ -29635,7 +29715,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_modules();
       import_react32 = __toESM(require_react());
-      import_react_native57 = __toESM(require_react_native());
+      import_react_native58 = __toESM(require_react_native());
       init_utils4();
       sizeCache = {};
     }
@@ -29646,7 +29726,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(filesizeonpicker_exports, {
     default: () => filesizeonpicker_default
   });
-  var import_react_native58, unpatch2, filesizeonpicker_default;
+  var import_react_native59, unpatch2, filesizeonpicker_default;
   var init_filesizeonpicker = __esm({
     "src/plugins/filesizeonpicker/index.tsx"() {
       "use strict";
@@ -29659,7 +29739,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_plugins3();
       init_Developers();
-      import_react_native58 = __toESM(require_react_native());
+      import_react_native59 = __toESM(require_react_native());
       init_SizeTag();
       filesizeonpicker_default = definePlugin({
         name: "FileSizeOnPicker",
@@ -29671,7 +29751,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "filesizeonpicker",
         version: "1.0.0",
         start() {
-          var styles5 = import_react_native58.StyleSheet.create({
+          var styles5 = import_react_native59.StyleSheet.create({
             sizeTagWrapper: {
               position: "relative"
             },
@@ -29715,11 +29795,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 } else {
                   return;
                 }
-                props.children = /* @__PURE__ */ jsxs(import_react_native58.View, {
+                props.children = /* @__PURE__ */ jsxs(import_react_native59.View, {
                   style: styles5.sizeTagWrapper,
                   children: [
                     props.originalChildren,
-                    /* @__PURE__ */ jsx(import_react_native58.View, {
+                    /* @__PURE__ */ jsx(import_react_native59.View, {
                       style: styles5.sizeTag,
                       children: /* @__PURE__ */ jsx(SizeTag, {
                         url: fileUrl,
@@ -29794,7 +29874,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         [key]: value
       });
     };
-    return /* @__PURE__ */ jsx(import_react_native59.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native60.ScrollView, {
       children: /* @__PURE__ */ jsxs(Stack, {
         style: {
           paddingVertical: 24,
@@ -29925,7 +30005,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native59;
+  var import_react_native60;
   var init_settings19 = __esm({
     "src/plugins/globalbadges/settings.tsx"() {
       "use strict";
@@ -29933,7 +30013,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native59 = __toESM(require_react_native());
+      import_react_native60 = __toESM(require_react_native());
       init_storage20();
     }
   });
@@ -30223,7 +30303,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/hideblockedandignoredmessages/settings.tsx
   function Settings4() {
     var settings3 = useHideBlockedAndIgnoredMessagesSettings();
-    return /* @__PURE__ */ jsx(import_react_native60.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native61.ScrollView, {
       style: {
         flex: 1
       },
@@ -30233,7 +30313,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           paddingHorizontal: 12
         },
         spacing: 24,
-        children: /* @__PURE__ */ jsx(import_react_native60.View, {
+        children: /* @__PURE__ */ jsx(import_react_native61.View, {
           children: /* @__PURE__ */ jsxs(TableRowGroup, {
             title: "HideBlockedAndIgnoredMessages",
             children: [
@@ -30265,7 +30345,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native60;
+  var import_react_native61;
   var init_settings20 = __esm({
     "src/plugins/hideblockedandignoredmessages/settings.tsx"() {
       "use strict";
@@ -30273,7 +30353,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native60 = __toESM(require_react_native());
+      import_react_native61 = __toESM(require_react_native());
       init_storage21();
     }
   });
@@ -31171,7 +31251,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/messagelogger/settings.tsx
   function MessageLoggerSettings() {
     var settings3 = useMessageLoggerSettings();
-    return /* @__PURE__ */ jsx(import_react_native61.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native62.ScrollView, {
       style: {
         flex: 1
       },
@@ -31437,7 +31517,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react33, import_react_native61, Card6;
+  var import_react33, import_react_native62, Card6;
   var init_settings23 = __esm({
     "src/plugins/messagelogger/settings.tsx"() {
       "use strict";
@@ -31449,7 +31529,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_metro();
       init_components();
       import_react33 = __toESM(require_react());
-      import_react_native61 = __toESM(require_react_native());
+      import_react_native62 = __toESM(require_react_native());
       init_storage24();
       ({ Card: Card6 } = findByProps("Card"));
     }
@@ -31887,7 +31967,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/moyai/settings.tsx
   function MoyaiSettings() {
     var settings3 = useMoyaiSettings();
-    return /* @__PURE__ */ jsx(import_react_native62.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native63.ScrollView, {
       style: {
         flex: 1
       },
@@ -31912,7 +31992,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native62, TableSwitchRow6, TableRowGroup7, Stack7;
+  var import_react_native63, TableSwitchRow6, TableRowGroup7, Stack7;
   var init_settings24 = __esm({
     "src/plugins/moyai/settings.tsx"() {
       "use strict";
@@ -31920,7 +32000,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_metro();
-      import_react_native62 = __toESM(require_react_native());
+      import_react_native63 = __toESM(require_react_native());
       init_storage25();
       ({ TableSwitchRow: TableSwitchRow6, TableRowGroup: TableRowGroup7 } = findByProps("TableRow"));
       ({ Stack: Stack7 } = findByProps("Stack"));
@@ -33727,7 +33807,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Create a Last.fm API key at last.fm/api/account/create",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native63.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
+                  import_react_native64.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://www.last.fm/api/account/create", findAssetId2("XIcon"));
                   });
                 }
@@ -33738,7 +33818,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native63;
+  var import_react_native64;
   var init_LastFmSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/LastFmSettingsPage.tsx"() {
       "use strict";
@@ -33747,7 +33827,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_toasts();
-      import_react_native63 = __toESM(require_react_native());
+      import_react_native64 = __toESM(require_react_native());
       init_storage26();
       init_Settings3();
       init_TableComponents();
@@ -33814,7 +33894,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Create a Last.fm API key (compatible with Libre.fm)",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native64.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
+                  import_react_native65.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://www.last.fm/api/account/create", findAssetId2("XIcon"));
                   });
                 }
@@ -33825,7 +33905,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native64;
+  var import_react_native65;
   var init_LibreFmSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/LibreFmSettingsPage.tsx"() {
       "use strict";
@@ -33834,7 +33914,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_toasts();
-      import_react_native64 = __toESM(require_react_native());
+      import_react_native65 = __toESM(require_react_native());
       init_storage26();
       init_Settings3();
       init_TableComponents();
@@ -33901,7 +33981,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Get your ListenBrainz user token at listenbrainz.org/settings/",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native65.Linking.openURL("https://listenbrainz.org/settings/").catch(() => {
+                  import_react_native66.Linking.openURL("https://listenbrainz.org/settings/").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://listenbrainz.org/settings/", findAssetId2("XIcon"));
                   });
                 }
@@ -33912,7 +33992,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native65;
+  var import_react_native66;
   var init_ListenBrainzSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/ListenBrainzSettingsPage.tsx"() {
       "use strict";
@@ -33921,7 +34001,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_toasts();
-      import_react_native65 = __toESM(require_react_native());
+      import_react_native66 = __toESM(require_react_native());
       init_storage26();
       init_Settings3();
       init_TableComponents();
@@ -34864,7 +34944,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/pastelize/settings.tsx
   function PastelizeSettings() {
     var settings3 = usePastelizeSettings();
-    return /* @__PURE__ */ jsx(import_react_native66.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native67.ScrollView, {
       style: {
         flex: 1
       },
@@ -34904,7 +34984,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native66;
+  var import_react_native67;
   var init_settings25 = __esm({
     "src/plugins/pastelize/settings.tsx"() {
       "use strict";
@@ -34913,7 +34993,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_components();
-      import_react_native66 = __toESM(require_react_native());
+      import_react_native67 = __toESM(require_react_native());
       init_storage27();
     }
   });
@@ -35192,7 +35272,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/permissionviewer/components/SheetHeader.tsx
   function SheetHeader({ title, titleColor, left, onClose }) {
-    return /* @__PURE__ */ jsxs(import_react_native67.View, {
+    return /* @__PURE__ */ jsxs(import_react_native68.View, {
       style: {
         flexDirection: "row",
         alignItems: "center",
@@ -35218,7 +35298,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native67, ActionSheetCloseButton2;
+  var import_react_native68, ActionSheetCloseButton2;
   var init_SheetHeader = __esm({
     "src/plugins/permissionviewer/components/SheetHeader.tsx"() {
       "use strict";
@@ -35228,7 +35308,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_lazy();
       init_metro();
       init_components();
-      import_react_native67 = __toESM(require_react_native());
+      import_react_native68 = __toESM(require_react_native());
       ActionSheetCloseButton2 = proxyLazy(() => findByPropsLazy("ActionSheetCloseButton").ActionSheetCloseButton);
     }
   });
@@ -35253,7 +35333,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             title: channel.name,
             onClose: () => hideSheet("permissionviewer-channel-" + channelId)
           }),
-          /* @__PURE__ */ jsx(import_react_native68.View, {
+          /* @__PURE__ */ jsx(import_react_native69.View, {
             style: {
               padding: 16,
               alignItems: "center"
@@ -35278,12 +35358,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           title: `#${channel.name}`,
           onClose: () => hideSheet("permissionviewer-channel-" + channelId)
         }),
-        /* @__PURE__ */ jsxs(import_react_native68.ScrollView, {
+        /* @__PURE__ */ jsxs(import_react_native69.ScrollView, {
           style: {
             flex: 1
           },
           children: [
-            roleOverwrites.length === 0 && memberOverwrites.length === 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            roleOverwrites.length === 0 && memberOverwrites.length === 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               style: {
                 padding: 16,
                 alignItems: "center"
@@ -35303,7 +35383,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            roleOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            roleOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               children: [
                 /* @__PURE__ */ jsxs(Text, {
                   variant: "text-sm/bold",
@@ -35326,7 +35406,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   var name = role?.name ?? "Unknown role";
                   var color2 = roleColorHex(role);
                   var { allowed, denied } = getPermsFromOverwrite(ow);
-                  return /* @__PURE__ */ jsxs(import_react_native68.View, {
+                  return /* @__PURE__ */ jsxs(import_react_native69.View, {
                     style: {
                       paddingHorizontal: 16,
                       paddingVertical: 10,
@@ -35341,13 +35421,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                         } : {},
                         children: name
                       }),
-                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -35365,13 +35445,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                           })
                         }, p53))
                       }),
-                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -35402,7 +35482,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            memberOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            memberOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               children: [
                 /* @__PURE__ */ jsxs(Text, {
                   variant: "text-sm/bold",
@@ -35427,7 +35507,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   var name = member?.nick ?? user?.globalName ?? user?.username ?? `User ${userId.slice(0, 6)}`;
                   var avatarUrl = user?.getAvatarURL?.(true, 64) ?? `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(userId) >> 22n) % 6n)}.png`;
                   var { allowed, denied } = getPermsFromOverwrite(ow);
-                  return /* @__PURE__ */ jsxs(import_react_native68.Pressable, {
+                  return /* @__PURE__ */ jsxs(import_react_native69.Pressable, {
                     onPress: () => showUserProfile2?.({
                       userId: ow.id
                     }),
@@ -35439,14 +35519,14 @@ ${pendingInsertLink}` : pendingInsertLink;
                       backgroundColor: pressed ? semanticColors.BACKGROUND_MODIFIER_HOVER : "transparent"
                     }),
                     children: [
-                      /* @__PURE__ */ jsxs(import_react_native68.View, {
+                      /* @__PURE__ */ jsxs(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           alignItems: "center",
                           marginBottom: 4
                         },
                         children: [
-                          avatarUrl && /* @__PURE__ */ jsx(import_react_native68.Image, {
+                          avatarUrl && /* @__PURE__ */ jsx(import_react_native69.Image, {
                             source: {
                               uri: avatarUrl
                             },
@@ -35463,13 +35543,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                           })
                         ]
                       }),
-                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -35487,13 +35567,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                           })
                         }, p53))
                       }),
-                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -35524,7 +35604,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            /* @__PURE__ */ jsx(import_react_native68.View, {
+            /* @__PURE__ */ jsx(import_react_native69.View, {
               style: {
                 height: 80
               }
@@ -35534,7 +35614,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react35, import_react_native68, showUserProfile2;
+  var import_react35, import_react_native69, showUserProfile2;
   var init_ChannelPermissionPage = __esm({
     "src/plugins/permissionviewer/components/ChannelPermissionPage.tsx"() {
       "use strict";
@@ -35547,7 +35627,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react35 = __toESM(require_react());
-      import_react_native68 = __toESM(require_react_native());
+      import_react_native69 = __toESM(require_react_native());
       init_permissions();
       init_SheetHeader();
       showUserProfile2 = findByNameLazy("showUserProfileActionSheet");
@@ -35614,7 +35694,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         PERMISSION_CATEGORIES.map((section) => {
           var sectionPerms = section.permissions.filter((p53) => PERMISSIONS[p53] != null);
           if (sectionPerms.length === 0) return null;
-          return /* @__PURE__ */ jsx(import_react_native69.View, {
+          return /* @__PURE__ */ jsx(import_react_native70.View, {
             style: {
               marginBottom: 8
             },
@@ -35635,7 +35715,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             })))
           }, section.name);
         }),
-        /* @__PURE__ */ jsx(import_react_native69.View, {
+        /* @__PURE__ */ jsx(import_react_native70.View, {
           style: {
             height: 80
           }
@@ -35643,7 +35723,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react36, import_react_native69, TableCheckboxRow3;
+  var import_react36, import_react_native70, TableCheckboxRow3;
   var init_PermissionSections = __esm({
     "src/plugins/permissionviewer/components/PermissionSections.tsx"() {
       "use strict";
@@ -35653,7 +35733,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_color();
       init_components();
       import_react36 = __toESM(require_react());
-      import_react_native69 = __toESM(require_react_native());
+      import_react_native70 = __toESM(require_react_native());
       init_permissions();
       TableCheckboxRow3 = TableCheckboxRow ?? null;
     }
@@ -35666,7 +35746,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       children: [
         /* @__PURE__ */ jsx(SheetHeader, {
           title: "Roles",
-          left: /* @__PURE__ */ jsx(import_react_native70.View, {
+          left: /* @__PURE__ */ jsx(import_react_native71.View, {
             style: {
               width: 40
             }
@@ -35728,7 +35808,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }),
           onClose: () => hideSheet("permissionviewer-role-" + role.id)
         }),
-        /* @__PURE__ */ jsx(import_react_native70.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native71.ScrollView, {
           children: /* @__PURE__ */ jsx(PermissionSections, {
             hasPerm: (flagName) => {
               var flag = PERMISSIONS[flagName];
@@ -35739,7 +35819,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react37, import_react_native70, shieldIcons;
+  var import_react37, import_react_native71, shieldIcons;
   var init_RolesPage = __esm({
     "src/plugins/permissionviewer/components/RolesPage.tsx"() {
       "use strict";
@@ -35753,7 +35833,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react37 = __toESM(require_react());
-      import_react_native70 = __toESM(require_react_native());
+      import_react_native71 = __toESM(require_react_native());
       init_permissions();
       init_PermissionSections();
       init_SheetHeader();
@@ -35823,14 +35903,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       children: [
         /* @__PURE__ */ jsx(SheetHeader, {
           title: void 0,
-          left: /* @__PURE__ */ jsxs(import_react_native71.View, {
+          left: /* @__PURE__ */ jsxs(import_react_native72.View, {
             style: {
               flexDirection: "row",
               alignItems: "center",
               flex: 1
             },
             children: [
-              avatarUrl && /* @__PURE__ */ jsx(import_react_native71.Image, {
+              avatarUrl && /* @__PURE__ */ jsx(import_react_native72.Image, {
                 source: {
                   uri: avatarUrl
                 },
@@ -35849,7 +35929,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }),
           onClose: () => hideSheet("permviewer-user-" + userId)
         }),
-        roles.length > 0 && /* @__PURE__ */ jsxs(import_react_native71.View, {
+        roles.length > 0 && /* @__PURE__ */ jsxs(import_react_native72.View, {
           style: {
             paddingHorizontal: 16,
             paddingVertical: 8
@@ -35865,14 +35945,14 @@ ${pendingInsertLink}` : pendingInsertLink;
               },
               children: "Roles"
             }),
-            /* @__PURE__ */ jsx(import_react_native71.View, {
+            /* @__PURE__ */ jsx(import_react_native72.View, {
               style: {
                 flexDirection: "row",
                 flexWrap: "wrap"
               },
               children: roles.map((role) => {
                 var color2 = roleColorHex(role);
-                return /* @__PURE__ */ jsxs(import_react_native71.View, {
+                return /* @__PURE__ */ jsxs(import_react_native72.View, {
                   style: {
                     flexDirection: "row",
                     alignItems: "center",
@@ -35884,7 +35964,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                     marginBottom: 4
                   },
                   children: [
-                    color2 && /* @__PURE__ */ jsx(import_react_native71.View, {
+                    color2 && /* @__PURE__ */ jsx(import_react_native72.View, {
                       style: {
                         width: 8,
                         height: 8,
@@ -35906,7 +35986,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             })
           ]
         }),
-        /* @__PURE__ */ jsx(import_react_native71.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native72.ScrollView, {
           style: {
             flex: 1
           },
@@ -35917,7 +35997,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react38, import_react_native71;
+  var import_react38, import_react_native72;
   var init_UserPermissionPage = __esm({
     "src/plugins/permissionviewer/components/UserPermissionPage.tsx"() {
       "use strict";
@@ -35929,7 +36009,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react38 = __toESM(require_react());
-      import_react_native71 = __toESM(require_react_native());
+      import_react_native72 = __toESM(require_react_native());
       init_permissions();
       init_PermissionSections();
       init_SheetHeader();
@@ -36836,7 +36916,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function QuickDeleteSettings() {
     var store = useQuickDeleteSettings();
     var { autoConfirmMessage, autoConfirmEmbed } = store;
-    return /* @__PURE__ */ jsx(import_react_native72.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native73.ScrollView, {
       style: {
         flex: 1
       },
@@ -36866,7 +36946,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native72, settings2;
+  var import_react_native73, settings2;
   var init_Settings4 = __esm({
     "src/plugins/quickdelete/Settings.tsx"() {
       "use strict";
@@ -36875,7 +36955,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_assets2();
       init_components();
-      import_react_native72 = __toESM(require_react_native());
+      import_react_native73 = __toESM(require_react_native());
       init_storage29();
       settings2 = [
         {
@@ -37583,12 +37663,12 @@ render().catch(error => {
         setError(String(parsed.message || "Failed to render quote image."));
       }
     };
-    var previewWidth = Math.max(230, Math.min((import_react_native73.Dimensions.get("window")?.width ?? 360) - 88, 420));
+    var previewWidth = Math.max(230, Math.min((import_react_native74.Dimensions.get("window")?.width ?? 360) - 88, 420));
     var previewHeight = Math.round(previewWidth * (CANVAS_CONFIG.height / CANVAS_CONFIG.width));
     var textNormal = resolveColor(semanticColors.TEXT_NORMAL, "#fff");
     var textMuted = resolveColor(semanticColors.TEXT_MUTED, "#aaa");
     var textDanger = resolveColor(semanticColors.TEXT_DANGER ?? semanticColors.STATUS_DANGER, "#f66");
-    return /* @__PURE__ */ jsxs(import_react_native73.ScrollView, {
+    return /* @__PURE__ */ jsxs(import_react_native74.ScrollView, {
       style: {
         maxHeight: 470
       },
@@ -37597,7 +37677,7 @@ render().catch(error => {
         paddingBottom: 4
       },
       children: [
-        /* @__PURE__ */ jsx(import_react_native73.View, {
+        /* @__PURE__ */ jsx(import_react_native74.View, {
           style: {
             width: previewWidth,
             height: previewHeight,
@@ -37608,7 +37688,7 @@ render().catch(error => {
             justifyContent: "center",
             alignItems: "center"
           },
-          children: dataUrl ? /* @__PURE__ */ jsx(import_react_native73.Image, {
+          children: dataUrl ? /* @__PURE__ */ jsx(import_react_native74.Image, {
             source: {
               uri: dataUrl
             },
@@ -37656,7 +37736,7 @@ render().catch(error => {
           },
           children: error
         }) : null,
-        /* @__PURE__ */ jsxs(import_react_native73.View, {
+        /* @__PURE__ */ jsxs(import_react_native74.View, {
           style: toggleRowStyle,
           children: [
             /* @__PURE__ */ jsx(Text, {
@@ -37666,7 +37746,7 @@ render().catch(error => {
               },
               children: "Grayscale"
             }),
-            /* @__PURE__ */ jsx(import_react_native73.Switch, {
+            /* @__PURE__ */ jsx(import_react_native74.Switch, {
               value: grayscale,
               onValueChange: (value) => settings3.updateSettings({
                 grayscale: value
@@ -37674,7 +37754,7 @@ render().catch(error => {
             })
           ]
         }),
-        /* @__PURE__ */ jsxs(import_react_native73.View, {
+        /* @__PURE__ */ jsxs(import_react_native74.View, {
           style: toggleRowStyle,
           children: [
             /* @__PURE__ */ jsx(Text, {
@@ -37684,7 +37764,7 @@ render().catch(error => {
               },
               children: "Show Watermark"
             }),
-            /* @__PURE__ */ jsx(import_react_native73.Switch, {
+            /* @__PURE__ */ jsx(import_react_native74.Switch, {
               value: showWatermark,
               onValueChange: (value) => settings3.updateSettings({
                 showWatermark: value
@@ -37692,7 +37772,7 @@ render().catch(error => {
             })
           ]
         }),
-        showWatermark ? /* @__PURE__ */ jsx(import_react_native73.TextInput, {
+        showWatermark ? /* @__PURE__ */ jsx(import_react_native74.TextInput, {
           value: watermarkDraft,
           onChangeText: setWatermarkDraft,
           placeholder: "Watermark text (max 32 characters)",
@@ -37754,7 +37834,7 @@ render().catch(error => {
       message
     }));
   }
-  var import_react40, import_react_native73, ALERT_KEY, WATERMARK_DEBOUNCE_MS, toggleRowStyle, cachedWebView;
+  var import_react40, import_react_native74, ALERT_KEY, WATERMARK_DEBOUNCE_MS, toggleRowStyle, cachedWebView;
   var init_QuotePreview = __esm({
     "src/plugins/quoter/components/QuotePreview.tsx"() {
       "use strict";
@@ -37768,7 +37848,7 @@ render().catch(error => {
       init_metro();
       init_components();
       import_react40 = __toESM(require_react());
-      import_react_native73 = __toESM(require_react_native());
+      import_react_native74 = __toESM(require_react_native());
       init_quote();
       init_renderer();
       init_send();
@@ -37891,7 +37971,7 @@ render().catch(error => {
   // src/plugins/quoter/settings/index.tsx
   function Settings8() {
     var settings3 = useQuoterSettings();
-    return /* @__PURE__ */ jsx(import_react_native74.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
       style: {
         flex: 1
       },
@@ -37947,7 +38027,7 @@ render().catch(error => {
       })
     });
   }
-  var import_react_native74;
+  var import_react_native75;
   var init_settings27 = __esm({
     "src/plugins/quoter/settings/index.tsx"() {
       "use strict";
@@ -37956,7 +38036,7 @@ render().catch(error => {
       init_jsxRuntime();
       init_assets2();
       init_components();
-      import_react_native74 = __toESM(require_react_native());
+      import_react_native75 = __toESM(require_react_native());
       init_storage30();
     }
   });
@@ -39401,7 +39481,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var state2 = useRichPresenceSettings();
     var profile = state2.profiles?.[state2.selectedProfile];
     if (!profile) {
-      return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
+      return /* @__PURE__ */ jsx(import_react_native76.ScrollView, {
         style: {
           flex: 1
         },
@@ -39466,7 +39546,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         });
       }
     };
-    return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native76.ScrollView, {
       style: {
         flex: 1
       },
@@ -39674,7 +39754,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native75, showSimpleActionSheet7, hideActionSheet10, ACTIVITY_TYPES, InputRow;
+  var import_react_native76, showSimpleActionSheet7, hideActionSheet10, ACTIVITY_TYPES, InputRow;
   var init_Settings6 = __esm({
     "src/plugins/richpresence/Settings.tsx"() {
       "use strict";
@@ -39685,7 +39765,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_toasts();
       init_metro();
       init_components();
-      import_react_native75 = __toESM(require_react_native());
+      import_react_native76 = __toESM(require_react_native());
       init_storage32();
       ({ showSimpleActionSheet: showSimpleActionSheet7 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet10 } = findByProps("openLazy", "hideActionSheet"));
@@ -39713,7 +39793,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ];
       InputRow = ({ label, value, onChange, placeholder, isClearable, isDisabled, keyboardType }) => /* @__PURE__ */ jsx(TableRow, {
         label,
-        subLabel: /* @__PURE__ */ jsx(import_react_native75.View, {
+        subLabel: /* @__PURE__ */ jsx(import_react_native76.View, {
           style: {
             marginTop: 8
           },
@@ -39903,16 +39983,16 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   function createDragMotion({ Gesture, GestureDetector }, longPressMs) {
     var { timingStandard } = findByProps("timingStandard", "timingFast");
     function usePreview(width, grid) {
-      var [x2] = (0, import_react41.useState)(() => new import_react_native76.Animated.Value(0));
-      var [y2] = (0, import_react41.useState)(() => new import_react_native76.Animated.Value(0));
-      var [scale] = (0, import_react41.useState)(() => new import_react_native76.Animated.Value(1));
+      var [x2] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(0));
+      var [y2] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(0));
+      var [scale] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(1));
       var style = (0, import_react41.useMemo)(() => ({
         transform: [
           {
-            translateX: grid ? import_react_native76.Animated.subtract(x2, width / 2) : 0
+            translateX: grid ? import_react_native77.Animated.subtract(x2, width / 2) : 0
           },
           {
-            translateY: import_react_native76.Animated.subtract(y2, grid ? 48 : 41)
+            translateY: import_react_native77.Animated.subtract(y2, grid ? 48 : 41)
           },
           {
             scale
@@ -39940,7 +40020,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       callbacks2.current = properties;
       var { x: x2, y: y2, scale } = properties.preview;
       var position = (0, import_react41.useRef)(null);
-      if (properties.offset && !position.current) position.current = new import_react_native76.Animated.ValueXY();
+      if (properties.offset && !position.current) position.current = new import_react_native77.Animated.ValueXY();
       var offset = position.current;
       var style = (0, import_react41.useMemo)(() => offset ? {
         transform: offset.getTranslateTransform()
@@ -39952,7 +40032,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         if (previousOffset.current?.x === properties.offset?.x && previousOffset.current?.y === properties.offset?.y) return;
         previousOffset.current = properties.offset;
         if (!offset) return;
-        var animation = import_react_native76.Animated.timing(offset, {
+        var animation = import_react_native77.Animated.timing(offset, {
           duration: timingStandard?.duration ?? 300,
           toValue: properties.offset ?? {
             x: 0,
@@ -39971,7 +40051,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         x2.setValue(event.absoluteX);
         y2.setValue(event.absoluteY);
         scale.stopAnimation();
-        import_react_native76.Animated.timing(scale, {
+        import_react_native77.Animated.timing(scale, {
           ...timingStandard,
           toValue: 1.05,
           useNativeDriver: true
@@ -40003,7 +40083,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ]);
       return /* @__PURE__ */ jsx(GestureDetector, {
         gesture,
-        children: /* @__PURE__ */ jsx(import_react_native76.Animated.View, {
+        children: /* @__PURE__ */ jsx(import_react_native77.Animated.View, {
           collapsable: false,
           style,
           children: properties.children
@@ -40015,7 +40095,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       usePreview
     };
   }
-  var import_react41, import_react_native76;
+  var import_react41, import_react_native77;
   var init_drag = __esm({
     "src/plugins/serverdrawer/drag.tsx"() {
       "use strict";
@@ -40024,7 +40104,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_jsxRuntime();
       init_metro();
       import_react41 = __toESM(require_react());
-      import_react_native76 = __toESM(require_react_native());
+      import_react_native77 = __toESM(require_react_native());
     }
   });
 
@@ -40033,7 +40113,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var panels = findByProps("DEFAULT_PANELS_ANIMATION_CONFIG", "ANDROID_PANELS_ANIMATION_CONFIG");
     var { SUBTLE_SPRING: subtleSpring } = findByProps("SUBTLE_SPRING", "springStandard");
     var accessibility = findByStoreName("AccessibilityStore");
-    var config = import_react_native77.Platform.OS === "android" ? panels.ANDROID_PANELS_ANIMATION_CONFIG : panels.DEFAULT_PANELS_ANIMATION_CONFIG;
+    var config = import_react_native78.Platform.OS === "android" ? panels.ANDROID_PANELS_ANIMATION_CONFIG : panels.DEFAULT_PANELS_ANIMATION_CONFIG;
     if (!subtleSpring || !config || typeof panels.isTimingConfig !== "function" || typeof Gesture?.Pan !== "function" || typeof accessibility?.useReducedMotion !== "boolean") {
       throw new Error("ServerDrawer: native panel animations are unavailable");
     }
@@ -40049,14 +40129,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       }
       if (panels.isTimingConfig(animation)) {
         var easing = typeof animation.easing === "object" ? animation.easing.factory() : animation.easing;
-        import_react_native77.Animated.timing(value, {
+        import_react_native78.Animated.timing(value, {
           ...animation,
           easing,
           toValue: next,
           useNativeDriver: true
         }).start(complete);
       } else {
-        import_react_native77.Animated.spring(value, {
+        import_react_native78.Animated.spring(value, {
           ...animation,
           toValue: next,
           useNativeDriver: true
@@ -40066,7 +40146,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var spring = (value, next, velocity = 0) => {
       value.stopAnimation();
       if (accessibility.useReducedMotion) value.setValue(next);
-      else import_react_native77.Animated.spring(value, {
+      else import_react_native78.Animated.spring(value, {
         ...subtleSpring,
         velocity,
         toValue: next,
@@ -40074,7 +40154,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       }).start();
     };
     function useTranslation(next) {
-      var [translate3] = (0, import_react42.useState)(() => new import_react_native77.Animated.Value(next));
+      var [translate3] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(next));
       var position = (0, import_react42.useRef)(next);
       var target = (0, import_react42.useRef)(next);
       var settle = (value, velocity = 0) => {
@@ -40230,7 +40310,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       };
     }
     function useFolderPageMotion(folderId) {
-      var [progress] = (0, import_react42.useState)(() => new import_react_native77.Animated.Value(folderId ? 1 : 0));
+      var [progress] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(folderId ? 1 : 0));
       var previous = (0, import_react42.useRef)(folderId);
       (0, import_react42.useEffect)(() => {
         if (previous.current === folderId) return;
@@ -40281,7 +40361,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
     function useFolderOverlayMotion(folderId) {
       var [retainedId, setRetainedId] = (0, import_react42.useState)(folderId);
-      var [progress] = (0, import_react42.useState)(() => new import_react_native77.Animated.Value(0));
+      var [progress] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(0));
       (0, import_react42.useEffect)(() => {
         var cancelled = false;
         if (folderId) setRetainedId(folderId);
@@ -40320,15 +40400,15 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       };
     }
     return {
-      AnimatedView: import_react_native77.Animated.View,
-      AnimatedPressable: import_react_native77.Animated.createAnimatedComponent(import_react_native77.Pressable),
+      AnimatedView: import_react_native78.Animated.View,
+      AnimatedPressable: import_react_native78.Animated.createAnimatedComponent(import_react_native78.Pressable),
       useDrawerMotion,
       usePageMotion,
       useFolderPageMotion,
       useFolderOverlayMotion
     };
   }
-  var import_react42, import_react_native77;
+  var import_react42, import_react_native78;
   var init_motion = __esm({
     "src/plugins/serverdrawer/motion.ts"() {
       "use strict";
@@ -40336,7 +40416,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_metro();
       import_react42 = __toESM(require_react());
-      import_react_native77 = __toESM(require_react_native());
+      import_react_native78 = __toESM(require_react_native());
     }
   });
 
@@ -42839,7 +42919,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   // src/plugins/stafftags/Settings.tsx
   function Settings10() {
     var settings3 = useStaffTagsSettings();
-    return /* @__PURE__ */ jsx(import_react_native78.View, {
+    return /* @__PURE__ */ jsx(import_react_native79.View, {
       children: /* @__PURE__ */ jsx(Stack, {
         style: {
           paddingVertical: 24,
@@ -42859,7 +42939,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native78;
+  var import_react_native79;
   var init_Settings7 = __esm({
     "src/plugins/stafftags/Settings.tsx"() {
       "use strict";
@@ -42867,7 +42947,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native78 = __toESM(require_react_native());
+      import_react_native79 = __toESM(require_react_native());
       init_storage33();
     }
   });
@@ -42953,7 +43033,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   function TapTapSettings() {
     var { developerSettings } = useSettings();
     var taptapSettings2 = useTapTapSettings();
-    return /* @__PURE__ */ jsx(import_react_native79.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native80.ScrollView, {
       children: /* @__PURE__ */ jsxs(Stack, {
         style: {
           paddingVertical: 24,
@@ -42989,7 +43069,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               })
             ]
           }),
-          import_react_native79.Platform.OS === "ios" ? /* @__PURE__ */ jsxs(TableRadioGroup, {
+          import_react_native80.Platform.OS === "ios" ? /* @__PURE__ */ jsxs(TableRadioGroup, {
             title: "Tap Username Action",
             value: taptapSettings2.tapUsernameAction,
             onChange: (value) => useTapTapSettings.getState().updateSettings({
@@ -43031,7 +43111,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native79;
+  var import_react_native80;
   var init_settings28 = __esm({
     "src/plugins/taptap/settings.tsx"() {
       "use strict";
@@ -43040,7 +43120,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_jsxRuntime();
       init_settings();
       init_components();
-      import_react_native79 = __toESM(require_react_native());
+      import_react_native80 = __toESM(require_react_native());
       init_storage34();
     }
   });
@@ -43088,11 +43168,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     return true;
   }
   function handleTapUsername(event) {
-    if (import_react_native80.Platform.OS === "android" && !taptapSettings.openProfileOnTap) return false;
+    if (import_react_native81.Platform.OS === "android" && !taptapSettings.openProfileOnTap) return false;
     var channelId = getActiveChannelId(event);
     if (!channelId) return false;
     var { messageId, userId } = event.nativeEvent;
-    if (import_react_native80.Platform.OS === "android") {
+    if (import_react_native81.Platform.OS === "android") {
       if (!userId) return false;
       showUserProfileActionSheet6?.({
         userId,
@@ -43137,7 +43217,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var children1 = patchMessageView(props.children);
     return children1 === props.children ? element : import_react45.default.cloneElement(element, {}, children1);
   }
-  var import_react45, import_react_native80, unpatch4, active2, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
+  var import_react45, import_react_native81, unpatch4, active2, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
   var init_taptap = __esm({
     "src/plugins/taptap/index.ts"() {
       "use strict";
@@ -43152,7 +43232,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_plugins3();
       init_Developers();
       import_react45 = __toESM(require_react());
-      import_react_native80 = __toESM(require_react_native());
+      import_react_native81 = __toESM(require_react_native());
       init_settings28();
       init_storage34();
       active2 = false;

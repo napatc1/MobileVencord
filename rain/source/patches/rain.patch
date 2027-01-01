@@ -120,10 +120,10 @@ index b2748eb..0eaff25 100644
      id: "bypassuploadlimit",
      version: "1.2.0",
 diff --git a/src/plugins/bypassuploadlimit/patches/upload.ts b/src/plugins/bypassuploadlimit/patches/upload.ts
-index 530b7a0..611b9b1 100644
+index 530b7a0..d9b35fc 100644
 --- a/src/plugins/bypassuploadlimit/patches/upload.ts
 +++ b/src/plugins/bypassuploadlimit/patches/upload.ts
-@@ -9,6 +9,7 @@ import { findByProps as findByPropsWrappers } from "@metro/wrappers";
+@@ -9,9 +9,11 @@ import { findByProps as findByPropsWrappers } from "@metro/wrappers";
  // For robust chat input manipulation
  let getChatInputRef: ((channelId: string, idx?: number) => any) | null = null;
  import { uploadToCatbox } from "../api/catbox";
@@ -131,7 +131,11 @@ index 530b7a0..611b9b1 100644
  import { uploadToLitterbox } from "../api/litterbox";
  import { uploadToUguu } from "../api/uguu";
  import { uploadToZipline } from "../api/zipline";
-@@ -54,7 +55,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
++import { withRealFile } from "../lib/realfile";
+ import { formatBytes } from "../lib/utils";
+ import { uploaderSettings } from "../storage";
+ 
+@@ -54,7 +56,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
          const size: number = file?.preCompressionSize ?? 0;
          const readableSize = formatBytes(size);
  
@@ -140,7 +144,7 @@ index 530b7a0..611b9b1 100644
          let useHost = selectedHost;
  
          // Automatically fall back to Litterbox when the file is too large for Catbox (200 MB)
-@@ -79,7 +80,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
+@@ -79,7 +81,7 @@ export default function getUploaderPatch(): (() => boolean)[] {
  
          if (!shouldUpload) return original.apply(this, args);
  
@@ -149,16 +153,33 @@ index 530b7a0..611b9b1 100644
          showToast(`Uploading ${readableSize} to ${hostLabel}...`, findAssetId("UploadIcon"));
  
          const channelId: string = file?.channelId ?? "";
-@@ -97,6 +98,9 @@ export default function getUploaderPatch(): (() => boolean)[] {
+@@ -87,18 +89,22 @@ export default function getUploaderPatch(): (() => boolean)[] {
+         let link: string | null = null;
+         let uploadError: any = null;
+         try {
++            const source = await withRealFile(file);
+             switch (useHost) {
+                 case "catbox":
+-                    link = await uploadToCatbox(file, userHash);
++                    link = await uploadToCatbox(source, userHash);
+                     break;
+                 case "litterbox":
+-                    link = await uploadToLitterbox(file, `${litterboxDuration}h`);
++                    link = await uploadToLitterbox(source, `${litterboxDuration}h`);
+                     break;
                  case "uguu":
-                     link = await uploadToUguu(file);
-                     break;
-+                case "gdrive":
-+                    link = await uploadToDrive(file, driveScript);
+-                    link = await uploadToUguu(file);
++                    link = await uploadToUguu(source);
 +                    break;
-                 case "zipline":
-                     link = await uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
++                case "gdrive":
++                    link = await uploadToDrive(source, driveScript);
                      break;
+                 case "zipline":
+-                    link = await uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
++                    link = await uploadToZipline(source, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
+                     break;
+             }
+         } catch (err) {
 diff --git a/src/plugins/bypassuploadlimit/settings.tsx b/src/plugins/bypassuploadlimit/settings.tsx
 index 9246a8e..f581489 100644
 --- a/src/plugins/bypassuploadlimit/settings.tsx
