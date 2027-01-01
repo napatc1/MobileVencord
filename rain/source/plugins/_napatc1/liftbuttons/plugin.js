@@ -1,7 +1,8 @@
 // @ts-nocheck
-// Lift Bottom Buttons: makes the Quests / Shop / Nitro / Settings bar on your profile open as soon as you
-// touch it, and can move it up away from the iPhone's swipe-home area.
-import { noteOpened, scanning, startScan, stopScan } from "./scan.js";
+// Lift Bottom Buttons: stops taps on the Quests / Shop / Nitro / Settings bar on your profile from getting lost,
+// and can move that bar up away from the iPhone's swipe-home area.
+import { findPressability, fixMissedTaps } from "./misstap.js";
+import { scanning, startScan, stopScan } from "./scan.js";
 
 export default function (vendetta) {
     return (() => {
@@ -30,8 +31,8 @@ export default function (vendetta) {
       let status = {
         hook: "not started",
         draws: 0,
-        buttons: 0,
-        touches: 0,
+        taps: "not started",
+        saved: 0,
         tree: ""
       };
       let typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
@@ -47,86 +48,16 @@ export default function (vendetta) {
         describe(el.props.children, depth + 1, out);
         return out;
       }
-      function fastButtons(el, depth) {
-        if (!el || typeof el !== "object" || depth > 8) return el;
-        if (Array.isArray(el)) {
-          let changed = false;
-          let next = el.map((c2) => {
-            let n2 = fastButtons(c2, depth);
-            if (n2 !== c2) changed = true;
-            return n2;
-          });
-          return changed ? next : el;
-        }
-        if (!el.props) return el;
-        let press = el.props.onPress;
-        if (typeof press === "function") {
-          status.buttons++;
-          let own = el.props.onPressIn, ownTouch = el.props.onTouchStart;
-          let open = (self, args) => {
-            // onPressIn and onTouchStart both report the same touch: open only once
-            if (Date.now() - touch.at < 400) return;
-            touch.at = Date.now();
-            touch.opened = true;
-            status.touches++;
-            noteOpened();
-            return press.apply(self, args);
-          };
-          return React.cloneElement(el, {
-            onPressIn: function onPressIn() {
-              if (typeof own === "function") safe(() => own.apply(this, arguments));
-              return open(this, arguments);
-            },
-            onTouchStart: function onTouchStart() {
-              if (typeof ownTouch === "function") safe(() => ownTouch.apply(this, arguments));
-              return open(this, arguments);
-            },
-            // the normal "on lift" press still works, but never twice for one tap
-            onPress: function onPress() {
-              if (touch.opened) {
-                touch.opened = false;
-                return;
-              }
-              return press.apply(this, arguments);
-            }
-          });
-        }
-        let kids = el.props.children;
-        if (kids && typeof kids === "object") {
-          let n = fastButtons(kids, depth + 1);
-          if (n !== kids) return React.cloneElement(el, null, ...Array.isArray(n) ? n : [
-            n
-          ]);
-        }
-        // The real button can be inside a component of its own, so look in there when it draws.
-        let inner = lookInside(el.type, depth);
-        if (inner) {
-          let props = Object.assign({}, el.props);
-          if (el.key != null) props.key = el.key;
-          if (el.ref != null) props.ref = el.ref;
-          return h(inner, props);
-        }
-        return el;
-      }
-      let touch = { at: 0, opened: false };
-      let wrapped = new Map();
-      function lookInside(type, depth) {
-        if (!type || typeof type === "string" || type === View || type === Text || type === Pressable) return null;
-        if (wrapped.has(type)) return wrapped.get(type);
-        let base = type, memo = false;
-        if (typeof base === "object" && base.type && !base.render) {
-          memo = true;
-          base = base.type;
-        }
-        let W = null;
-        let finish = (res) => instant() ? safe(() => fastButtons(res, depth + 1), res) : res;
-        if (typeof base === "function" && !(base.prototype && base.prototype.isReactComponent)) W = (props) => finish(base(props));
-        else if (base && typeof base.render === "function") W = React.forwardRef((props, ref) => finish(base.render(props, ref)));
-        if (W && memo) W = React.memo(W, type.compare || undefined);
-        wrapped.set(type, W);
-        return W;
-      }
       let unpatches = [];
+      let tapFix = [];
+      function hookTaps() {
+        if (tapFix.length) return true;
+        let P = safe(findPressability, null);
+        if (!P) return false;
+        tapFix = fixMissedTaps(P, patcher, instant, () => status.saved++);
+        status.taps = "ok";
+        return true;
+      }
       function hook() {
         let mod = safe(() => metro.findByProps("useHasSettingsBadge"), null);
         let comp = mod && mod.default;
@@ -142,9 +73,6 @@ export default function (vendetta) {
           status.draws++;
           if (!status.tree) status.tree = safe(() => describe(res, 0, []).join("\n"), "");
           let out = res;
-          if (instant()) {
-            out = safe(() => fastButtons(out, 0), out);
-          }
           if (lift()) out = safe(() => React.cloneElement(out, {
             style: [
               out.props && out.props.style,
@@ -174,7 +102,7 @@ export default function (vendetta) {
         let scan = () => {
           let ok = startScan({
             patcher, ReactNative, ref: box.current, seconds: 30,
-            info: () => `hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, opened ${status.touches}, lift ${lift()}, instant ${instant()}`,
+            info: () => `hook ${status.hook}, draws ${status.draws}, fix ${instant() ? status.taps : "off"}, saved ${status.saved}, lift ${lift()}`,
             done: (text, taps) => {
               storage.scan = text;
               safe(() => metro.common.clipboard.setString(text));
@@ -217,13 +145,13 @@ export default function (vendetta) {
             fontSize: 16,
             fontWeight: "700"
           }
-        }, "Open on touch"), h(Text, {
+        }, "Fix missed taps"), h(Text, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, "Quests / Shop / Nitro / Settings open the moment you touch them, instead of when you lift your finger.")), h(Switch, {
+        }, "Discord can wrongly think your finger left a button and ignore the tap, mostly on the bar at the bottom of your profile. This stops that.")), h(Switch, {
           value: instant(),
           onValueChange: (v2) => {
             storage.instant = v2;
@@ -272,9 +200,9 @@ export default function (vendetta) {
             fontSize: 12,
             marginTop: 12
           }
-        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons} \xB7 opened on touch: ${status.touches}`), h(Pressable, {
+        }, `missed-tap fix: ${status.taps} \xB7 taps saved: ${status.saved} \xB7 bar: ${status.hook}`), h(Pressable, {
           onPress: () => {
-            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, touches ${status.touches}
+            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
 ${status.tree}`));
             safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
           },
@@ -304,9 +232,11 @@ ${status.tree}`));
       return {
         onLoad() {
           stopped = false;
-          let tries = 0;
+          let tries = 0, barDone = false;
           let loop = () => {
-            if (stopped || safe(hook, false)) return;
+            if (stopped) return;
+            if (!barDone) barDone = safe(hook, false);
+            if (safe(hookTaps, false) && barDone) return;
             if (++tries < 60) timer2 = setTimeout(loop, 1e3);
           };
           loop();
@@ -315,6 +245,7 @@ ${status.tree}`));
           stopped = true;
           stopScan();
           if (timer2) clearTimeout(timer2);
+          tapFix.splice(0).forEach((u) => safe(u));
           unpatches.splice(0).forEach((u) => safe(u));
         },
         settings: Settings

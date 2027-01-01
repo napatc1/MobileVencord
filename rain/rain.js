@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.1205";
+      BUILD = "2027-01-01.1209";
     }
   });
 
@@ -16700,7 +16700,7 @@ ${diag.barTree}`, `--- paths:`);
     };
     return true;
   }
-  var active, safe, ownValue, tagOf, nameOf, scanning, noteOpened, stopScan;
+  var active, safe, ownValue, tagOf, nameOf, scanning, stopScan;
   var init_scan = __esm({
     "src/plugins/_napatc1/liftbuttons/scan.js"() {
       "use strict";
@@ -16726,11 +16726,66 @@ ${diag.barTree}`, `--- paths:`);
       };
       nameOf = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && nameOf(t.type) || t.render && (t.render.displayName || t.render.name)) || "";
       scanning = () => !!active;
-      noteOpened = () => {
-        if (active) active.note("LIFT-OPENED");
-      };
       stopScan = () => {
         if (active) active.stop(false);
+      };
+    }
+  });
+
+  // src/plugins/_napatc1/liftbuttons/misstap.js
+  function findPressability() {
+    return findLoaded((e) => {
+      var d = Object.getOwnPropertyDescriptor(e, "default");
+      var c2 = d && ("value" in d ? d.value : void 0);
+      var p53 = c2 && c2.prototype;
+      return p53 && typeof p53._receiveSignal === "function" && typeof p53._isTouchWithinResponderRegion === "function" ? c2 : null;
+    });
+  }
+  function fixMissedTaps(Pressability, patcher, enabled, onSaved) {
+    var starts = /* @__PURE__ */ new WeakMap();
+    var proto = Pressability.prototype;
+    return [
+      patcher.before("_receiveSignal", proto, function(args) {
+        if (args[0] !== "RESPONDER_GRANT") return;
+        var p53 = point(args[1]);
+        if (p53) starts.set(this, p53);
+        else starts.delete(this);
+      }),
+      patcher.instead("_isTouchWithinResponderRegion", proto, function(args, orig) {
+        var inside = orig.apply(this, args);
+        if (inside || !enabled()) return inside;
+        var start = starts.get(this), touch = args[0];
+        if (!start || !touch) return inside;
+        var wrongArea = !orig.call(this, Object.assign({}, touch, {
+          pageX: start.x,
+          pageY: start.y
+        }), args[1]);
+        if (!wrongArea) return inside;
+        var held = Math.abs(touch.pageX - start.x) <= SLACK && Math.abs(touch.pageY - start.y) <= SLACK;
+        if (held && start !== starts.counted) {
+          starts.counted = start;
+          onSaved();
+        }
+        return held;
+      })
+    ];
+  }
+  var SLACK, point;
+  var init_misstap = __esm({
+    "src/plugins/_napatc1/liftbuttons/misstap.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_scan();
+      SLACK = 40;
+      point = (e) => {
+        var n = e && e.nativeEvent;
+        if (!n) return null;
+        var t = n.changedTouches && n.changedTouches[0] || n.touches && n.touches[0] || n;
+        return typeof t.pageX === "number" && typeof t.pageY === "number" ? {
+          x: t.pageX,
+          y: t.pageY
+        } : null;
       };
     }
   });
@@ -16763,8 +16818,8 @@ ${diag.barTree}`, `--- paths:`);
       var status = {
         hook: "not started",
         draws: 0,
-        buttons: 0,
-        touches: 0,
+        taps: "not started",
+        saved: 0,
         tree: ""
       };
       var typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
@@ -16780,87 +16835,16 @@ ${diag.barTree}`, `--- paths:`);
         describe2(el.props.children, depth + 1, out);
         return out;
       }
-      function fastButtons(el, depth) {
-        if (!el || typeof el !== "object" || depth > 8) return el;
-        if (Array.isArray(el)) {
-          var changed = false;
-          var next = el.map((c2) => {
-            var n2 = fastButtons(c2, depth);
-            if (n2 !== c2) changed = true;
-            return n2;
-          });
-          return changed ? next : el;
-        }
-        if (!el.props) return el;
-        var press = el.props.onPress;
-        if (typeof press === "function") {
-          status.buttons++;
-          var own = el.props.onPressIn, ownTouch = el.props.onTouchStart;
-          var open = (self, args) => {
-            if (Date.now() - touch.at < 400) return;
-            touch.at = Date.now();
-            touch.opened = true;
-            status.touches++;
-            noteOpened();
-            return press.apply(self, args);
-          };
-          return React32.cloneElement(el, {
-            onPressIn: function onPressIn() {
-              if (typeof own === "function") safe2(() => own.apply(this, arguments));
-              return open(this, arguments);
-            },
-            onTouchStart: function onTouchStart() {
-              if (typeof ownTouch === "function") safe2(() => ownTouch.apply(this, arguments));
-              return open(this, arguments);
-            },
-            // the normal "on lift" press still works, but never twice for one tap
-            onPress: function onPress() {
-              if (touch.opened) {
-                touch.opened = false;
-                return;
-              }
-              return press.apply(this, arguments);
-            }
-          });
-        }
-        var kids = el.props.children;
-        if (kids && typeof kids === "object") {
-          var n = fastButtons(kids, depth + 1);
-          if (n !== kids) return React32.cloneElement(el, null, ...Array.isArray(n) ? n : [
-            n
-          ]);
-        }
-        var inner = lookInside(el.type, depth);
-        if (inner) {
-          var props = Object.assign({}, el.props);
-          if (el.key != null) props.key = el.key;
-          if (el.ref != null) props.ref = el.ref;
-          return h(inner, props);
-        }
-        return el;
-      }
-      var touch = {
-        at: 0,
-        opened: false
-      };
-      var wrapped2 = /* @__PURE__ */ new Map();
-      function lookInside(type, depth) {
-        if (!type || typeof type === "string" || type === View55 || type === Text10 || type === Pressable11) return null;
-        if (wrapped2.has(type)) return wrapped2.get(type);
-        var base = type, memo2 = false;
-        if (typeof base === "object" && base.type && !base.render) {
-          memo2 = true;
-          base = base.type;
-        }
-        var W2 = null;
-        var finish = (res) => instant() ? safe2(() => fastButtons(res, depth + 1), res) : res;
-        if (typeof base === "function" && !(base.prototype && base.prototype.isReactComponent)) W2 = (props) => finish(base(props));
-        else if (base && typeof base.render === "function") W2 = React32.forwardRef((props, ref) => finish(base.render(props, ref)));
-        if (W2 && memo2) W2 = React32.memo(W2, type.compare || void 0);
-        wrapped2.set(type, W2);
-        return W2;
-      }
       var unpatches10 = [];
+      var tapFix = [];
+      function hookTaps() {
+        if (tapFix.length) return true;
+        var P3 = safe2(findPressability, null);
+        if (!P3) return false;
+        tapFix = fixMissedTaps(P3, patcher, instant, () => status.saved++);
+        status.taps = "ok";
+        return true;
+      }
       function hook2() {
         var mod = safe2(() => metro.findByProps("useHasSettingsBadge"), null);
         var comp = mod && mod.default;
@@ -16876,9 +16860,6 @@ ${diag.barTree}`, `--- paths:`);
           status.draws++;
           if (!status.tree) status.tree = safe2(() => describe2(res, 0, []).join("\n"), "");
           var out = res;
-          if (instant()) {
-            out = safe2(() => fastButtons(out, 0), out);
-          }
           if (lift()) out = safe2(() => React32.cloneElement(out, {
             style: [
               out.props && out.props.style,
@@ -16922,7 +16903,7 @@ ${diag.barTree}`, `--- paths:`);
             ReactNative: ReactNative2,
             ref: box.current,
             seconds: 30,
-            info: () => `hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, opened ${status.touches}, lift ${lift()}, instant ${instant()}`,
+            info: () => `hook ${status.hook}, draws ${status.draws}, fix ${instant() ? status.taps : "off"}, saved ${status.saved}, lift ${lift()}`,
             done: (text, taps) => {
               storage.scan = text;
               safe2(() => metro.common.clipboard.setString(text));
@@ -16991,13 +16972,13 @@ ${diag.barTree}`, `--- paths:`);
             fontSize: 16,
             fontWeight: "700"
           }
-        }, "Open on touch"), h(Text10, {
+        }, "Fix missed taps"), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, "Quests / Shop / Nitro / Settings open the moment you touch them, instead of when you lift your finger.")), h(Switch3, {
+        }, "Discord can wrongly think your finger left a button and ignore the tap, mostly on the bar at the bottom of your profile. This stops that.")), h(Switch3, {
           value: instant(),
           onValueChange: (v2) => {
             storage.instant = v2;
@@ -17046,9 +17027,9 @@ ${diag.barTree}`, `--- paths:`);
             fontSize: 12,
             marginTop: 12
           }
-        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons} \xB7 opened on touch: ${status.touches}`), h(Pressable11, {
+        }, `missed-tap fix: ${status.taps} \xB7 taps saved: ${status.saved} \xB7 bar: ${status.hook}`), h(Pressable11, {
           onPress: () => {
-            safe2(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, touches ${status.touches}
+            safe2(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
 ${status.tree}`));
             safe2(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
           },
@@ -17078,9 +17059,11 @@ ${status.tree}`));
       return {
         onLoad() {
           stopped = false;
-          var tries = 0;
+          var tries = 0, barDone = false;
           var loop = () => {
-            if (stopped || safe2(hook2, false)) return;
+            if (stopped) return;
+            if (!barDone) barDone = safe2(hook2, false);
+            if (safe2(hookTaps, false) && barDone) return;
             if (++tries < 60) timer2 = setTimeout(loop, 1e3);
           };
           loop();
@@ -17089,6 +17072,7 @@ ${status.tree}`));
           stopped = true;
           stopScan();
           if (timer2) clearTimeout(timer2);
+          tapFix.splice(0).forEach((u) => safe2(u));
           unpatches10.splice(0).forEach((u) => safe2(u));
         },
         settings: Settings13
@@ -17100,6 +17084,7 @@ ${status.tree}`));
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
+      init_misstap();
       init_scan();
     }
   });
@@ -17118,7 +17103,7 @@ ${status.tree}`));
       init_plugins3();
       init_shim();
       init_plugin2();
-      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Makes the Quests / Shop / Nitro / Settings bar on your profile open on the first touch (and can move it up).", plugin_default2));
+      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Stops taps on the buttons at the bottom of your profile from getting lost (and can move them up).", plugin_default2));
     }
   });
 
@@ -41057,7 +41042,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           };
         });
       };
-      var begin = (source, point, items, geometry, openMenu) => {
+      var begin = (source, point2, items, geometry, openMenu) => {
         var from = items.indexOf(source);
         if (from < 0) return;
         measureExit();
@@ -41068,8 +41053,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           items,
           from,
           target: from,
-          start: point,
-          point,
+          start: point2,
+          point: point2,
           openMenu
         };
         refresh();
@@ -41158,8 +41143,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         handlers: {
           onMove: move,
           onCancel: cancel2,
-          onDrop: (point) => {
-            move(point);
+          onDrop: (point2) => {
+            move(point2);
             finish(true);
           }
         }
@@ -41389,7 +41374,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             preview,
             offset: drag.offset(item.id),
             ...drag.handlers,
-            onStart: (point) => drag.begin(item, point, inFolder ? overlayFolder.children : items, {
+            onStart: (point2) => drag.begin(item, point2, inFolder ? overlayFolder.children : items, {
               columns: inFolder ? 3 : columns,
               columnStep: inFolder ? ITEM_WIDTH + 8 : columnStep,
               layout: inFolder ? "grid" : data2.layout,
@@ -41846,16 +41831,16 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       });
     };
   }
-  function hitsDropTarget(point, bounds) {
+  function hitsDropTarget(point2, bounds) {
     if (!bounds || ![
-      point.x,
-      point.y,
+      point2.x,
+      point2.y,
       bounds.x,
       bounds.y,
       bounds.width,
       bounds.height
     ].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) return false;
-    return point.x >= bounds.x - 8 && point.x <= bounds.x + bounds.width + 8 && point.y >= bounds.y - 8 && point.y <= bounds.y + bounds.height + 8;
+    return point2.x >= bounds.x - 8 && point2.x <= bounds.x + bounds.width + 8 && point2.y >= bounds.y - 8 && point2.y <= bounds.y + bounds.height + 8;
   }
   var import_chroma_js6, import_react43, Native, useStore2, DOCK_PADDING, DOCK_ITEM_GAP, DOCK_REST_OFFSET, BORDER_WIDTH, ICON_SIZE, ITEM_WIDTH, ITEM_GAP, SIDE_PADDING, FLOATING_YOU_BAR, YOU_BAR_JOIN_DEPTH, FLOATING_PANEL_STYLE, FLOATING_FOLDER_STYLE, LONG_PRESS_MS, CENTER, ROW, EMPTY_SNAPSHOT, useStyles15, initials;
   var init_surface = __esm({

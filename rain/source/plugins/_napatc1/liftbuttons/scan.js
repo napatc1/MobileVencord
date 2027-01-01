@@ -5,7 +5,7 @@ let active = null;
 const safe = (fn, fb) => { try { const r = fn(); return r === undefined ? fb : r; } catch { return fb; } };
 
 /** Looks through files Discord has already opened. Never opens new ones. */
-function findLoaded(test) {
+export function findLoaded(test) {
   const mods = window.modules;
   for (const id in mods) {
     const m = mods[id];
@@ -68,9 +68,6 @@ function describe(f) {
 }
 
 export const scanning = () => !!active;
-/** Called by the plugin when it opens a button itself. */
-export const noteOpened = () => { if (active) active.note("LIFT-OPENED"); };
-
 export function startScan({ patcher, ReactNative, ref, seconds, info, done }) {
   if (active) return false;
   const emitter = findLoaded((e) => "RawEventEmitter" in e ? e.RawEventEmitter : typeof safe(() => ownValue(e, "default").addListener) === "function" && safe(() => ownValue(e, "default").constructor.name) === "RawEventEmitter" ? e.default : null);
