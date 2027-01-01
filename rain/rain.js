@@ -151,7 +151,7 @@
         }
         var workingRetVal = [
           ...patch.i.values()
-        ].reduce((prev, current) => (...args) => current.call(ctxt, args, prev), origFunc)(...funcArgs);
+        ].reduce((prev, current2) => (...args) => current2.call(ctxt, args, prev), origFunc)(...funcArgs);
         for (var hook1 of patch.a.values()) workingRetVal = hook1.call(ctxt, funcArgs, workingRetVal) ?? workingRetVal;
         for (var cleanup of patch.c) cleanup();
         patch.c = [];
@@ -795,11 +795,11 @@
     return id === void 0 ? null : exportsOf(id);
   }
   function onPathLoaded(test, cb) {
-    var set = typeof test === "string" ? /* @__PURE__ */ new Set([
+    var set2 = typeof test === "string" ? /* @__PURE__ */ new Set([
       test
     ]) : Array.isArray(test) ? new Set(test) : null;
     var entry = {
-      matches: set ? (p53) => set.has(p53) : (p53) => test.test(p53),
+      matches: set2 ? (p53) => set2.has(p53) : (p53) => test.test(p53),
       cb
     };
     listeners.add(entry);
@@ -938,15 +938,15 @@
         await: (name, parent, cb, once) => fn.await(name, parent, wrap(owner, cb), once)
       });
     };
-    var inner = (cb) => function(args, orig) {
+    var inner2 = (cb) => function(args, orig) {
       if (!on) return cb.call(this, args, orig);
       var discord = function discord2(...a) {
         return timed("", () => orig.apply(this, a));
       };
       return timed(owner, () => cb.call(this, args, discord));
     };
-    var instead56 = Object.assign((name, parent, cb, once) => instead(name, parent, inner(cb), once), {
-      await: (name, parent, cb, once) => instead.await(name, parent, inner(cb), once)
+    var instead56 = Object.assign((name, parent, cb, once) => instead(name, parent, inner2(cb), once), {
+      await: (name, parent, cb, once) => instead.await(name, parent, inner2(cb), once)
     });
     return {
       after: simple(after),
@@ -2554,11 +2554,11 @@
       createStoreImpl = (createState) => {
         var state2;
         var listeners3 = /* @__PURE__ */ new Set();
-        var setState = (partial, replace) => {
+        var setState = (partial, replace2) => {
           var nextState = typeof partial === "function" ? partial(state2) : partial;
           if (!Object.is(nextState, state2)) {
             var previousState = state2;
-            state2 = (replace != null ? replace : typeof nextState !== "object" || nextState === null) ? nextState : Object.assign({}, state2, nextState);
+            state2 = (replace2 != null ? replace2 : typeof nextState !== "object" || nextState === null) ? nextState : Object.assign({}, state2, nextState);
             listeners3.forEach((listener) => listener(state2, previousState));
           }
         };
@@ -2592,15 +2592,15 @@
 
   // node_modules/zustand/esm/react.mjs
   function useStore(api, selector = identity) {
-    var slice2 = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
+    var slice3 = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
       api,
       selector
     ]), import_react.default.useCallback(() => selector(api.getInitialState()), [
       api,
       selector
     ]));
-    import_react.default.useDebugValue(slice2);
-    return slice2;
+    import_react.default.useDebugValue(slice3);
+    return slice3;
   }
   var import_react, identity, createImpl, create2;
   var init_react = __esm({
@@ -2663,7 +2663,7 @@
     "node_modules/zustand/esm/middleware.mjs"() {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      subscribeWithSelectorImpl = (fn) => (set, get, api) => {
+      subscribeWithSelectorImpl = (fn) => (set2, get, api) => {
         var origSubscribe = api.subscribe;
         api.subscribe = (selector, optListener, options) => {
           var listener = selector;
@@ -2683,7 +2683,7 @@
           }
           return origSubscribe(listener);
         };
-        var initialState = fn(set, get, api);
+        var initialState = fn(set2, get, api);
         return initialState;
       };
       subscribeWithSelector = subscribeWithSelectorImpl;
@@ -2712,7 +2712,7 @@
           };
         }
       };
-      persistImpl = (config, baseOptions) => (set, get, api) => {
+      persistImpl = (config, baseOptions) => (set2, get, api) => {
         var options = {
           storage: createJSONStorage(() => globalThis.localStorage),
           partialize: (state2) => state2,
@@ -2731,7 +2731,7 @@
         if (!storage) {
           return config((...args) => {
             console.warn(`[zustand persist middleware] Unable to update item '${options.name}', the given storage is currently unavailable.`);
-            set(...args);
+            set2(...args);
           }, get, api);
         }
         var setItem = () => {
@@ -2744,12 +2744,12 @@
           });
         };
         var savedSetState = api.setState;
-        api.setState = (state2, replace) => {
-          savedSetState(state2, replace);
+        api.setState = (state2, replace2) => {
+          savedSetState(state2, replace2);
           return setItem();
         };
         var configResult = config((...args) => {
-          set(...args);
+          set2(...args);
           return setItem();
         }, get, api);
         api.getInitialState = () => configResult;
@@ -2799,7 +2799,7 @@
             }
             var [migrated, migratedState] = migrationResult;
             stateFromStorage = options.merge(migratedState, (_a2 = get()) != null ? _a2 : configResult);
-            set(stateFromStorage, true);
+            set2(stateFromStorage, true);
             if (migrated) {
               return setItem();
             }
@@ -2879,14 +2879,14 @@
     })();
   }
   function createPluginStore(pluginName, initialState) {
-    var useStore3 = create2()(persist((set) => ({
+    var useStore3 = create2()(persist((set2) => ({
       ...initialState,
       _hasHydrated: false,
-      updateSettings: (newSettings) => set((state2) => ({
+      updateSettings: (newSettings) => set2((state2) => ({
         ...state2,
         ...newSettings
       })),
-      setHasHydrated: (state2) => set({
+      setHasHydrated: (state2) => set2({
         _hasHydrated: state2
       })
     }), {
@@ -3013,7 +3013,7 @@
       init_middleware();
       init_loader();
       init_storage();
-      useSettings = create2()(persist((set) => ({
+      useSettings = create2()(persist((set2) => ({
         debuggerUrl: "",
         devToolsUrl: "",
         hotReloadThemeUrl: "",
@@ -3043,11 +3043,11 @@
         },
         pinnedPlugins: [],
         experimentsConfirmed: false,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        togglePinnedPlugin: (id) => set((state2) => {
+        togglePinnedPlugin: (id) => set2((state2) => {
           var pinned = state2.pinnedPlugins || [];
           if (pinned.includes(id)) {
             return {
@@ -3066,13 +3066,13 @@
         name: "rain-settings",
         storage: createJSONStorage(() => createFileStorage("rain/RAIN_SETTINGS"))
       }));
-      useLoaderConfig = create2()(persist((set) => ({
+      useLoaderConfig = create2()(persist((set2) => ({
         customLoadUrl: {
           enabled: false,
           url: "http://localhost:4040/rain.js"
         },
         loadReactDevTools: false,
-        updateLoaderConfig: (newConfig) => set((state2) => ({
+        updateLoaderConfig: (newConfig) => set2((state2) => ({
           ...state2,
           ...newConfig
         }))
@@ -4067,14 +4067,14 @@
       init_stores();
       init_esm();
       init_middleware();
-      useAuthorizationStore = create2()(persist((set, get) => ({
+      useAuthorizationStore = create2()(persist((set2, get) => ({
         token: void 0,
         tokens: {},
         _hasHydrated: false,
         init() {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               token: get().tokens[userId]
             });
           }
@@ -4082,7 +4082,7 @@
         setToken(token) {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               token,
               tokens: {
                 ...get().tokens,
@@ -4092,11 +4092,11 @@
           }
         },
         isAuthorized: () => !!get().token,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -4121,7 +4121,7 @@
       init_stores();
       init_esm();
       init_middleware();
-      useCacheStore = create2()(persist((set, get) => ({
+      useCacheStore = create2()(persist((set2, get) => ({
         data: void 0,
         at: void 0,
         dir: {},
@@ -4130,7 +4130,7 @@
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
             var { data: data2, at } = get().dir[userId] ?? {};
-            set({
+            set2({
               data: data2,
               at
             });
@@ -4139,7 +4139,7 @@
         updateData(data2, at) {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               data: data2,
               at,
               dir: {
@@ -4153,11 +4153,11 @@
           }
         },
         hasData: () => !!get().data && !!get().at,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -4618,11 +4618,11 @@
       init_utils();
       init_esm();
       init_middleware();
-      useFonts = create2()(persist((set, get) => ({
+      useFonts = create2()(persist((set2, get) => ({
         fonts: {},
         _hasHydrated: false,
         setFont: (name, font) => {
-          set((state2) => ({
+          set2((state2) => ({
             fonts: {
               ...state2.fonts,
               [name]: font
@@ -4630,7 +4630,7 @@
           }));
         },
         removeFont: (name) => {
-          set((state2) => {
+          set2((state2) => {
             var newFonts = {
               ...state2.fonts
             };
@@ -4641,7 +4641,7 @@
           });
         },
         setSelected: (name) => {
-          set((state2) => {
+          set2((state2) => {
             var newFonts = {
               ...state2.fonts
             };
@@ -4656,7 +4656,7 @@
           });
         },
         setHasHydrated: (state2) => {
-          set({
+          set2({
             _hasHydrated: state2
           });
         }
@@ -4747,24 +4747,24 @@
       init_storage();
       init_esm();
       init_middleware();
-      useColorsPref = create2()(persist((set) => ({
+      useColorsPref = create2()(persist((set2) => ({
         selected: null,
         customBackground: null,
         iconsEnabled: true,
         _hasHydrated: false,
-        setType: (type) => set({
+        setType: (type) => set2({
           type
         }),
-        setCustomBackground: (background) => set({
+        setCustomBackground: (background) => set2({
           customBackground: background
         }),
-        setSelected: (selected) => set({
+        setSelected: (selected) => set2({
           selected
         }),
-        setIconsEnabled: (enabled) => set({
+        setIconsEnabled: (enabled) => set2({
           iconsEnabled: enabled
         }),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -4937,9 +4937,9 @@
       init_storage();
       init_esm();
       init_middleware();
-      useCacheStore2 = create2()(persist((set) => ({
+      useCacheStore2 = create2()(persist((set2) => ({
         iconpacks: {},
-        setIconpack: (id, data2) => set((state2) => ({
+        setIconpack: (id, data2) => set2((state2) => ({
           iconpacks: {
             ...state2.iconpacks,
             [id]: data2
@@ -6002,11 +6002,11 @@
       init_parser();
       init_preferences();
       init_updater();
-      useThemes = create2()(persist((set, get) => ({
+      useThemes = create2()(persist((set2, get) => ({
         themes: {},
         _hasHydrated: false,
         setTheme: (id, theme) => {
-          set((state2) => ({
+          set2((state2) => ({
             themes: {
               ...state2.themes,
               [id]: theme
@@ -6016,7 +6016,7 @@
         removeTheme: (id) => _async_to_generator(function* () {
           var theme = get().themes[id];
           if (theme?.selected) yield get().selectTheme(null);
-          set((state2) => {
+          set2((state2) => {
             var newThemes = {
               ...state2.themes
             };
@@ -6030,7 +6030,7 @@
         selectTheme: (id, write = true) => _async_to_generator(function* () {
           var { themes: themes2 } = get();
           var theme = id ? themes2[id] : null;
-          set((state2) => {
+          set2((state2) => {
             var newThemes = {
               ...state2.themes
             };
@@ -6120,7 +6120,7 @@
           var { themes: themes2 } = get();
           yield allSettled(Object.keys(themes2).map((id) => get().fetchTheme(id, currentTheme2?.id === id)));
         })(),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.1302";
+      BUILD = "2027-01-01.1432";
     }
   });
 
@@ -9359,22 +9359,22 @@
     var randomHearts = (0, import_react7.useMemo)(() => {
       var _loop2 = function(i2) {
         var size = minSize + Math.random() * (maxSize - minSize);
-        var top2 = void 0;
+        var top3 = void 0;
         var left = void 0;
         var attempts = 0;
         var maxAttempts = 50;
         do {
-          top2 = margin + Math.random() * (cardHeight - size - margin * 2);
+          top3 = margin + Math.random() * (cardHeight - size - margin * 2);
           left = margin + Math.random() * (cardWidth - size - margin * 2);
           attempts++;
         } while (attempts < maxAttempts && hearts.some((h) => {
-          var dx = Math.abs(top2 - h.top);
+          var dx = Math.abs(top3 - h.top);
           var dy = Math.abs(left - h.left);
           var minDist = (size + h.size) / 2 + 5;
           return dx < minDist && dy < minDist;
         }));
         hearts.push({
-          top: top2,
+          top: top3,
           left,
           size,
           opacity: 0.08 + Math.random() * 0.1
@@ -10101,7 +10101,7 @@
             },
             {
               key: "indexes",
-              set: function set(indexes) {
+              set: function set2(indexes) {
                 return this._indexes = indexes;
               }
             },
@@ -10119,7 +10119,7 @@
             },
             {
               key: "score",
-              set: function set(score) {
+              set: function set2(score) {
                 this._score = denormalizeScore(score);
               }
             }
@@ -10141,7 +10141,7 @@
             },
             {
               key: "score",
-              set: function set(score) {
+              set: function set2(score) {
                 this._score = denormalizeScore(score);
               }
             }
@@ -12718,7 +12718,7 @@
           },
           {
             key: "set",
-            value: function set(t, e, r) {
+            value: function set2(t, e, r) {
               var n = t[e];
               if (r !== n) {
                 var i = g(r, e, this);
@@ -14380,8 +14380,46 @@ Type: ${asset.type}`,
       init_promiseAllSettled();
       init_storage();
       ({ useStore: useBatterySettings, settings: batterySettings } = createPluginStore("napatc1.batterysaver", {
-        still: true
+        still: true,
+        calm: true,
+        motionBefore: "",
+        group: true
       }));
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/calm.ts
+  function set(value) {
+    var actions = findByProps("setPrefersReducedMotion");
+    if (typeof actions?.setPrefersReducedMotion === "function") actions.setPrefersReducedMotion(value);
+    else FluxDispatcher.dispatch({
+      type: "ACCESSIBILITY_SET_PREFERS_REDUCED_MOTION",
+      prefersReducedMotion: value
+    });
+  }
+  function applyCalm() {
+    if (!batterySettings.calm || batterySettings.motionBefore) return;
+    var now = current();
+    if (!now) return;
+    batterySettings.motionBefore = now;
+    if (now !== "reduce") set("reduce");
+  }
+  function undoCalm() {
+    var before55 = batterySettings.motionBefore;
+    if (!before55) return;
+    batterySettings.motionBefore = "";
+    if (before55 !== "reduce" && current() === "reduce") set(before55);
+  }
+  var current;
+  var init_calm = __esm({
+    "src/plugins/_napatc1/batterysaver/calm.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_metro();
+      init_common();
+      init_storage5();
+      current = () => findByStoreName("AccessibilityStore")?.rawPrefersReducedMotion;
     }
   });
 
@@ -14430,6 +14468,264 @@ Type: ${asset.type}`,
     }
   });
 
+  // src/plugins/_napatc1/batterysaver/group.ts
+  function send() {
+    timer2 = null;
+    var list = [];
+    if (presences.size) list.push({
+      type: "PRESENCE_UPDATES",
+      updates: [
+        ...presences.values()
+      ]
+    });
+    for (var t of typing.values()) list.push(t);
+    presences.clear();
+    typing.clear();
+    if (!list.length) return;
+    groupStats.sent += list.length;
+    var all = () => {
+      for (var e of list) {
+        ours.add(e);
+        try {
+          FluxDispatcher.dispatch(e);
+        } catch (err) {
+          console.error("[Battery Saver] update failed", err);
+        }
+      }
+    };
+    var emitter = list.length > 1 ? findByProps("batched", "emitReactOnce") : null;
+    if (typeof emitter?.batched === "function") emitter.batched(all);
+    else all();
+  }
+  function later(tries = 0) {
+    timer2 = setTimeout(() => {
+      var began = Date.now();
+      timer2 = setTimeout(() => {
+        if (Date.now() - began > CHECK + 60 && tries < MAX_TRIES) later(tries + 1);
+        else send();
+      }, CHECK);
+    }, tries ? 250 : WAIT);
+  }
+  function onEvent(e) {
+    switch (e.type) {
+      case "PRESENCE_UPDATES": {
+        if (ours.has(e) || !batterySettings.group || !Array.isArray(e.updates) || !e.updates.every(userOf)) return;
+        for (var u of e.updates) {
+          var key = presenceKey(u.guildId, userOf(u));
+          presences.delete(key);
+          presences.set(key, u);
+        }
+        break;
+      }
+      case "TYPING_START":
+        if (ours.has(e) || !batterySettings.group || !e.channelId || !e.userId) return;
+        typing.set(typingKey(e.channelId, e.userId), {
+          ...e
+        });
+        break;
+      case "TYPING_STOP":
+        typing.delete(typingKey(e.channelId, e.userId));
+        return;
+      case "MESSAGE_CREATE":
+        if (typing.size) typing.delete(typingKey(e.channelId, e.message?.author?.id));
+        return;
+      // these bring fresher statuses than the ones we're holding
+      case "GUILD_MEMBER_LIST_UPDATE":
+        if (presences.size) {
+          for (var op of e.ops ?? []) for (var i of op?.items ?? (op?.item ? [
+            op.item
+          ] : [])) if (i?.member?.user) presences.delete(presenceKey(e.guildId, i.member.user.id));
+        }
+        return;
+      case "PRESENCES_REPLACE":
+      case "CONNECTION_OPEN":
+      case "LOGOUT":
+        presences.clear();
+        if (e.type !== "PRESENCES_REPLACE") typing.clear();
+        return;
+      default:
+        return;
+    }
+    groupStats.held++;
+    if (timer2 == null) later();
+    return false;
+  }
+  function startGrouping() {
+    off ??= intercept(onEvent);
+  }
+  function stopGrouping() {
+    off?.();
+    off = null;
+    if (timer2 != null) clearTimeout(timer2);
+    send();
+  }
+  var WAIT, CHECK, MAX_TRIES, presences, typing, ours, timer2, off, groupStats, userOf, presenceKey, typingKey;
+  var init_group = __esm({
+    "src/plugins/_napatc1/batterysaver/group.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_flux();
+      init_metro();
+      init_common();
+      init_storage5();
+      WAIT = 1500;
+      CHECK = 60;
+      MAX_TRIES = 4;
+      presences = /* @__PURE__ */ new Map();
+      typing = /* @__PURE__ */ new Map();
+      ours = /* @__PURE__ */ new WeakSet();
+      timer2 = null;
+      off = null;
+      groupStats = {
+        held: 0,
+        sent: 0
+      };
+      userOf = (u) => u?.user?.id ?? u?.userId;
+      presenceKey = (guildId, userId) => `${guildId ?? "@me"}:${userId}`;
+      typingKey = (channelId, userId) => `${channelId}:${userId}`;
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/inside.ts
+  function measure(fn, done) {
+    var before55 = inner;
+    inner = 0;
+    var began = clock2();
+    try {
+      return fn();
+    } finally {
+      var all = clock2() - began;
+      done(all - inner);
+      inner = before55 + all;
+    }
+  }
+  function replace(obj, name, make) {
+    var orig = obj?.[name];
+    if (typeof orig !== "function") return;
+    var own = Object.prototype.hasOwnProperty.call(obj, name);
+    var mine = make(orig);
+    try {
+      obj[name] = mine;
+    } catch (unused) {
+      return;
+    }
+    undo.push(() => {
+      if (obj[name] !== mine) return;
+      if (own) obj[name] = orig;
+      else delete obj[name];
+    });
+  }
+  function startInside() {
+    var _loop2 = function(name2, set3) {
+      replace(emitter, name2, (orig) => function(...args) {
+        var names = [];
+        try {
+          for (var s of this[set3]) if (names.length < 3) names.push(nameOf(s));
+        } catch (unused) {
+        }
+        var key = names.join("+") || "other";
+        return measure(() => orig.apply(this, args), (ms) => {
+          add(screens, key, ms);
+          note(`screen:${key}`, ms);
+        });
+      });
+    };
+    stopInside();
+    events = {};
+    stores = {};
+    screens = {};
+    slice2 = {};
+    inner = 0;
+    memory = stats();
+    replace(FluxDispatcher, "_dispatch", (orig) => function(action, trace, ...rest) {
+      if (typeof trace !== "function") return orig.call(this, action, trace, ...rest);
+      var type = String(action?.type);
+      return orig.call(this, action, (name2, fn) => trace(name2, () => measure(fn, (ms) => {
+        add(events, type, ms);
+        add(stores, name2, ms);
+        note(type, ms);
+      })), ...rest);
+    });
+    var emitter = findByProps("batched", "emitReactOnce");
+    for (var [name, set2] of [
+      [
+        "emitNonReactOnce",
+        "changedStores"
+      ],
+      [
+        "emitReactOnce",
+        "reactChangedStores"
+      ]
+    ]) _loop2(name, set2);
+  }
+  function stopInside() {
+    for (var u of undo.splice(0)) u();
+  }
+  function insideSlice() {
+    var out = Object.entries(slice2).filter(([, ms]) => ms >= 15).sort((a, b3) => b3[1] - a[1]).slice(0, 3).map(([k, ms]) => `${k} ${Math.round(ms)}`).join(", ");
+    slice2 = {};
+    return out;
+  }
+  function insideReport() {
+    var sum = (t) => Math.round(Object.values(t).reduce((n, v2) => n + v2.ms, 0));
+    var lines = [
+      `discord data ${sum(events)}ms: ${top2(events, 10)}`,
+      `discord stores: ${top2(stores, 10)}`,
+      `discord screen updates ${sum(screens)}ms: ${top2(screens, 8)}`
+    ];
+    var now = stats();
+    if (now) {
+      var diff = (k) => Number(now[k] ?? 0) - Number(memory?.[k] ?? 0);
+      lines.push(`memory: ${Math.round(Number(now.js_allocatedBytes ?? 0) / 1048576)} of ${Math.round(Number(now.js_heapSize ?? 0) / 1048576)} MB, cleanups ${diff("js_numGCs")} taking ${Math.round(diff("js_gcTime") * 1e3)}ms`);
+    }
+    return lines;
+  }
+  var clock2, events, stores, screens, slice2, undo, memory, stats, add, inner, note, nameOf, top2;
+  var init_inside = __esm({
+    "src/plugins/_napatc1/batterysaver/inside.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_metro();
+      init_common();
+      clock2 = globalThis.nativePerformanceNow ?? (() => globalThis.performance?.now?.() ?? Date.now());
+      events = {};
+      stores = {};
+      screens = {};
+      slice2 = {};
+      undo = [];
+      memory = null;
+      stats = () => {
+        try {
+          return globalThis.HermesInternal?.getInstrumentedStats?.() ?? null;
+        } catch (unused) {
+          return null;
+        }
+      };
+      add = (to, key, ms) => {
+        var t = to[key] ??= {
+          ms: 0,
+          n: 0
+        };
+        t.ms += ms;
+        t.n++;
+      };
+      inner = 0;
+      note = (key, ms) => {
+        slice2[key] = (slice2[key] ?? 0) + ms;
+      };
+      nameOf = (s) => {
+        try {
+          return String(s?.getName?.() ?? "?");
+        } catch (unused) {
+          return "?";
+        }
+      };
+      top2 = (t, max) => Object.entries(t).filter(([, v2]) => v2.ms >= 3).sort((a, b3) => b3[1].ms - a[1].ms).slice(0, max).map(([k, v2]) => `${k} ${Math.round(v2.ms)}ms/${v2.n}x`).join(", ") || "none";
+    }
+  });
+
   // src/plugins/_napatc1/batterysaver/test.ts
   function voiceState() {
     try {
@@ -14445,17 +14741,19 @@ Type: ${asset.type}`,
       var counts = {};
       var slow = [];
       var recent = [];
-      var events = 0, late = 0, freezes = 0, worst = 0;
+      var events2 = 0, late = 0, freezes = 0, worst = 0;
       var began = Date.now();
       var last2 = began;
-      var off = intercept((e) => {
-        events++;
+      var off2 = intercept((e) => {
+        events2++;
         if (recent.length < 40) recent.push(e.type);
         counts[e.type] = (counts[e.type] ?? 0) + 1;
         return void 0;
       });
       startProfile();
-      var timer2 = setInterval(() => {
+      startInside();
+      var held = groupStats.held, sent = groupStats.sent;
+      var timer4 = setInterval(() => {
         var now = Date.now();
         var extra = Math.max(0, now - last2 - TICK);
         last2 = now;
@@ -14464,27 +14762,30 @@ Type: ${asset.type}`,
         ].slice(0, 4).join("+") || "drawing";
         recent = [];
         var who = takeSlice();
+        var part = insideSlice();
         if (extra > 5e3) return;
         if (extra > 8) late += extra;
         if (extra > 100) {
           freezes++;
-          if (slow.length < 10) slow.push(`${extra}ms ${during}${who ? ` [${who}]` : ""}`);
+          if (slow.length < 10) slow.push(`${extra}ms ${during}${part ? ` {${part}}` : ""}${who ? ` [${who}]` : ""}`);
         }
         worst = Math.max(worst, extra);
         if (now - began >= SECONDS * 1e3) finish();
       }, TICK);
       var stop3 = cancel = () => {
-        clearInterval(timer2);
-        off();
+        clearInterval(timer4);
+        off2();
         stopProfile();
+        stopInside();
         if (cancel === stop3) cancel = null;
       };
       function finish() {
         var plugins = stopProfile();
+        var discord = insideReport();
         stop3();
         var seconds = (Date.now() - began) / 1e3;
         var busy = Math.min(100, Math.round(late / seconds / 10));
-        var top2 = Object.entries(counts).sort((a, b3) => b3[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
+        var top3 = Object.entries(counts).sort((a, b3) => b3[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
         var { settings: settings3 } = usePluginSettings.getState();
         var on2 = [
           ...pluginInstances.keys()
@@ -14494,13 +14795,15 @@ Type: ${asset.type}`,
           freezes,
           worst,
           text: [
-            `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events / seconds)} events/s`,
+            `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events2 / seconds)} events/s`,
             `freezes: ${slow.join(", ") || "none"}`,
+            ...discord,
+            `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} \xB7 calm ${batterySettings.calm} \xB7 group ${batterySettings.group}`,
             `plugin time: ${plugins.times.join(", ") || "none"}`,
             `full searches: ${plugins.searches.join(", ") || "none"}`,
             `build: ${BUILD}`,
             `voice: ${voiceState()}`,
-            `top events: ${top2.join(", ")}`,
+            `top events: ${top3.join(", ")}`,
             `plugins on (${on2.length}): ${on2.join(", ")}`
           ].join("\n")
         });
@@ -14517,6 +14820,9 @@ Type: ${asset.type}`,
       init_profile();
       init_metro();
       init_build();
+      init_group();
+      init_inside();
+      init_storage5();
       init_plugins3();
       SECONDS = 20;
       TICK = 50;
@@ -14529,7 +14835,7 @@ Type: ${asset.type}`,
 
   // src/plugins/_napatc1/batterysaver/settings.tsx
   function Settings() {
-    var { still: still2 } = useBatterySettings();
+    var { still: still2, calm, group } = useBatterySettings();
     var [, force] = React2.useReducer((x2) => x2 + 1, 0);
     var mounted = React2.useRef(true);
     React2.useEffect(() => () => {
@@ -14563,6 +14869,43 @@ Type: ${asset.type}`,
         children: label
       })
     });
+    var toggle = (title, about, value, onChange) => /* @__PURE__ */ jsxs(View24, {
+      style: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 18
+      },
+      children: [
+        /* @__PURE__ */ jsxs(View24, {
+          style: {
+            flex: 1,
+            paddingRight: 12
+          },
+          children: [
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                color: C3.text,
+                fontSize: 16,
+                fontWeight: "700"
+              },
+              children: title
+            }),
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                color: C3.sub,
+                fontSize: 13,
+                marginTop: 2
+              },
+              children: about
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx(Switch, {
+          value,
+          onValueChange: onChange
+        })
+      ]
+    });
     return /* @__PURE__ */ jsxs(ScrollView15, {
       style: {
         flex: 1
@@ -14572,43 +14915,16 @@ Type: ${asset.type}`,
         paddingBottom: 60
       },
       children: [
-        /* @__PURE__ */ jsxs(View24, {
-          style: {
-            flexDirection: "row",
-            alignItems: "center"
-          },
-          children: [
-            /* @__PURE__ */ jsxs(View24, {
-              style: {
-                flex: 1,
-                paddingRight: 12
-              },
-              children: [
-                /* @__PURE__ */ jsx(Text3, {
-                  style: {
-                    color: C3.text,
-                    fontSize: 16,
-                    fontWeight: "700"
-                  },
-                  children: "Still pictures"
-                }),
-                /* @__PURE__ */ jsx(Text3, {
-                  style: {
-                    color: C3.sub,
-                    fontSize: 13,
-                    marginTop: 2
-                  },
-                  children: "Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere."
-                })
-              ]
-            }),
-            /* @__PURE__ */ jsx(Switch, {
-              value: still2,
-              onValueChange: (v2) => {
-                batterySettings.still = v2;
-              }
-            })
-          ]
+        toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", calm, (v2) => {
+          batterySettings.calm = v2;
+          if (v2) applyCalm();
+          else undoCalm();
+        }),
+        toggle("Fewer screen updates", "Online status and typing show up together, about 2 seconds later.", group, (v2) => {
+          batterySettings.group = v2;
+        }),
+        toggle("Still pictures", "Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere.", still2, (v2) => {
+          batterySettings.still = v2;
         }),
         /* @__PURE__ */ jsx(Text3, {
           style: {
@@ -14668,6 +14984,7 @@ Type: ${asset.type}`,
       init_jsxRuntime();
       init_toasts();
       init_common();
+      init_calm();
       init_storage5();
       init_test();
       ({ View: View24, Text: Text3, Pressable: Pressable3, ScrollView: ScrollView15, Switch } = ReactNative);
@@ -14736,19 +15053,21 @@ Type: ${asset.type}`,
   __export(batterysaver_exports, {
     default: () => batterysaver_default
   });
-  var batterysaver_default;
+  var timer3, batterysaver_default;
   var init_batterysaver = __esm({
     "src/plugins/_napatc1/batterysaver/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_plugins3();
+      init_calm();
+      init_group();
       init_settings5();
       init_still();
       init_test();
       batterysaver_default = definePlugin({
         name: "Battery Saver",
-        description: "Stops avatars, server icons and decorations from animating, and has a 20-second test that finds what's making Discord slow.",
+        description: "Makes Discord lighter: no animations, still pictures, fewer screen updates. Also has a 20-second test that finds what's making it slow.",
         author: [
           {
             name: "napatc1",
@@ -14756,10 +15075,17 @@ Type: ${asset.type}`,
           }
         ],
         id: "napatc1.batterysaver",
-        version: "1.0.0",
+        version: "1.1.0",
         settings: Settings,
-        start: startStillImages,
+        start() {
+          startStillImages();
+          startGrouping();
+          timer3 = setTimeout(applyCalm, 6e3);
+        },
         stop() {
+          clearTimeout(timer3);
+          stopGrouping();
+          undoCalm();
           stopTest();
           stopStillImages();
         }
@@ -14911,7 +15237,7 @@ Type: ${asset.type}`,
         column: "not started",
         nav: "unused"
       };
-      var stats = {
+      var stats2 = {
         renders: 0,
         previewPatched: 0,
         hostAttached: 0,
@@ -15034,15 +15360,15 @@ Type: ${asset.type}`,
           if (internalToggle) return;
           setTimeout(() => {
             safe2(() => {
-              if (storage.column && (stats.hostMounted || stats.alertMode !== "failed")) {
+              if (storage.column && (stats2.hostMounted || stats2.alertMode !== "failed")) {
                 if (isExpanded(thisId)) toggle(thisId);
-                if (stats.hostMounted) setOpenFolder(openFolderId === thisId ? null : thisId);
+                if (stats2.hostMounted) setOpenFolder(openFolderId === thisId ? null : thisId);
                 else if (!openFolderView(thisId) && isExpanded(thisId) === false) toggle(thisId);
                 return;
               }
               if (storage.column && !warnedNoHost) {
                 warnedNoHost = true;
-                toast(`BetterFolders: column not ready, opening normally (gc ${status.hideIcons.startsWith("hooked") ? "found" : "missing"}, renders ${stats.renders}, attached ${stats.hostAttached})`);
+                toast(`BetterFolders: column not ready, opening normally (gc ${status.hideIcons.startsWith("hooked") ? "found" : "missing"}, renders ${stats2.renders}, attached ${stats2.hostAttached})`);
               }
               if (!storage.autoCollapse || !isExpanded(thisId)) return;
               (getFolders() || []).filter((f) => f.folderId && f.folderId !== thisId && isExpanded(f.folderId)).forEach(({ folderId }) => toggle(folderId));
@@ -15212,7 +15538,7 @@ Type: ${asset.type}`,
           A.close();
           return true;
         }, false);
-        stats.lastClose = ok ? "closed" : "close failed (alerts module not found)";
+        stats2.lastClose = ok ? "closed" : "close failed (alerts module not found)";
       }
       function ColumnAlert({ folderId }) {
         var [open, setOpen] = React32.useState(true);
@@ -15237,14 +15563,14 @@ Type: ${asset.type}`,
         };
         React32.useEffect(() => {
           if (!folder) {
-            stats.lastPopup = "folder not found";
+            stats2.lastPopup = "folder not found";
             close(true);
             return void 0;
           }
           var watchdog = setTimeout(() => {
             if (shown.current || closed.current) return;
             storage.columnFails = (storage.columnFails || 0) + 1;
-            stats.lastPopup = `column didn't appear (fail ${storage.columnFails})`;
+            stats2.lastPopup = `column didn't appear (fail ${storage.columnFails})`;
             if (storage.columnFails >= 2) {
               storage.column = false;
               storage.columnAutoOff = true;
@@ -15253,7 +15579,7 @@ Type: ${asset.type}`,
             close(true);
           }, 1500);
           var idle = setTimeout(() => {
-            stats.lastPopup = "closed after 20 s idle";
+            stats2.lastPopup = "closed after 20 s idle";
             close(false);
           }, 2e4);
           return () => {
@@ -15262,9 +15588,9 @@ Type: ${asset.type}`,
           };
         }, []);
         if (!open || !folder) return null;
-        var measure = () => safe2(() => rootRef.current.measureInWindow((x2, y2) => {
+        var measure2 = () => safe2(() => rootRef.current.measureInWindow((x2, y2) => {
           if (typeof x2 !== "number" || typeof y2 !== "number") return;
-          stats.popupOrigin = `${Math.round(x2)},${Math.round(y2)}`;
+          stats2.popupOrigin = `${Math.round(x2)},${Math.round(y2)}`;
           if (Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5) setOffset((o) => ({
             x: o.x + x2,
             y: o.y + y2
@@ -15272,7 +15598,7 @@ Type: ${asset.type}`,
         }));
         return h(Pressable11, {
           ref: rootRef,
-          onLayout: measure,
+          onLayout: measure2,
           onPress: () => close(false),
           style: {
             width: win.width,
@@ -15295,7 +15621,7 @@ Type: ${asset.type}`,
             if (w > 0 && !shown.current) {
               shown.current = true;
               storage.columnFails = 0;
-              stats.lastPopup = "column shown (inline)";
+              stats2.lastPopup = "column shown (inline)";
             }
           }
         })));
@@ -15431,7 +15757,7 @@ Type: ${asset.type}`,
         }, []);
         var folder = getFolder(folderId);
         var total2 = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
-        stats.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
+        stats2.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
         var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         var body = !folder ? h(Text10, {
@@ -15502,7 +15828,7 @@ Type: ${asset.type}`,
           selected: id === selectedId
         }))));
         var AS = getActionSheet();
-        stats.lastPopup = AS ? "sheet shown" : "sheet shown (plain, ActionSheet missing)";
+        stats2.lastPopup = AS ? "sheet shown" : "sheet shown (plain, ActionSheet missing)";
         return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.panel,
@@ -15519,7 +15845,7 @@ Type: ${asset.type}`,
       function hookGuildMenuItems() {
         var mod = modByPath("modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx");
         if (!mod || typeof mod.default !== "function") {
-          stats.menuHook = "not found";
+          stats2.menuHook = "not found";
           return;
         }
         var guildIds = () => new Set(safe2(() => Object.keys(GuildStore2.getGuilds()), []));
@@ -15528,11 +15854,11 @@ Type: ${asset.type}`,
             var ids = guildIds();
             var gid = folderIdFromProps(args, ids);
             if (gid != null) menuArgsByGuild[String(gid)] = args;
-            if (!stats.menuShape) stats.menuShape = safe2(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
+            if (!stats2.menuShape) stats2.menuShape = safe2(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
           });
           return res;
         }));
-        stats.menuHook = "hooked";
+        stats2.menuHook = "hooked";
       }
       function discordMenuItems(guildId) {
         var args = menuArgsByGuild[String(guildId)];
@@ -15628,13 +15954,13 @@ Type: ${asset.type}`,
         var own = [
           row("Mark as read", () => {
             var how = markRead(guildId);
-            stats.lastMenu = `mark read: ${how || "failed"}`;
+            stats2.lastMenu = `mark read: ${how || "failed"}`;
             toast(how ? `Marked ${g2 ? g2.name : "server"} as read` : "BetterFolders: couldn't mark as read on this Discord version");
             close();
           }),
           row(muted ? "Unmute server" : "Mute server", () => {
             var ok = setMuted(guildId, !muted);
-            stats.lastMenu = `${muted ? "unmute" : "mute"}: ${ok ? "ok" : "failed"}`;
+            stats2.lastMenu = `${muted ? "unmute" : "mute"}: ${ok ? "ok" : "failed"}`;
             toast(ok ? `${muted ? "Unmuted" : "Muted"} ${g2 ? g2.name : "server"}` : "BetterFolders: couldn't change mute on this Discord version");
             force();
             close();
@@ -15658,7 +15984,7 @@ Type: ${asset.type}`,
         }, {
           danger: it.danger
         }));
-        stats.lastMenu = stats.lastMenu || `menu opened (${discord.length} Discord items)`;
+        stats2.lastMenu = stats2.lastMenu || `menu opened (${discord.length} Discord items)`;
         var body = h(View55, {
           style: {
             paddingTop: 4,
@@ -15736,7 +16062,7 @@ Type: ${asset.type}`,
           });
           return true;
         }, false);
-        stats.alertMode = ok ? "sheet ok" : "sheet failed";
+        stats2.alertMode = ok ? "sheet ok" : "sheet failed";
         return ok;
       }
       function openFolderView(folderId) {
@@ -15753,7 +16079,7 @@ Type: ${asset.type}`,
           return true;
         }, false);
         if (ok) alertOpenFor = folderId;
-        stats.alertMode = ok ? "ok" : "failed";
+        stats2.alertMode = ok ? "ok" : "failed";
         return ok;
       }
       var ownerToken = null;
@@ -15763,7 +16089,7 @@ Type: ${asset.type}`,
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         React32.useEffect(() => {
           hostListeners.add(force);
-          stats.hostMounted = true;
+          stats2.hostMounted = true;
           if (!ownerToken) {
             ownerToken = token;
             force();
@@ -15933,14 +16259,14 @@ Type: ${asset.type}`,
         var msgMod = modByPath(PATHS.messages);
         var msg = msgMod && msgMod.default;
         if (!msg) {
-          stats.msgHook = "waiting: chat view not loaded yet";
+          stats2.msgHook = "waiting: chat view not loaded yet";
           return false;
         }
         var onMsg = (args, res) => {
-          stats.msgRenders = (stats.msgRenders || 0) + 1;
+          stats2.msgRenders = (stats2.msgRenders || 0) + 1;
           if (!res) return res;
-          stats.hostAttached++;
-          stats.attachMode = "Messages";
+          stats2.hostAttached++;
+          stats2.attachMode = "Messages";
           return h(React32.Fragment, null, res, h(ColumnHost, {
             key: "bf-column-host"
           }));
@@ -15960,11 +16286,11 @@ Type: ${asset.type}`,
           how = unMsg ? "component" : `failed (${typeof msg}, keys ${safe2(() => Object.keys(msg).join(","), "")})`;
         }
         if (!unMsg) {
-          stats.msgHook = how;
+          stats2.msgHook = how;
           return false;
         }
         unpatches10.push(unMsg);
-        stats.msgHook = how;
+        stats2.msgHook = how;
         msgHooked = true;
         return true;
       }
@@ -16074,12 +16400,12 @@ Type: ${asset.type}`,
       function hookItemWrapper() {
         var mod = modByPath(PATHS.itemWrapper);
         if (!mod || typeof mod.default !== "function") {
-          stats.cells = "item wrapper not found";
+          stats2.cells = "item wrapper not found";
           return;
         }
         var un = patcher.after("default", mod, ([props], res) => {
-          stats.cellRenders = (stats.cellRenders || 0) + 1;
-          if (!stats.cellProps) stats.cellProps = safe2(() => Object.keys(props || {}).join(","), "?");
+          stats2.cellRenders = (stats2.cellRenders || 0) + 1;
+          if (!stats2.cellProps) stats2.cellProps = safe2(() => Object.keys(props || {}).join(","), "?");
           if (!storage.hideIcons || !res) return res;
           var folders = getFolders() || [];
           var ids = new Set(folders.filter((f) => f.folderId != null).map((f) => String(f.folderId)));
@@ -16089,7 +16415,7 @@ Type: ${asset.type}`,
           if (isExpanded(fid)) return res;
           var folder = folders.find((f) => String(f.folderId) === String(fid));
           if (!folder) return res;
-          stats.folderCells = (stats.folderCells || 0) + 1;
+          stats2.folderCells = (stats2.folderCells || 0) + 1;
           return h(View55, {
             style: {
               position: "relative"
@@ -16099,7 +16425,7 @@ Type: ${asset.type}`,
           }));
         });
         unpatches10.push(un);
-        stats.cells = "hooked";
+        stats2.cells = "hooked";
       }
       function startGuildContainerPatch() {
         var barMod = modByPath(PATHS.bar);
@@ -16151,11 +16477,11 @@ Type: ${asset.type}`,
         var width = safe2(() => modByPath(PATHS.consts).GUILD_LIST_WIDTH);
         if (typeof width === "number") barWidth = width;
         var unBar = patchComponent(barMod.default, (args, res) => {
-          stats.renders++;
+          stats2.renders++;
           if (!diag.barTree) diag.barTree = outline(res).slice(0, 12).join("\n");
           if (!res) return res;
-          stats.hostAttached++;
-          stats.attachMode = "GuildsBar";
+          stats2.hostAttached++;
+          stats2.attachMode = "GuildsBar";
           return h(React32.Fragment, null, res, h(ColumnHost, {
             key: "bf-column-host"
           }));
@@ -16174,7 +16500,7 @@ Type: ${asset.type}`,
             var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folderNode.color), safe2(() => props.folderColor)));
             var ok = hideInTree(res, color2, iconTypes);
             diag.hideResult = ok ? "replaced" : "no icon group in output";
-            if (ok) stats.previewPatched++;
+            if (ok) stats2.previewPatched++;
           });
           return res;
         }) : null;
@@ -16185,7 +16511,7 @@ Type: ${asset.type}`,
         if (rowMod && typeof rowMod.default === "function") {
           known.set(rowMod.default, "HomeDrawerFolderRow");
           var unRow = patcher.after("default", rowMod, ([props], res) => {
-            stats.rowRenders = (stats.rowRenders || 0) + 1;
+            stats2.rowRenders = (stats2.rowRenders || 0) + 1;
             safe2(() => {
               if (!diag.rowProps) diag.rowProps = Object.keys(props || {}).join(",") + " | " + safe2(() => JSON.stringify(props, (k, v2) => typeof v2 === "function" ? "fn" : v2 && typeof v2 === "object" && v2.$$typeof ? "<el>" : v2).slice(0, 400), "");
               if (!diag.rowTree) diag.rowTree = outline(res).join("\n");
@@ -16197,11 +16523,11 @@ Type: ${asset.type}`,
               var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folder.color), safe2(() => props.folderColor)));
               var ok = hideInTree(res, color2, iconTypes);
               diag.hideResult = ok ? "replaced (drawer)" : "no icon group in drawer row";
-              if (ok) stats.previewPatched++;
+              if (ok) stats2.previewPatched++;
             });
             if (!res) return res;
-            stats.hostAttached++;
-            stats.attachMode = "HomeDrawerFolderRow";
+            stats2.hostAttached++;
+            stats2.attachMode = "HomeDrawerFolderRow";
             return h(React32.Fragment, null, res, h(ColumnHost, {
               key: "bf-column-host"
             }));
@@ -16229,14 +16555,14 @@ Type: ${asset.type}`,
         if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
           var done = false;
-          var off = metro.onPath(paths, () => {
+          var off2 = metro.onPath(paths, () => {
             setTimeout(() => {
               if (done || !stopped && !safe2(attempt, false)) return;
               done = true;
-              off();
+              off2();
             }, 250);
           });
-          unpatches10.push(off);
+          unpatches10.push(off2);
           return;
         }
         var wait = 1e3;
@@ -16275,7 +16601,7 @@ Type: ${asset.type}`,
         var total2 = 0, withPath = 0;
         var RX = /folder|guilds?_?bar|guild_?list|guilds?nav|guildsidebar|server_?list|guild_?item|guildicon|home_drawer|messages\/native\/Messages/i;
         for (var id in mods) _loop2(id);
-        out.unshift(`--- popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}) \xB7 chat hook ${stats.msgHook} \xB7 chat renders ${stats.msgRenders || 0} \xB7 preloaded ${stats.preloaded || 0} \xB7 bar renders ${stats.renders} \xB7 drawer row renders ${stats.rowRenders || 0} \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`, `--- drawer row props: ${diag.rowProps}`, `--- drawer row tree:
+        out.unshift(`--- popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}) \xB7 chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 preloaded ${stats2.preloaded || 0} \xB7 bar renders ${stats2.renders} \xB7 drawer row renders ${stats2.rowRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`, `--- drawer row props: ${diag.rowProps}`, `--- drawer row tree:
 ${diag.rowTree}`, `--- folder props: ${diag.folderProps}`, `--- hide result: ${diag.hideResult} \xB7 bar width ${barWidth}`, `--- folder tree:
 ${diag.folderTree}`, `--- bar tree:
 ${diag.barTree}`, `--- paths:`);
@@ -16356,7 +16682,7 @@ ${diag.barTree}`, `--- paths:`);
           }, false);
           toast(ok ? "Scan copied to clipboard - paste it to Claude" : "Scan done - screenshot the list");
         };
-        var set = (key) => (v2) => {
+        var set2 = (key) => (v2) => {
           storage[key] = v2;
           if (key === "hideIcons") setTimeout(refreshFolders, 100);
           if (key === "column" && !v2) setOpenFolder(null);
@@ -16380,26 +16706,26 @@ ${diag.barTree}`, `--- paths:`);
           label: "Open folders in their own view",
           sub: "Tapping a folder keeps it closed and shows its servers in a panel. Off = folders open normally.",
           value: !!storage.column,
-          onChange: set("column")
+          onChange: set2("column")
         }), storage.column ? h(Row, {
           label: "Use column instead of bottom sheet (experimental)",
           sub: "Vencord-style side column. Didn't display on your iPhone in 1.5-1.6; the bottom sheet is the reliable option.",
           value: !!storage.columnPopup,
-          onChange: set("columnPopup")
+          onChange: set2("columnPopup")
         }) : null, storage.column && storage.columnPopup ? h(Stepper, {
           label: "Column position",
           value: typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth,
-          onChange: (v2) => set("columnLeft")(Math.max(0, Math.min(200, v2)))
+          onChange: (v2) => set2("columnLeft")(Math.max(0, Math.min(200, v2)))
         }) : null, h(Row, {
           label: "Auto collapse",
           sub: "Close other folders when you open one (when the column is off).",
           value: !!storage.autoCollapse,
-          onChange: set("autoCollapse")
+          onChange: set2("autoCollapse")
         }), h(Row, {
           label: "Hide icons",
           sub: "Show a plain folder icon instead of server icons in collapsed folders.",
           value: !!storage.hideIcons,
-          onChange: set("hideIcons")
+          onChange: set2("hideIcons")
         }), storage.hideIcons ? h(Row, {
           label: "Show folder name",
           sub: "Small folder name above the folder icon in the server bar.",
@@ -16412,7 +16738,7 @@ ${diag.barTree}`, `--- paths:`);
           style: {
             height: 16
           }
-        }), line(`BetterFolders ${VERSION2} diagnostics`), line(`Folder column: ${status.column}`), line(`Open server via: ${status.nav}`), line(`Auto collapse: ${status.autoCollapse}`), line(`Hide icons: ${status.hideIcons}`), line(`popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}, last popup: ${stats.lastPopup || "none"}, origin ${stats.popupOrigin || "?"})`), line(`badges: ${stats.badges || "sheet not opened yet"}`), line(`server menu: ${stats.menuHook || "not started"} \xB7 ${stats.lastMenu || "not opened"} \xB7 Discord items ${stats.menuShape || "none seen"}`), line(`bar items: ${stats.cells || "not started"} \xB7 drawn ${stats.cellRenders || 0} \xB7 folder icons ${stats.folderCells || 0} \xB7 props ${stats.cellProps || "?"}`), line(`chat hook ${stats.msgHook} \xB7 chat renders ${stats.msgRenders || 0} \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`), line(`preloaded ${stats.preloaded || 0} \xB7 renders ${stats.renders} \xB7 preview ${stats.previewPatched} \xB7 attached ${stats.hostAttached} (${stats.attachMode}) \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`), h(Pressable11, {
+        }), line(`BetterFolders ${VERSION2} diagnostics`), line(`Folder column: ${status.column}`), line(`Open server via: ${status.nav}`), line(`Auto collapse: ${status.autoCollapse}`), line(`Hide icons: ${status.hideIcons}`), line(`popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}, last popup: ${stats2.lastPopup || "none"}, origin ${stats2.popupOrigin || "?"})`), line(`badges: ${stats2.badges || "sheet not opened yet"}`), line(`server menu: ${stats2.menuHook || "not started"} \xB7 ${stats2.lastMenu || "not opened"} \xB7 Discord items ${stats2.menuShape || "none seen"}`), line(`bar items: ${stats2.cells || "not started"} \xB7 drawn ${stats2.cellRenders || 0} \xB7 folder icons ${stats2.folderCells || 0} \xB7 props ${stats2.cellProps || "?"}`), line(`chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), line(`preloaded ${stats2.preloaded || 0} \xB7 renders ${stats2.renders} \xB7 preview ${stats2.previewPatched} \xB7 attached ${stats2.hostAttached} (${stats2.attachMode}) \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), h(Pressable11, {
           onPress: runScan,
           style: {
             margin: 16,
@@ -16478,7 +16804,7 @@ ${diag.barTree}`, `--- paths:`);
           if (storage.column === void 0) storage.column = true;
           safe2(startFolderEvents);
           stopped = false;
-          stats.preloaded = safe2(preloadKnownModules, 0);
+          stats2.preloaded = safe2(preloadKnownModules, 0);
           msgHooked = false;
           hookMessagesWhenReady();
           patchWhenReady();
@@ -16580,16 +16906,16 @@ ${diag.barTree}`, `--- paths:`);
   }
   function fiberByTag(root, tag) {
     if (!root || tag == null) return null;
-    var top2 = root.current;
-    var f = top2, steps = 0;
+    var top3 = root.current;
+    var f = top3, steps = 0;
     while (f && steps++ < 6e4) {
       if (typeof f.type === "string" && tagOf(f) === tag) return f;
       if (f.child) {
         f = f.child;
         continue;
       }
-      while (f && f !== top2 && !f.sibling) f = f.return;
-      if (!f || f === top2) return null;
+      while (f && f !== top3 && !f.sibling) f = f.return;
+      if (!f || f === top3) return null;
       f = f.sibling;
     }
     return null;
@@ -16599,7 +16925,7 @@ ${diag.barTree}`, `--- paths:`);
     var label = "";
     for (var i = 0; f && i < 60 && out.length < 9; i++, f = f.return) {
       var p53 = f.memoizedProps;
-      var n = nameOf(f.type);
+      var n = nameOf2(f.type);
       var marks = [];
       if (p53 && typeof p53 === "object") {
         if (!label && typeof p53.accessibilityLabel === "string") label = p53.accessibilityLabel.slice(0, 24);
@@ -16625,7 +16951,7 @@ ${diag.barTree}`, `--- paths:`);
     var taps = [], subs = [];
     var cur = null, fastest = Infinity, slowest = 0, lastBeat = Date.now();
     var now = () => globalThis.performance && performance.now ? performance.now() : Date.now();
-    var note = (what) => {
+    var note2 = (what) => {
       if (cur && Date.now() - cur.at < 1500 && cur.what.length < 14) cur.what.push(`+${Date.now() - cur.at} ${what}`);
     };
     function onRaw(ev) {
@@ -16653,19 +16979,19 @@ ${diag.barTree}`, `--- paths:`);
           var dx = Math.abs(t.pageX - cur.x), dy = Math.abs(t.pageY - cur.y);
           if (dx + dy > 3) cur.end += ` moved ${Math.round(dx)},${Math.round(dy)}`;
         }
-      } else if (/gesture/i.test(type)) note(`${type.replace(/^(top|on)/, "")} ${e.oldState != null ? e.oldState + ">" : ""}${e.state != null ? e.state : ""}`);
+      } else if (/gesture/i.test(type)) note2(`${type.replace(/^(top|on)/, "")} ${e.oldState != null ? e.oldState + ">" : ""}${e.state != null ? e.state : ""}`);
     }
     if (emitter) subs.push(safe(() => {
       var s = emitter.addListener("*", onRaw);
       return () => s.remove();
     }, null));
     if (Press) subs.push(patcher.before("_receiveSignal", Press.prototype, function(args) {
-      safe(() => note(`${String(args[0]).replace("RESPONDER_", "")}${this && this._config && this._config.disabled ? " (disabled)" : ""}`));
+      safe(() => note2(`${String(args[0]).replace("RESPONDER_", "")}${this && this._config && this._config.disabled ? " (disabled)" : ""}`));
     }));
     [
       "onGestureHandlerStateChange"
     ].forEach((n) => subs.push(safe(() => {
-      var s = ReactNative2.DeviceEventEmitter.addListener(n, (e) => note(`gesture#${e.handlerTag} ${e.oldState}>${e.state}`));
+      var s = ReactNative2.DeviceEventEmitter.addListener(n, (e) => note2(`gesture#${e.handlerTag} ${e.oldState}>${e.state}`));
       return () => s.remove();
     }, null)));
     var beat = setInterval(() => {
@@ -16695,12 +17021,12 @@ ${diag.barTree}`, `--- paths:`);
       ].join("\n"), taps.length);
     }
     active = {
-      note,
+      note: note2,
       stop: stop3
     };
     return true;
   }
-  var active, safe, ownValue, tagOf, nameOf, scanning, stopScan;
+  var active, safe, ownValue, tagOf, nameOf2, scanning, stopScan;
   var init_scan = __esm({
     "src/plugins/_napatc1/liftbuttons/scan.js"() {
       "use strict";
@@ -16724,7 +17050,7 @@ ${diag.barTree}`, `--- paths:`);
         var s = f.stateNode;
         return s && (s.canonical && s.canonical.nativeTag || s._nativeTag);
       };
-      nameOf = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && nameOf(t.type) || t.render && (t.render.displayName || t.render.name)) || "";
+      nameOf2 = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && nameOf2(t.type) || t.render && (t.render.displayName || t.render.name)) || "";
       scanning = () => !!active;
       stopScan = () => {
         if (active) active.stop(false);
@@ -17055,7 +17381,7 @@ ${status.tree}`));
           }
         }, status.tree) : null);
       }
-      var timer2 = null, stopped = false;
+      var timer22 = null, stopped = false;
       return {
         onLoad() {
           stopped = false;
@@ -17064,14 +17390,14 @@ ${status.tree}`));
             if (stopped) return;
             if (!barDone) barDone = safe2(hook2, false);
             if (safe2(hookTaps, false) && barDone) return;
-            if (++tries < 60) timer2 = setTimeout(loop, 1e3);
+            if (++tries < 60) timer22 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
           stopScan();
-          if (timer2) clearTimeout(timer2);
+          if (timer22) clearTimeout(timer22);
           tapFix.splice(0).forEach((u) => safe2(u));
           unpatches10.splice(0).forEach((u) => safe2(u));
         },
@@ -17129,15 +17455,15 @@ ${status.tree}`));
       var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var hooked = /* @__PURE__ */ new Map();
       var unpatches10 = [];
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
         if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
-          var off = metro.onPath(paths, () => {
-            if (stopped || safe2(attempt, false)) off();
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
           });
-          unpatches10.push(off);
+          unpatches10.push(off2);
           return;
         }
         var wait = 1e3;
@@ -17145,9 +17471,9 @@ ${status.tree}`));
         var loop = () => {
           if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
-          timer2 = setTimeout(loop, wait);
+          timer4 = setTimeout(loop, wait);
         };
-        timer2 = setTimeout(loop, wait);
+        timer4 = setTimeout(loop, wait);
       }
       function describeRoot(res) {
         return safe2(() => {
@@ -17539,7 +17865,7 @@ ${status.tree}`));
           },
           extra && extra.outer
         ];
-        var inner = h(View55, {
+        var inner2 = h(View55, {
           style: [
             {
               flex: 1,
@@ -17559,10 +17885,10 @@ ${status.tree}`));
           blurRadius: glassBlur(),
           resizeMode: "cover",
           style: outerStyle
-        }, inner);
+        }, inner2);
         return h(View55, {
           style: outerStyle
-        }, inner);
+        }, inner2);
       };
       function hookChat() {
         if (lookStatus.chat.startsWith("ok")) return true;
@@ -17781,7 +18107,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
+          if (timer4) clearTimeout(timer4);
           unpatches10.splice(0).forEach((u) => safe2(u));
           lookUnpatches.splice(0).forEach((u) => safe2(u));
           hooked.clear();
@@ -18004,7 +18330,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           });
         }, 8e3);
       }
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       return {
         onLoad() {
@@ -18019,13 +18345,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var loop = () => {
             if (stopped) return;
             safe2(scan);
-            if (++tries < 8) timer2 = setTimeout(loop, 5e3 * tries);
+            if (++tries < 8) timer4 = setTimeout(loop, 5e3 * tries);
           };
-          timer2 = setTimeout(loop, 3e3);
+          timer4 = setTimeout(loop, 3e3);
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
+          if (timer4) clearTimeout(timer4);
           unpatches10.splice(0).forEach((u) => safe2(u));
           patched.length = 0;
           status.hidden = 0;
@@ -18411,7 +18737,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             last2 = s;
             setValue(next);
           };
-          var later = () => {
+          var later2 = () => {
             if (!wait) wait = setTimeout(run, 800);
           };
           var now = () => {
@@ -18420,7 +18746,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           };
           var subs = names.map((n) => [
             store(n),
-            n === "SelectedGuildStore" ? now : later
+            n === "SelectedGuildStore" ? now : later2
           ]).filter(([s]) => s && typeof s.addChangeListener === "function");
           subs.forEach(([s, f]) => s.addChangeListener(f));
           run();
@@ -18532,15 +18858,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, `+${list.length - 6} more`) : null);
       });
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
         if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
-          var off = metro.onPath(paths, () => {
-            if (stopped || safe2(attempt, false)) off();
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
           });
-          unpatches10.push(off);
+          unpatches10.push(off2);
           return;
         }
         var wait = 1e3;
@@ -18548,9 +18874,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var loop = () => {
           if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
-          timer2 = setTimeout(loop, wait);
+          timer4 = setTimeout(loop, wait);
         };
-        timer2 = setTimeout(loop, wait);
+        timer4 = setTimeout(loop, wait);
       }
       function hookChannelList() {
         if (status.hook === "ok") return true;
@@ -18675,7 +19001,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer2) clearTimeout(timer2);
+          if (timer4) clearTimeout(timer4);
           unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
@@ -19061,7 +19387,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             last2 = s;
             setValue(next);
           };
-          var later = () => {
+          var later2 = () => {
             if (!wait) wait = setTimeout(run, 800);
           };
           var now = () => {
@@ -19070,7 +19396,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           };
           var subs = names.map((n) => [
             store(n),
-            n === "SelectedGuildStore" ? now : later
+            n === "SelectedGuildStore" ? now : later2
           ]).filter(([s]) => s && typeof s.addChangeListener === "function");
           subs.forEach(([s, f]) => s.addChangeListener(f));
           run();
@@ -19376,15 +19702,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }), SHEET_KEY, {}));
         status.lastSheet = (/* @__PURE__ */ new Date()).toLocaleTimeString();
       }
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
         if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
-          var off = metro.onPath(paths, () => {
-            if (stopped || safe2(attempt, false)) off();
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
           });
-          unpatches10.push(off);
+          unpatches10.push(off2);
           return;
         }
         var wait = 1e3;
@@ -19392,9 +19718,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var loop = () => {
           if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
-          timer2 = setTimeout(loop, wait);
+          timer4 = setTimeout(loop, wait);
         };
-        timer2 = setTimeout(loop, wait);
+        timer4 = setTimeout(loop, wait);
       }
       var BELL = "modules/main_tabs_v2/native/you_bar/YouBarNotificationsButton.tsx";
       var wrappedPress = /* @__PURE__ */ new WeakMap();
@@ -19666,7 +19992,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer2) clearTimeout(timer2);
+          if (timer4) clearTimeout(timer4);
           closeSheet();
           unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
@@ -20758,7 +21084,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           fontSize: 11
         }));
       }
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       return {
         onLoad() {
@@ -20766,13 +21092,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var tries = 0;
           var loop = () => {
             if (stopped || safe2(hook2, false)) return;
-            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
+            if (++tries < 120) timer4 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
+          if (timer4) clearTimeout(timer4);
           safe2(() => getSheets().hideActionSheet(SHEET_KEY));
           unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
@@ -24525,7 +24851,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function labelOf(options, value) {
     return options.find((o) => o.value === value)?.label ?? value;
   }
-  function openPicker(key, title, options, current, onSelect) {
+  function openPicker(key, title, options, current2, onSelect) {
     showSimpleActionSheet4({
       key,
       header: {
@@ -24533,7 +24859,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       },
       options: options.map(({ label, value }) => ({
         label,
-        isMarked: current === value,
+        isMarked: current2 === value,
         onPress: () => {
           onSelect(value);
           hideActionSheet4();
@@ -25585,11 +25911,11 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_middleware();
       listUrl = "https://rules2.clearurls.xyz/data.minify.json";
-      useRulesStore = create2()(persist((set, get) => ({
+      useRulesStore = create2()(persist((set2, get) => ({
         rules: null,
         lastModified: null,
         _hasHydrated: false,
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         }),
         update: () => _async_to_generator(function* () {
@@ -25605,7 +25931,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             if (!res.ok) return;
             var rules = yield res.json();
             var newLastModified = res.headers.get("last-modified");
-            set({
+            set2({
               rules,
               lastModified: newLastModified
             });
@@ -26147,7 +26473,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       }));
       return patches34;
     } catch (error) {
-      for (var undo of patches34.reverse()) undo();
+      for (var undo2 of patches34.reverse()) undo2();
       throw error;
     }
   }
@@ -26180,29 +26506,29 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function installProfileAndPaymentSurfaces(find3, settings3, instead56, preview) {
     var targets = [];
-    var add = (module, key5, flag2, memo2 = false) => {
+    var add2 = (module, key5, flag2, memo2 = false) => {
       targets.push([
         memo2 ? module?.[key5] : module,
         memo2 ? "type" : key5,
         flag2
       ]);
     };
-    add(find3.byName("CutoutableAvatarDecoration", false), "default", "hideAvatarDecorations");
-    add(find3.byProps("useAvatarDecoration", "getAvatarDecoration"), "useAvatarDecoration", "hideAvatarDecorations");
-    add(find3.byName("Nameplate", false), "default", "hideNameplates");
-    add(find3.byTypeName("YouBarNameplate", false), "default", "hideNameplates", true);
-    add(find3.byProps("useNameplate"), "useNameplate", "hideNameplates");
-    add(find3.byProps("usePreloadProfileEffect"), "default", "hideProfileEffects");
-    add(find3.byName("ProfileFrame", false), "default", "hideProfileFrames");
-    add(find3.byName("useProfileFrame", false), "default", "hideProfileFrames");
+    add2(find3.byName("CutoutableAvatarDecoration", false), "default", "hideAvatarDecorations");
+    add2(find3.byProps("useAvatarDecoration", "getAvatarDecoration"), "useAvatarDecoration", "hideAvatarDecorations");
+    add2(find3.byName("Nameplate", false), "default", "hideNameplates");
+    add2(find3.byTypeName("YouBarNameplate", false), "default", "hideNameplates", true);
+    add2(find3.byProps("useNameplate"), "useNameplate", "hideNameplates");
+    add2(find3.byProps("usePreloadProfileEffect"), "default", "hideProfileEffects");
+    add2(find3.byName("ProfileFrame", false), "default", "hideProfileFrames");
+    add2(find3.byName("useProfileFrame", false), "default", "hideProfileFrames");
     for (var key of [
       "default",
       "GuildTagBadge",
       "BaseGuildTagChiplet"
     ]) {
-      add(find3.byProps("GuildTagBadge", "BaseGuildTagChiplet"), key, "hideGuildTags", true);
+      add2(find3.byProps("GuildTagBadge", "BaseGuildTagChiplet"), key, "hideGuildTags", true);
     }
-    add(find3.byName("useDisplayNameStyles", false), "default", "hideDisplayNameStyles");
+    add2(find3.byName("useDisplayNameStyles", false), "default", "hideDisplayNameStyles");
     var individualPreview = find3.byProps("IndividualProductPreview");
     var productPreviews = [
       [
@@ -26372,7 +26698,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       }
       return patches34;
     } catch (error) {
-      for (var undo of patches34.reverse()) undo();
+      for (var undo2 of patches34.reverse()) undo2();
       throw error;
     }
   }
@@ -26701,7 +27027,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_middleware();
       init_subscribeToFluxDispatcher();
-      useAuthorizationStore2 = create2()(persist((set, get) => ({
+      useAuthorizationStore2 = create2()(persist((set2, get) => ({
         token: null,
         tokens: {},
         _hasHydrated: false,
@@ -26709,14 +27035,14 @@ ${pendingInsertLink}` : pendingInsertLink;
           var user = UserStore?.getCurrentUser?.();
           if (!user?.id) return;
           var { tokens: tokens2 } = get();
-          set({
+          set2({
             token: tokens2[user.id] ?? null
           });
         },
         setToken: (token) => {
           var user = UserStore?.getCurrentUser?.();
           if (!user?.id) return;
-          set((state2) => ({
+          set2((state2) => ({
             token,
             tokens: {
               ...state2.tokens,
@@ -26727,11 +27053,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         isAuthorized: () => {
           return !!get().token;
         },
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -26875,12 +27201,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_api2();
       init_subscribeToFluxDispatcher();
-      useUsersDecorationsStore = create2((set, get) => ({
+      useUsersDecorationsStore = create2((set2, get) => ({
         usersDecorations: /* @__PURE__ */ new Map(),
         fetchQueue: /* @__PURE__ */ new Set(),
         bulkFetch: (0, import_lodash.debounce)(() => _async_to_generator(function* () {
           var { fetchQueue, usersDecorations } = get();
-          set({
+          set2({
             fetchQueue: /* @__PURE__ */ new Set()
           });
           var fetchIds = Array.from(fetchQueue);
@@ -26893,7 +27219,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           for (var fetchedId of fetchIds) {
             if (!newUsersDecorations.has(fetchedId)) newUsersDecorations.set(fetchedId, null);
           }
-          set({
+          set2({
             usersDecorations: newUsersDecorations
           });
         })()),
@@ -26901,7 +27227,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             var { usersDecorations, fetchQueue, bulkFetch } = get();
             if (!force && usersDecorations.has(userId)) return;
-            set({
+            set2({
               fetchQueue: new Set(fetchQueue).add(userId)
             });
             bulkFetch();
@@ -26915,7 +27241,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             for (var userId of userIds) {
               if (!usersDecorations.has(userId)) newFetchQueue.add(userId);
             }
-            set({
+            set2({
               fetchQueue: newFetchQueue
             });
             bulkFetch();
@@ -26931,12 +27257,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           var { usersDecorations } = get();
           var newUsersDecorations = new Map(usersDecorations);
           newUsersDecorations.set(userId, decoration);
-          set({
+          set2({
             usersDecorations: newUsersDecorations
           });
         },
         clear() {
-          set({
+          set2({
             usersDecorations: /* @__PURE__ */ new Map(),
             fetchQueue: /* @__PURE__ */ new Set()
           });
@@ -26998,14 +27324,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_discordifyDecoration();
       init_subscribeToFluxDispatcher();
       init_UsersDecorationsStore();
-      useCurrentUserDecorationsStore = create2(subscribeWithSelector((set, get) => ({
+      useCurrentUserDecorationsStore = create2(subscribeWithSelector((set2, get) => ({
         decorations: [],
         selectedDecoration: null,
         fetched: false,
         fetch: () => _async_to_generator(function* () {
           var decorations = yield getUserDecorations();
           var selected = yield getUserDecoration();
-          set({
+          set2({
             decorations,
             selectedDecoration: selected,
             fetched: true
@@ -27013,7 +27339,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         })(),
         create: (newDecoration) => _async_to_generator(function* () {
           var decoration = yield setUserDecoration(newDecoration);
-          set({
+          set2({
             decorations: [
               ...get().decorations,
               decoration
@@ -27028,14 +27354,14 @@ ${pendingInsertLink}` : pendingInsertLink;
             decorations: decorations.filter((d) => d.hash !== hash)
           };
           if (selectedDecoration?.hash === hash) newState.selectedDecoration = null;
-          set(newState);
+          set2(newState);
         })(),
         select: (decoration) => _async_to_generator(function* () {
-          set({
+          set2({
             selectedDecoration: decoration
           });
         })(),
-        clear: () => set({
+        clear: () => set2({
           decorations: [],
           selectedDecoration: null,
           fetched: false
@@ -29094,7 +29420,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_storage();
       init_esm();
       init_middleware();
-      useFakeNitroSettings = create2()(persist((set) => ({
+      useFakeNitroSettings = create2()(persist((set2) => ({
         emojiSize: 48,
         hyperLink: true,
         stickerHyperLink: true,
@@ -29106,11 +29432,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         hidePremiumRestoreSubscription: false,
         hideQuests: false,
         _hasHydrated: false,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -34211,9 +34537,9 @@ ${pendingInsertLink}` : pendingInsertLink;
         progress: 0
       };
       if (previewTrack.nowPlaying) {
-        var current = currentProgress * previewTrack.duration;
+        var current2 = currentProgress * previewTrack.duration;
         return {
-          current,
+          current: current2,
           total: previewTrack.duration,
           progress: currentProgress
         };
@@ -37504,7 +37830,7 @@ render().catch(error => {
         name: filename
       });
       var controller = typeof AbortController === "function" ? new AbortController() : void 0;
-      var timer2 = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
+      var timer4 = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
       var response;
       try {
         response = yield fetch(`${getApiBase2()}/channels/${channelId}/messages`, {
@@ -37519,7 +37845,7 @@ render().catch(error => {
         var aborted = error?.name === "AbortError";
         throw aborted ? new Error("Upload timed out.") : error;
       } finally {
-        if (timer2 !== void 0) clearTimeout(timer2);
+        if (timer4 !== void 0) clearTimeout(timer4);
       }
       if (!response.ok) {
         var text = yield response.text().catch(() => "");
@@ -37612,10 +37938,10 @@ render().catch(error => {
     var [watermarkDraft, setWatermarkDraft] = (0, import_react40.useState)(watermark);
     (0, import_react40.useEffect)(() => {
       if (watermarkDraft === watermark) return;
-      var timer2 = setTimeout(() => settings3.updateSettings({
+      var timer4 = setTimeout(() => settings3.updateSettings({
         watermark: watermarkDraft
       }), WATERMARK_DEBOUNCE_MS);
-      return () => clearTimeout(timer2);
+      return () => clearTimeout(timer4);
     }, [
       watermarkDraft
     ]);
@@ -38796,11 +39122,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             if (localVote === isUpvote) {
               if (yield deleteReviewVote(review.id)) {
                 setLocalVote(null);
-                setScore((current) => current - direction);
+                setScore((current2) => current2 - direction);
               }
             } else if (yield voteReview(review.id, isUpvote)) {
               setLocalVote(isUpvote);
-              setScore((current) => current + (localVote === null ? direction : direction * 2));
+              setScore((current2) => current2 + (localVote === null ? direction : direction * 2));
             }
           } catch (err) {
             showToast(err instanceof Error ? err.message : "Failed to vote.", findAssetId2("Small"));
@@ -39941,17 +40267,17 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         version: "1.0.0",
         start() {
           var state2 = useRichPresenceSettings.getState();
-          var current = state2.profiles?.[state2.selectedProfile];
-          if (!current) {
+          var current2 = state2.profiles?.[state2.selectedProfile];
+          if (!current2) {
             logger.error("[Rich Presence] Invalid selected profile:", state2.selectedProfile);
             return;
           }
-          sendRequest2(current).catch((e) => logger.error("[Rich Presence] Send failed:", e));
+          sendRequest2(current2).catch((e) => logger.error("[Rich Presence] Send failed:", e));
           unsubscribeSettings2 = useRichPresenceSettings.subscribe(() => {
             var state3 = useRichPresenceSettings.getState();
-            var current2 = state3.profiles?.[state3.selectedProfile];
-            if (current2) {
-              sendRequest2(current2).catch((e) => logger.error("[Rich Presence] Auto-update failed:", e));
+            var current3 = state3.profiles?.[state3.selectedProfile];
+            if (current3) {
+              sendRequest2(current3).catch((e) => logger.error("[Rich Presence] Auto-update failed:", e));
             }
           });
         },
@@ -40541,7 +40867,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       persistFolders();
     };
     var folder = (id) => SortedGuildStore.getGuildFolderById(Number(id));
-    var editFolder = (current, guildIds = current.guildIds, name = current.folderName) => mutate(() => actions.editGuildFolderLocal(current.folderId, guildIds, name));
+    var editFolder = (current2, guildIds = current2.guildIds, name = current2.folderName) => mutate(() => actions.editGuildFolderLocal(current2.folderId, guildIds, name));
     var guildExists = (id) => !!GuildStore.getGuild(id);
     var badge = (store, id) => ({
       mentionCount: store.getMentionCount(id),
@@ -40670,8 +40996,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         ], void 0));
       },
       renameFolder(id, name) {
-        var current = folder(id);
-        return !!current && editFolder(current, void 0, name.trim());
+        var current2 = folder(id);
+        return !!current2 && editFolder(current2, void 0, name.trim());
       },
       openCreateGuild: () => findByProps("openCreateGuildModal").openCreateGuildModal(),
       openCreateDm() {
@@ -45435,11 +45761,11 @@ ${ruleJson}
       _setupPromise = null;
       BATCH_SIZE = 5;
       BATCH_DELAY_MS = 32;
-      usePluginSettings = create2()(persist((set, get) => ({
+      usePluginSettings = create2()(persist((set2, get) => ({
         settings: {},
         _hasHydrated: false,
         updatePluginSetting: (id, enabled) => {
-          set((state2) => ({
+          set2((state2) => ({
             settings: {
               ...state2.settings,
               [id]: {
@@ -45449,7 +45775,7 @@ ${ruleJson}
           }));
         },
         getPluginSetting: (id) => get().settings[id],
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {

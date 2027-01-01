@@ -1,6 +1,7 @@
 import { showToast } from "@api/ui/toasts";
 import { clipboard, React, ReactNative } from "@metro/common";
 
+import { applyCalm, undoCalm } from "./calm";
 import { batterySettings, useBatterySettings } from "./storage";
 import { isTesting, runTest, TEST_SECONDS, TestResult } from "./test";
 
@@ -14,7 +15,7 @@ const verdict = (r: TestResult) =>
             : "Running smoothly.";
 
 export default function Settings() {
-    const { still } = useBatterySettings();
+    const { still, calm, group } = useBatterySettings();
     const [, force] = React.useReducer((x: number) => x + 1, 0);
     const mounted = React.useRef(true);
     React.useEffect(() => () => { mounted.current = false; }, []);
@@ -35,15 +36,25 @@ export default function Settings() {
         </Pressable>
     );
 
+    const toggle = (title: string, about: string, value: boolean, onChange: (v: boolean) => void) => (
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: "700" }}>{title}</Text>
+                <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>{about}</Text>
+            </View>
+            <Switch value={value} onValueChange={onChange} />
+        </View>
+    );
+
     return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text style={{ color: C.text, fontSize: 16, fontWeight: "700" }}>Still pictures</Text>
-                    <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere.</Text>
-                </View>
-                <Switch value={still} onValueChange={(v: boolean) => { batterySettings.still = v; }} />
-            </View>
+            {toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", calm, v => {
+                batterySettings.calm = v;
+                if (v) applyCalm();
+                else undoCalm();
+            })}
+            {toggle("Fewer screen updates", "Online status and typing show up together, about 2 seconds later.", group, v => { batterySettings.group = v; })}
+            {toggle("Still pictures", "Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere.", still, v => { batterySettings.still = v; })}
             <Text style={{ color: C.text, fontSize: 16, fontWeight: "700", marginTop: 26 }}>Find what's slow</Text>
             <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>Tap start, leave this page and use Discord like normal. Come back when it says it's done.</Text>
             {button(isTesting() ? "Testing…" : `Start ${TEST_SECONDS}-second test`, start)}
