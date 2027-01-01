@@ -1,5 +1,5 @@
 // Lets Rain's BypassUploadLimit plugin put big files in YOUR Google Drive. Setup steps are in README.md here.
-// Runs in your own Google account. It can only add files to one folder and share those files by link.
+// Runs in your own Google account. With the permissions in appsscript.json it can only see files it made itself.
 const FOLDER = "Discord uploads";
 
 // Run this once from the editor to give permission and check that everything works.
@@ -8,7 +8,7 @@ function setup() {
   const res = UrlFetchApp.fetch(url, { method: "put", payload: Utilities.newBlob("ok", "text/plain") });
   const id = JSON.parse(res.getContentText()).id;
   share_(id);
-  DriveApp.getFileById(id).setTrashed(true);
+  drive_("patch", "files/" + id, { trashed: true });
   console.log("All good! Now press Deploy > New deployment > Web app.");
 }
 
@@ -18,7 +18,7 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents);
     if (q.action === "start") out = { uploadUrl: newUpload_(q) };
     else if (q.action === "finish") out = { link: share_(q.id) };
-    else if (q.action === "check") out = { ok: true, folder: folder_().getName() };
+    else if (q.action === "check") out = { ok: true, folder: folder_().name };
     else out = { error: "Unknown request" };
   } catch (err) {
     out = { error: String((err && err.message) || err) };
@@ -30,17 +30,30 @@ function doGet() {
   return ContentService.createTextOutput("It works. Paste this page's address into Rain, and keep it private.");
 }
 
+// One request to Google Drive.
+function drive_(method, path, body) {
+  const res = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/" + path, {
+    method: method,
+    contentType: "application/json; charset=UTF-8",
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
+    payload: body ? JSON.stringify(body) : undefined,
+    muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() >= 300) throw new Error("Drive said " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300));
+  return JSON.parse(res.getContentText() || "{}");
+}
+
 function folder_() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty("folder");
   if (id) {
     try {
-      const f = DriveApp.getFolderById(id);
-      if (!f.isTrashed()) return f;
+      const f = drive_("get", "files/" + id + "?fields=id,name,trashed");
+      if (!f.trashed) return f;
     } catch (err) { /* deleted: make a new one */ }
   }
-  const made = DriveApp.createFolder(FOLDER);
-  props.setProperty("folder", made.getId());
+  const made = drive_("post", "files?fields=id,name", { name: FOLDER, mimeType: "application/vnd.google-apps.folder" });
+  props.setProperty("folder", made.id);
   return made;
 }
 
@@ -53,7 +66,7 @@ function newUpload_(q) {
     method: "post",
     contentType: "application/json; charset=UTF-8",
     headers: headers,
-    payload: JSON.stringify({ name: String(q.name || "upload").slice(0, 200), mimeType: type, parents: [folder_().getId()] }),
+    payload: JSON.stringify({ name: String(q.name || "upload").slice(0, 200), mimeType: type, parents: [folder_().id] }),
     muteHttpExceptions: true,
   });
   const h = res.getHeaders();
@@ -62,13 +75,11 @@ function newUpload_(q) {
   return url;
 }
 
-// Only shares files that are in the uploads folder, never anything else in your Drive.
+// Only shares files that are in the uploads folder.
 function share_(id) {
-  const file = DriveApp.getFileById(String(id));
-  const mine = folder_().getId();
-  let inside = false;
-  for (const p = file.getParents(); p.hasNext();) if (p.next().getId() === mine) inside = true;
-  if (!inside) throw new Error("That file isn't in the uploads folder");
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return "https://drive.google.com/file/d/" + file.getId() + "/view";
+  if (!/^[\w-]+$/.test(String(id))) throw new Error("Bad file id");
+  const file = drive_("get", "files/" + id + "?fields=id,parents");
+  if ((file.parents || []).indexOf(folder_().id) < 0) throw new Error("That file isn't in the uploads folder");
+  drive_("post", "files/" + id + "/permissions", { role: "reader", type: "anyone" });
+  return "https://drive.google.com/file/d/" + file.id + "/view";
 }
