@@ -99,11 +99,9 @@ https://mobilevencord.onrender.com/plugins/midnight-layout/
 
 You only do this once.
 
-1. Turn on **Voice Transcriber** and open its settings.
-2. Tap **Get a free key**. Sign in to Groq, create an API key and copy it.
-3. Paste it in the box and tap **Test key**.
-
-Now hold any voice message and tap **Transcribe**.
+1. Hold a voice message and tap **Transcribe**.
+2. Tap **Get key**. Sign in to Groq, create an API key and copy it.
+3. Go back to Discord and tap **Paste key**. The text shows up right after.
 
 - Keep your key private. Don't share it with anyone.
 - Tapping Transcribe sends that one voice message to Groq to turn it into text. Nothing is sent unless you tap it.
