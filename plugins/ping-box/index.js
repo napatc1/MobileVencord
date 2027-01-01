@@ -10,7 +10,7 @@
     const { View, Text, Pressable, Linking } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "1.4.0";
+    const VERSION = "2.0.0";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", muted: "#576175", box: "#1C1F26", border: "#2B303B", red: "#CA6E8C", ring: "#16181D" };
     const CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
 
@@ -91,6 +91,7 @@
         }).then((res) => {
             const body = (res && res.body) || {};
             const msgs = (body.messages || []).map((arr) => (Array.isArray(arr) ? arr.find((x) => x && x.hit) || arr[0] : arr)).filter(Boolean);
+            msgs.forEach(remember);
             return { msgs, total: body.total_results };
         });
     }
@@ -133,6 +134,7 @@
             if (!uid || (m.author && m.author.id === uid)) return;
             // only look up your roles when the message actually pings a role
             if (!pingsMe(m, uid, (m.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
+            remember(m);
             const list = livePings[channelId] || (livePings[channelId] = []);
             if (list.indexOf(m.id) === -1) list.push(m.id);
             if (list.length > 50) list.shift();
@@ -149,13 +151,19 @@
             return (cm && (cm._array || (cm.toArray && cm.toArray()))) || [];
         }, []);
         for (const m of msgs) {
-            if (m && newerThan(m.id, ack) && (!m.author || m.author.id !== uid) && pingsMe(m, uid, roles)) best = olderOf(best, m.id);
+            if (m && newerThan(m.id, ack) && (!m.author || m.author.id !== uid) && pingsMe(m, uid, roles)) {
+                remember(m);
+                best = olderOf(best, m.id);
+            }
         }
         // c) Discord's recent-mentions list (only ones you haven't read)
         safe(() => {
             const rm = store("RecentMentionsStore");
             const list = (rm.getMentions && rm.getMentions()) || [];
-            for (const m of list) if ((m.channel_id || m.channelId) === channelId && newerThan(m.id, ack)) best = olderOf(best, m.id);
+            for (const m of list) if ((m.channel_id || m.channelId) === channelId && newerThan(m.id, ack)) {
+                remember(m);
+                best = olderOf(best, m.id);
+            }
         });
         return best;
     }
@@ -218,6 +226,7 @@
                 status.lastSearch = notes.join(", ");
                 if (r) found[channelId] = { ack, result: r };
                 delete inFlight[channelId];
+                changed();
                 return r;
             }, () => {
                 delete inFlight[channelId];
@@ -306,6 +315,88 @@
     }
 
     // ── the box ────────────────────────────────────────────────────────────
+    // ── who pinged you and what they said ──────────────────────────────────
+    const texts = {}; // message id -> "Name: message"
+    let textIds = [];
+    const watchers = new Set(); // boxes on screen: told when a preview or search result arrives
+    const changed = () => watchers.forEach((f) => safe(f));
+    function readable(m) {
+        const a = m.author || {};
+        const who = a.globalName || a.global_name || a.username || "Someone";
+        let t = String(m.content || "")
+            .replace(/<@!?(\d+)>/g, (_, id) => "@" + safe(() => { const u = store("UserStore").getUser(id); return u.globalName || u.username; }, "someone"))
+            .replace(/<@&\d+>/g, "@role")
+            .replace(/<#(\d+)>/g, (_, id) => "#" + safe(() => store("ChannelStore").getChannel(id).name, "channel"))
+            .replace(/<a?:(\w+):\d+>/g, ":$1:")
+            .replace(/\|\|[\s\S]+?\|\|/g, "[spoiler]")
+            .replace(/\s+/g, " ").trim();
+        if (!t) {
+            const files = m.attachments || [];
+            const stickers = m.sticker_items || m.stickerItems || [];
+            t = files.length ? (files.length > 1 ? `sent ${files.length} files` : "sent a file") : stickers.length ? "sent a sticker" : "sent a message";
+        }
+        return `${who}: ${t.length > 140 ? t.slice(0, 140) + "…" : t}`;
+    }
+    function remember(m) {
+        if (!m || !m.id || texts[m.id]) return;
+        const t = safe(() => readable(m), null);
+        if (!t) return;
+        texts[m.id] = t;
+        textIds.push(m.id);
+        if (textIds.length > 300) textIds.splice(0, 100).forEach((id) => delete texts[id]);
+    }
+    // the words of the same message a tap would take you to
+    function previewOf(guildId, channelId) {
+        const ack = lastReadId(channelId);
+        const f = found[channelId];
+        const id = cachedPing(guildId, channelId, ack) || (f && f.ack === ack && f.result && f.result.id);
+        return (id && texts[id]) || "";
+    }
+
+    // ── mark as read, with Discord's own function ──────────────────────────
+    function markRead(channelId) {
+        return safe(() => {
+            const channel = store("ChannelStore").getChannel(channelId);
+            const ack = props("ackChannel", "ackChannel", "bulkAck");
+            if (!channel || !ack) return false;
+            ack.ackChannel(channel);
+            delete livePings[channelId];
+            return true;
+        }, false);
+    }
+    function markOne(c) {
+        toast(markRead(c.id) ? `Marked ${c.dm ? c.name : "#" + c.name} as read` : "Couldn't mark it as read");
+    }
+    // one at a time, so Discord isn't hit with a burst of requests
+    function markAll(list) {
+        const todo = list.slice();
+        const total = todo.length;
+        let ok = 0;
+        const next = () => {
+            const c = todo.shift();
+            if (!c || stopped) return toast(ok === total ? `Marked ${ok} as read` : `Marked ${ok} of ${total} as read`);
+            if (markRead(c.id)) ok++;
+            setTimeout(next, 350);
+        };
+        next();
+    }
+    // asks once more before clearing everything
+    function MarkAll({ list }) {
+        const [sure, setSure] = React.useState(false);
+        React.useEffect(() => {
+            if (!sure) return undefined;
+            const t = setTimeout(() => setSure(false), 4000);
+            return () => clearTimeout(t);
+        }, [sure]);
+        return h(Pressable, { hitSlop: 10, onPress: () => { if (sure) markAll(list); setSure(!sure); }, style: { paddingVertical: 2 } },
+            h(Text, { style: { color: sure ? COLORS.red : COLORS.sub, fontSize: 12, fontWeight: "700" } }, sure ? `Tap again to clear ${list.length}` : "Mark all read"));
+    }
+    const ReadButton = ({ c }) =>
+        h(Pressable, {
+            hitSlop: 8, onPress: () => markOne(c), accessibilityLabel: "Mark as read",
+            style: ({ pressed }) => ({ width: 32, height: 32, marginLeft: 10, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.border, opacity: pressed ? 0.5 : 1 }),
+        }, h(Text, { style: { color: COLORS.text, fontSize: 15, fontWeight: "800" } }, "✓"));
+
     // Keep a value up to date with Discord's stores. They change on every message in every server, so
     // recalculate at most once every 800 ms, and only redraw if the result is really different.
     function useLive(names, compute, sig) {
@@ -331,8 +422,10 @@
             const subs = names.map((n) => [store(n), n === "SelectedGuildStore" ? now : later])
                 .filter(([s]) => s && typeof s.addChangeListener === "function");
             subs.forEach(([s, f]) => s.addChangeListener(f));
+            watchers.add(later);
             run();
             return () => {
+                watchers.delete(later);
                 if (wait) clearTimeout(wait);
                 subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
             };
@@ -350,8 +443,10 @@
     const PingBox = React.memo(function PingBox() {
         const { guildId, list } = useLive(["ReadStateStore", "SelectedGuildStore", "GuildChannelStore"], () => {
             const id = safe(() => store("SelectedGuildStore").getGuildId(), null);
-            return { guildId: id, list: storage.enabled === false ? [] : pingedChannels(id) };
-        }, (v) => `${v.guildId}|${v.list.map((c) => `${c.id}:${c.count}:${c.name}`).join()}`);
+            return { guildId: id, list: storage.enabled === false ? [] : pingedChannels(id).map((c, i) => (i < 12 ? Object.assign(c, { preview: previewOf(id, c.id) }) : c)) };
+        }, (v) => `${v.guildId}|${v.list.map((c) => `${c.id}:${c.count}:${c.name}:${c.preview || ""}`).join()}`);
+        const [more, setMore] = React.useState(false);
+        const [folded, setFolded] = React.useState(storage.folded === true);
         status.boxRenders++;
         React.useEffect(() => {
             if (list.length) safe(() => prefetch(guildId, list));
@@ -365,8 +460,11 @@
                     backgroundColor: COLORS.box, borderWidth: 1, borderColor: COLORS.border,
                 },
             },
-            h(Text, { style: { color: COLORS.sub, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, paddingHorizontal: 12, paddingBottom: 4 } }, "PINGS"),
-            list.slice(0, 6).map((c) =>
+            h(View, { style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 3 } },
+                h(Pressable, { hitSlop: 8, style: { flex: 1 }, onPress: () => { storage.folded = !folded; setFolded(!folded); } },
+                    h(Text, { style: { color: COLORS.red, fontSize: 11, fontWeight: "800", letterSpacing: 0.6 } }, `${folded ? "▸" : "▾"}  PINGS · ${list.length}`)),
+                folded ? null : h(MarkAll, { list })),
+            folded ? null : list.slice(0, more ? 30 : 4).map((c) =>
                 h(
                     Pressable,
                     {
@@ -374,17 +472,18 @@
                         onPress: () => jumpToPing(guildId, c),
                         style: ({ pressed }) => ({ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, opacity: pressed ? 0.6 : 1 }),
                     },
-                    h(Text, { style: { color: COLORS.muted, fontSize: 18, marginRight: 8 } }, "#"),
                     h(
                         View,
-                        { style: { flex: 1 } },
-                        h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 15, fontWeight: "600" } }, c.name),
-                        c.category ? h(Text, { numberOfLines: 1, style: { color: COLORS.muted, fontSize: 11 } }, c.category) : null,
+                        { style: { flex: 1, marginRight: 8 } },
+                        h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 15, fontWeight: "600" } }, `#${c.name}`),
+                        c.preview || c.category ? h(Text, { numberOfLines: 2, style: { color: COLORS.sub, fontSize: 12, marginTop: 1 } }, c.preview || c.category) : null,
                     ),
                     h(Badge, { n: c.count }),
+                    h(ReadButton, { c }),
                 ),
             ),
-            list.length > 6 ? h(Text, { style: { color: COLORS.muted, fontSize: 11, paddingHorizontal: 12, paddingTop: 2 } }, `+${list.length - 6} more`) : null,
+            !folded && list.length > 4 ? h(Pressable, { hitSlop: 6, onPress: () => setMore(!more), style: { paddingHorizontal: 12, paddingVertical: 6 } },
+                h(Text, { style: { color: COLORS.sub, fontSize: 12, fontWeight: "700" } }, more ? "Show less" : `Show ${list.length - 4} more`)) : null,
         );
     });
 
@@ -432,6 +531,7 @@
 
     function Settings() {
         const [, force] = React.useReducer((x) => x + 1, 0);
+        const [help, setHelp] = React.useState(false);
         const line = (t) => h(Text, { style: { color: COLORS.sub, fontSize: 12, paddingHorizontal: 16, marginTop: 4 } }, t);
         return h(
             View,
@@ -449,15 +549,17 @@
                     View,
                     { style: { flex: 1 } },
                     h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "600" } }, "Show ping box"),
-                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pinged channels at the top of each server's channel list. Tap one to jump to the ping."),
+                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pinged channels at the top of each server's channel list. Tap one to jump to the ping, or ✓ to mark it as read. Tap PINGS to fold the box."),
                 ),
                 h(ReactNative.Switch, { value: storage.enabled !== false, onValueChange: () => { storage.enabled = storage.enabled === false; force(); } }),
             ),
             h(View, { style: { height: 12 } }),
-            line(`Ping Box ${VERSION} diagnostics`),
-            line(`channel list hook: ${status.hook} · box draws ${status.boxRenders} · channels from ${status.channelsSource}`),
-            line(`last jump: ${status.lastJump}`),
-            line(`last search: ${status.lastSearch || "none"}`),
+            h(Pressable, { onPress: () => setHelp(!help), style: { paddingHorizontal: 16, paddingVertical: 12 } },
+                h(Text, { style: { color: COLORS.sub, fontSize: 13, fontWeight: "600" } }, help ? "Hide details" : "Something not working?")),
+            help && line(`Ping Box ${VERSION} diagnostics`),
+            help && line(`channel list hook: ${status.hook} · box draws ${status.boxRenders} · channels from ${status.channelsSource}`),
+            help && line(`last jump: ${status.lastJump}`),
+            help && line(`last search: ${status.lastSearch || "none"}`),
         );
     }
 
@@ -514,5 +616,6 @@
             status.hook = "not started";
         },
         settings: Settings,
+        health: () => (status.hook === "ok" ? { ok: true, text: "Working" } : { ok: false, text: "Starting: open a server once" }),
     };
 })()

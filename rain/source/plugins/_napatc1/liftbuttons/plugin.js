@@ -112,121 +112,33 @@ export default function (vendetta) {
           toast(ok ? "Scanning for 30s: go spam the buttons that don't work" : "A scan is already running");
           force();
         };
-        return h(ScrollView, {
-          style: {
-            flex: 1
-          },
-          contentContainerStyle: {
-            padding: 16,
-            paddingBottom: 60
-          }
-        }, h(View, {
-          ref: box,
-          collapsable: false,
-          style: { marginBottom: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border }
-        }, h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "700" } }, "Tap scan"),
-        h(Text, { style: { color: COLORS.sub, fontSize: 13, lineHeight: 18, marginTop: 2 } },
-          "Press Start, then go spam the buttons that don't work. After 30 seconds the result is copied by itself. It lists where you tapped and the names of those buttons, not your messages."),
-        button(scanning() ? "Scanning..." : "Start 30-second scan", scan),
-        storage.scan ? button("Copy last scan", () => { safe(() => metro.common.clipboard.setString(storage.scan)); toast("Copied - paste it to Claude"); }, COLORS.border) : null,
-        storage.scan ? h(Text, { selectable: true, numberOfLines: 8, style: { color: COLORS.sub, fontSize: 11, marginTop: 10, fontFamily: "Menlo" } }, storage.scan) : null), h(View, {
-          style: {
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: 16
-          }
-        }, h(View, {
-          style: {
-            flex: 1
-          }
-        }, h(Text, {
-          style: {
-            color: COLORS.text,
-            fontSize: 16,
-            fontWeight: "700"
-          }
-        }, "Fix missed taps"), h(Text, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 13,
-            marginTop: 2
-          }
-        }, "Discord can wrongly think your finger left a button and ignore the tap, mostly on the bar at the bottom of your profile. This stops that.")), h(Switch, {
-          value: instant(),
-          onValueChange: (v2) => {
-            storage.instant = v2;
-            force();
-          }
-        })), h(Text, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 14,
-            lineHeight: 20,
-            marginBottom: 12
-          }
-        }, "Move the bar up (optional). Close and reopen your profile screen to see changes."), h(View, {
-          style: {
-            flexDirection: "row",
-            flexWrap: "wrap"
-          }
-        }, [
-          0,
-          16,
-          28,
-          40,
-          56
-        ].map((n) => h(Pressable, {
-          key: n,
-          onPress: () => {
-            storage.lift = n;
-            force();
-          },
-          style: {
-            paddingVertical: 10,
-            paddingHorizontal: 16,
-            borderRadius: 12,
-            marginRight: 8,
-            marginBottom: 8,
-            backgroundColor: lift() === n ? COLORS.accent : COLORS.border
-          }
-        }, h(Text, {
-          style: {
-            color: "#FFFFFF",
-            fontWeight: "700"
-          }
-        }, n === 0 ? "Off" : `${n}`)))), h(Text, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 12,
-            marginTop: 12
-          }
-        }, `missed-tap fix: ${status.taps} \xB7 taps saved: ${status.saved} \xB7 bar: ${status.hook}`), h(Pressable, {
-          onPress: () => {
-            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
-${status.tree}`));
-            safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
-          },
-          style: {
-            marginTop: 12,
-            padding: 12,
-            borderRadius: 12,
-            backgroundColor: COLORS.accent,
-            alignItems: "center"
-          }
-        }, h(Text, {
-          style: {
-            color: "#FFFFFF",
-            fontWeight: "700"
-          }
-        }, "Copy report")), status.tree ? h(Text, {
-          selectable: true,
-          style: {
-            color: COLORS.sub,
-            fontSize: 11,
-            marginTop: 12,
-            fontFamily: "Menlo"
-          }
-        }, status.tree) : null);
+        let [help, setHelp] = React.useState(false);
+        let small = (t, extra) => h(Text, { style: Object.assign({ color: COLORS.sub, fontSize: 13, lineHeight: 18, marginTop: 2 }, extra) }, t);
+        let title = (t) => h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "700" } }, t);
+        let copy = (text) => { safe(() => metro.common.clipboard.setString(text)); toast("Copied - paste it to Claude"); };
+        return h(ScrollView, { style: { flex: 1 }, contentContainerStyle: { padding: 16, paddingBottom: 60 } },
+          h(View, { style: { flexDirection: "row", alignItems: "center", marginBottom: 22 } },
+            h(View, { style: { flex: 1, paddingRight: 12 } }, title("Fix missed taps"),
+              small("Discord sometimes ignores a tap, mostly at the bottom of your profile. This stops that."),
+              status.saved ? small(`${status.saved} taps saved since Rain opened`, { color: COLORS.text }) : null),
+            h(Switch, { value: instant(), onValueChange: (v) => { storage.instant = v; force(); } })),
+          title("Move the profile bar up"),
+          small("For when the iPhone's home swipe gets in the way. Reopen your profile to see it."),
+          h(View, { style: { flexDirection: "row", flexWrap: "wrap", marginTop: 12 } },
+            [[0, "Off"], [16, "A little"], [28, "Medium"], [40, "High"], [56, "Highest"]].map(([n, label]) => h(Pressable, {
+              key: n,
+              onPress: () => { storage.lift = n; force(); },
+              style: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12, marginRight: 8, marginBottom: 8, backgroundColor: lift() === n ? COLORS.accent : COLORS.border }
+            }, h(Text, { style: { color: "#FFFFFF", fontWeight: "700" } }, label)))),
+          h(Pressable, { onPress: () => setHelp(!help), style: { paddingVertical: 14 } },
+            small(help ? "Hide details" : "Buttons still not working?", { fontWeight: "600" })),
+          help ? h(View, { ref: box, collapsable: false, style: { padding: 14, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border } },
+            title("Tap scan"),
+            small("Press Start, then spam the buttons that don't work. After 30 seconds the result is copied by itself. It has where you tapped and the button names, not your messages."),
+            button(scanning() ? "Scanning..." : "Start 30-second scan", scan),
+            storage.scan ? button("Copy last scan", () => copy(storage.scan), COLORS.border) : null,
+            button("Copy report", () => copy(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}\n${status.tree}`), COLORS.border),
+            small(`missed-tap fix: ${status.taps} \xB7 bar: ${status.hook}`, { fontSize: 11, marginTop: 10 })) : null);
       }
       let timer2 = null, stopped = false;
       return {
@@ -248,7 +160,8 @@ ${status.tree}`));
           tapFix.splice(0).forEach((u) => safe(u));
           unpatches.splice(0).forEach((u) => safe(u));
         },
-        settings: Settings
+        settings: Settings,
+        health: () => !instant() && !lift() ? { ok: false, text: "On, but both options are off" } : instant() && status.taps !== "ok" ? { ok: false, text: "Starting" } : { ok: true, text: status.saved ? `Working: ${status.saved} taps saved` : "Working" }
       };
     })();
 }

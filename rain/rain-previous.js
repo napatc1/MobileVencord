@@ -128,9 +128,9 @@
       }), mod);
       var index_exports2 = {};
       __export2(index_exports2, {
-        after: () => after2,
-        before: () => before3,
-        instead: () => instead4,
+        after: () => after54,
+        before: () => before55,
+        instead: () => instead56,
         unpatchAll: () => resetPatches
       });
       module.exports = __toCommonJS2(index_exports2);
@@ -151,7 +151,7 @@
         }
         var workingRetVal = [
           ...patch.i.values()
-        ].reduce((prev, current) => (...args) => current.call(ctxt, args, prev), origFunc)(...funcArgs);
+        ].reduce((prev, current2) => (...args) => current2.call(ctxt, args, prev), origFunc)(...funcArgs);
         for (var hook1 of patch.a.values()) workingRetVal = hook1.call(ctxt, funcArgs, workingRetVal) ?? workingRetVal;
         for (var cleanup of patch.c) cleanup();
         patch.c = [];
@@ -205,9 +205,9 @@
         funcPatch[patchType].set(hookId, callback);
         return unpatchThisPatch;
       };
-      var before3 = getPatchFunc_default("b");
-      var instead4 = getPatchFunc_default("i");
-      var after2 = getPatchFunc_default("a");
+      var before55 = getPatchFunc_default("b");
+      var instead56 = getPatchFunc_default("i");
+      var after54 = getPatchFunc_default("a");
     }
   });
 
@@ -529,12 +529,12 @@
   });
 
   // node_modules/@swc/helpers/esm/_set_prototype_of.js
-  function _set_prototype_of(o, p) {
-    _set_prototype_of = Object.setPrototypeOf || function setPrototypeOf(o2, p2) {
-      o2.__proto__ = p2;
+  function _set_prototype_of(o, p53) {
+    _set_prototype_of = Object.setPrototypeOf || function setPrototypeOf(o2, p54) {
+      o2.__proto__ = p54;
       return o2;
     };
-    return _set_prototype_of(o, p);
+    return _set_prototype_of(o, p53);
   }
   var init_set_prototype_of = __esm({
     "node_modules/@swc/helpers/esm/_set_prototype_of.js"() {
@@ -653,7 +653,7 @@
     };
     var onTimerEnd = () => {
       if (trailing) invoke();
-      cancel();
+      cancel2();
     };
     var timeoutId = null;
     var schedule = () => {
@@ -669,7 +669,7 @@
         timeoutId = null;
       }
     };
-    var cancel = () => {
+    var cancel2 = () => {
       cancelTimer();
       pendingThis = void 0;
       pendingArgs = null;
@@ -678,7 +678,7 @@
       invoke();
     };
     var debounced = function debounced2(...args) {
-      if (signal === null || signal === void 0 ? void 0 : signal.aborted) return;
+      if (signal?.aborted) return;
       pendingThis = this;
       pendingArgs = args;
       var isFirstCall = timeoutId == null;
@@ -686,9 +686,9 @@
       if (leading && isFirstCall) invoke();
     };
     debounced.schedule = schedule;
-    debounced.cancel = cancel;
+    debounced.cancel = cancel2;
     debounced.flush = flush;
-    signal === null || signal === void 0 || signal.addEventListener("abort", cancel, {
+    signal?.addEventListener("abort", cancel2, {
       once: true
     });
     return debounced;
@@ -775,6 +775,51 @@
     }
   });
 
+  // src/metro/internals/paths.ts
+  function pathLoaded(path, id) {
+    loaded.set(path, id);
+    if (!listeners.size) return;
+    for (var l of [
+      ...listeners
+    ]) {
+      if (!l.matches(path)) continue;
+      try {
+        l.cb(path, exportsOf(id));
+      } catch (e) {
+        console.error("[napatc1] file listener failed:", path, e);
+      }
+    }
+  }
+  function exportsByPath(path) {
+    var id = loaded.get(path);
+    return id === void 0 ? null : exportsOf(id);
+  }
+  function onPathLoaded(test, cb) {
+    var set2 = typeof test === "string" ? /* @__PURE__ */ new Set([
+      test
+    ]) : Array.isArray(test) ? new Set(test) : null;
+    var entry = {
+      matches: set2 ? (p53) => set2.has(p53) : (p53) => test.test(p53),
+      cb
+    };
+    listeners.add(entry);
+    return () => void listeners.delete(entry);
+  }
+  var loaded, listeners, exportsOf;
+  var init_paths = __esm({
+    "src/metro/internals/paths.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      loaded = /* @__PURE__ */ new Map();
+      listeners = /* @__PURE__ */ new Set();
+      exportsOf = (id) => {
+        var m2 = globalThis.modules[id];
+        return m2?.isInitialized && !m2.hasError ? m2.publicModule.exports : null;
+      };
+    }
+  });
+
   // src/api/patcher.ts
   var patcher_exports = {};
   __export(patcher_exports, {
@@ -788,10 +833,10 @@
     function patchFn2(...args) {
       if (typeof args[1][_patcherDelaySymbol] === "function") {
         var delayCallback = args[1][_patcherDelaySymbol];
-        var cancel = false;
-        var unpatch6 = () => cancel = true;
+        var cancel2 = false;
+        var unpatch6 = () => cancel2 = true;
         delayCallback((target) => {
-          if (cancel) return;
+          if (cancel2) return;
           args[1] = target;
           unpatch6 = fn.apply(this, args);
         });
@@ -802,10 +847,10 @@
     function promisePatchFn(...args) {
       var thenable = args[1];
       if (!thenable || !("then" in thenable)) throw new Error("target is not a then-able object");
-      var cancel = false;
-      var unpatch6 = () => cancel = true;
+      var cancel2 = false;
+      var unpatch6 = () => cancel2 = true;
       thenable.then((target) => {
-        if (cancel) return;
+        if (cancel2) return;
         args[1] = target;
         unpatch6 = patchFn2.apply(this, args);
       });
@@ -834,6 +879,117 @@
     }
   });
 
+  // src/api/profile.ts
+  function charge() {
+    var now = clock();
+    var owner = stack[stack.length - 1];
+    if (owner) {
+      slice[owner] = (slice[owner] ?? 0) + now - last;
+      total[owner] = (total[owner] ?? 0) + now - last;
+    }
+    last = now;
+  }
+  function timed(owner, fn) {
+    if (!on) return fn();
+    charge();
+    stack.push(owner);
+    if (owner) calls[owner] = (calls[owner] ?? 0) + 1;
+    var mine = stack;
+    try {
+      return fn();
+    } finally {
+      if (on && mine === stack) {
+        charge();
+        stack.pop();
+      }
+    }
+  }
+  function countSearch(what) {
+    if (!on) return;
+    var key = `${stack[stack.length - 1] || "?"}: ${what}`;
+    searches[key] = (searches[key] ?? 0) + 1;
+  }
+  function startProfile() {
+    stack = [];
+    slice = {};
+    total = {};
+    calls = {};
+    searches = {};
+    last = clock();
+    on = true;
+  }
+  function takeSlice() {
+    var out = top(slice, 4, 4).map(([o, ms]) => `${o} ${Math.round(ms)}`).join(", ");
+    slice = {};
+    return out;
+  }
+  function stopProfile() {
+    on = false;
+    stack = [];
+    return {
+      times: top(total, 1, 15).map(([o, ms]) => `${o} ${Math.round(ms)}ms/${calls[o]}x`),
+      searches: Object.entries(searches).sort((a, b3) => b3[1] - a[1]).slice(0, 6).map(([k, n]) => `${n}x ${k}`)
+    };
+  }
+  function patcherFor(owner) {
+    var simple = (fn) => {
+      var patch = (name, parent, cb, once) => fn(name, parent, wrap(owner, cb), once);
+      return Object.assign(patch, {
+        await: (name, parent, cb, once) => fn.await(name, parent, wrap(owner, cb), once)
+      });
+    };
+    var inner2 = (cb) => function(args, orig) {
+      if (!on) return cb.call(this, args, orig);
+      var discord = function discord2(...a) {
+        return timed("", () => orig.apply(this, a));
+      };
+      return timed(owner, () => cb.call(this, args, discord));
+    };
+    var instead56 = Object.assign((name, parent, cb, once) => instead(name, parent, inner2(cb), once), {
+      await: (name, parent, cb, once) => instead.await(name, parent, inner2(cb), once)
+    });
+    return {
+      after: simple(after),
+      before: simple(before),
+      instead: instead56
+    };
+  }
+  var on, last, stack, slice, total, calls, searches, clock, top, wrap;
+  var init_profile = __esm({
+    "src/api/profile.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_patcher();
+      on = false;
+      last = 0;
+      stack = [];
+      slice = {};
+      total = {};
+      calls = {};
+      searches = {};
+      clock = globalThis.nativePerformanceNow ?? (() => globalThis.performance?.now?.() ?? Date.now());
+      top = (times, least, max) => Object.entries(times).filter(([, ms]) => ms >= least).sort((a, b3) => b3[1] - a[1]).slice(0, max);
+      wrap = (owner, cb) => function(...args) {
+        return on ? timed(owner, () => cb.apply(this, args)) : cb.apply(this, args);
+      };
+    }
+  });
+
+  // whose-code:@api/patcher|rain-api/assets
+  var p, after2, before2, instead2;
+  var init_assets = __esm({
+    "whose-code:@api/patcher|rain-api/assets"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p = patcherFor("rain-api/assets");
+      after2 = p.after;
+      before2 = p.before;
+      instead2 = p.instead;
+    }
+  });
+
   // src/api/assets/patches.ts
   var patches_exports = {};
   __export(patches_exports, {
@@ -843,7 +999,7 @@
   function patchAssets(module) {
     if (assetsModule) return;
     assetsModule = module;
-    var unpatch6 = after("registerAsset", assetsModule, () => {
+    var unpatch6 = after2("registerAsset", assetsModule, () => {
       var moduleId = getImportingModuleId();
       if (moduleId !== -1) indexAssetModuleFlag(moduleId);
     });
@@ -855,7 +1011,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_assets();
       init_caches();
       init_modules2();
     }
@@ -1036,7 +1192,7 @@
       "register",
       "get"
     ].every((x2) => moduleExports[x2])) {
-      instead2("register", moduleExports, ([name, cb], origFunc) => {
+      instead3("register", moduleExports, ([name, cb], origFunc) => {
         try {
           return origFunc(name, cb);
         } catch (unused) {
@@ -1053,7 +1209,7 @@
       });
     }
     if (!patchedImportTracker && moduleExports.fileFinishedImporting) {
-      before2("fileFinishedImporting", moduleExports, ([filePath]) => {
+      before3("fileFinishedImporting", moduleExports, ([filePath]) => {
         if (_importingModuleId === -1 || !filePath) return;
         metroModules[_importingModuleId].__filePath = filePath;
       });
@@ -1072,7 +1228,7 @@
       }
     }
     if (moduleExports.isMoment) {
-      instead2("defineLocale", moduleExports, (args, orig) => {
+      instead3("defineLocale", moduleExports, (args, orig) => {
         var origLocale = moduleExports.locale();
         orig(...args);
         moduleExports.locale(origLocale);
@@ -1083,6 +1239,8 @@
       subs.forEach((s) => s());
       moduleSubscriptions.delete(Number(id));
     }
+    var path = metroModules[id]?.__filePath;
+    if (path) pathLoaded(path, id);
   }
   function getImportingModuleId() {
     return _importingModuleId;
@@ -1134,6 +1292,7 @@
       }
     }
     if (cacheComplete) return;
+    countSearch(uniq);
     for (var id1 of moduleKeys) {
       if (useCache && cache[id1]) continue;
       var exports1 = requireModule(Number(id1));
@@ -1258,7 +1417,7 @@
       waitFor(filter, (exports) => resolve(exports), options);
     });
   }
-  var _loop, before2, instead2, metroModules, metroRequire, moduleSubscriptions, blacklistedIds, noopHandler, functionToString, patchedInspectSource, patchedImportTracker, patchedNativeComponentRegistry, _importingModuleId, BAD_EXPORTS_CHECK_STRING, moduleKeys, key;
+  var _loop, before3, instead3, metroModules, metroRequire, moduleSubscriptions, blacklistedIds, noopHandler, functionToString, patchedInspectSource, patchedImportTracker, patchedNativeComponentRegistry, _importingModuleId, BAD_EXPORTS_CHECK_STRING, moduleKeys, key;
   var init_modules2 = __esm({
     "src/metro/internals/modules.ts"() {
       "use strict";
@@ -1266,6 +1425,8 @@
       init_promiseAllSettled();
       init_type_of();
       init_caches();
+      init_paths();
+      init_profile();
       init_enums();
       _loop = function(key) {
         var id = Number(key);
@@ -1276,7 +1437,7 @@
           return "continue";
         }
         if (metroModule.factory) {
-          instead2("factory", metroModule, (args, origFunc) => {
+          instead3("factory", metroModule, (args, origFunc) => {
             var originalImportingId = _importingModuleId;
             _importingModuleId = id;
             var { 1: metroRequire2, 4: moduleObject } = args;
@@ -1298,7 +1459,7 @@
               importAll.default = exps;
               return importAll;
             };
-            origFunc(...args);
+            timed("loading Discord files", () => origFunc(...args));
             if (!isBadExports(moduleObject.exports)) {
               onModuleRequire(moduleObject.exports, id);
             } else {
@@ -1308,7 +1469,7 @@
           });
         }
       };
-      ({ before: before2, instead: instead2 } = require_dist());
+      ({ before: before3, instead: instead3 } = require_dist());
       metroModules = globalThis.modules;
       metroRequire = (id) => globalThis.__r(+id);
       moduleSubscriptions = /* @__PURE__ */ new Map();
@@ -1515,7 +1676,7 @@
       init_promiseAllSettled();
       init_factories();
       init_modules2();
-      byProps = createFilterDefinition((props, m2) => props.length === 0 ? m2[props[0]] : props.every((p) => m2[p]), (props) => `rain.metro.byProps(${props.join(",")})`);
+      byProps = createFilterDefinition((props, m2) => props.length === 0 ? m2[props[0]] : props.every((p53) => m2[p53]), (props) => `rain.metro.byProps(${props.join(",")})`);
       byName = createFilterDefinition(([name], m2) => m2.name === name, (name) => `rain.metro.byName(${name})`);
       byDisplayName = createFilterDefinition(([displayName], m2) => m2.displayName === displayName, (name) => `rain.metro.byDisplayName(${name})`);
       byTypeName = createFilterDefinition(([typeName], m2) => m2.type?.name === typeName, (name) => `rain.metro.byTypeName(${name})`);
@@ -1635,7 +1796,7 @@
           return function* () {
             yield proxiedObject;
             yield new Proxy({}, {
-              get: (_3, p) => proxyLazy(() => proxiedObject[p], opts)
+              get: (_3, p53) => proxyLazy(() => proxiedObject[p53], opts)
             });
             throw new Error("This is not a real iterator, this is likely used incorrectly");
           };
@@ -1684,26 +1845,26 @@
           }
           throw new Error(`Cannot call ${typeof resolved} as a function`);
         },
-        has(target, p) {
+        has(target, p53) {
           var contextHolder = proxyContextHolder.get(target);
           if (contextHolder?.options) {
             var { exemptedEntries: isolatedEntries } = contextHolder.options;
-            if (isolatedEntries && p in isolatedEntries) return true;
+            if (isolatedEntries && p53 in isolatedEntries) return true;
           }
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to Reflect.has of ${typeof resolved}`);
-          return Reflect.has(resolved, p);
+          return Reflect.has(resolved, p53);
         },
-        get(target, p, receiver) {
+        get(target, p53, receiver) {
           if (false) return true;
           var contextHolder = proxyContextHolder.get(target);
           if (contextHolder?.options) {
             var { exemptedEntries: isolatedEntries } = contextHolder.options;
-            if (isolatedEntries?.[p]) return isolatedEntries[p];
+            if (isolatedEntries?.[p53]) return isolatedEntries[p53];
           }
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to Reflect.get of ${typeof resolved}`);
-          return Reflect.get(resolved, p, receiver);
+          return Reflect.get(resolved, p53, receiver);
         },
         ownKeys: (target) => {
           var contextHolder = proxyContextHolder.get(target);
@@ -1713,13 +1874,13 @@
           unconfigurable.forEach((key) => !cacheKeys.includes(key) && cacheKeys.push(key));
           return cacheKeys;
         },
-        getOwnPropertyDescriptor: (target, p) => {
-          if (isUnconfigurable(p)) return Reflect.getOwnPropertyDescriptor(target, p);
+        getOwnPropertyDescriptor: (target, p53) => {
+          if (isUnconfigurable(p53)) return Reflect.getOwnPropertyDescriptor(target, p53);
           var contextHolder = proxyContextHolder.get(target);
           var resolved = contextHolder?.factory();
           if (!resolved) throw new Error(`Trying to getOwnPropertyDescriptor of ${typeof resolved}`);
-          var descriptor = Reflect.getOwnPropertyDescriptor(resolved, p);
-          if (descriptor) Object.defineProperty(target, p, descriptor);
+          var descriptor = Reflect.getOwnPropertyDescriptor(resolved, p53);
+          if (descriptor) Object.defineProperty(target, p53, descriptor);
           return descriptor;
         }
       };
@@ -2392,20 +2553,20 @@
       init_promiseAllSettled();
       createStoreImpl = (createState) => {
         var state2;
-        var listeners2 = /* @__PURE__ */ new Set();
-        var setState = (partial, replace) => {
+        var listeners3 = /* @__PURE__ */ new Set();
+        var setState = (partial, replace2) => {
           var nextState = typeof partial === "function" ? partial(state2) : partial;
           if (!Object.is(nextState, state2)) {
             var previousState = state2;
-            state2 = (replace != null ? replace : typeof nextState !== "object" || nextState === null) ? nextState : Object.assign({}, state2, nextState);
-            listeners2.forEach((listener) => listener(state2, previousState));
+            state2 = (replace2 != null ? replace2 : typeof nextState !== "object" || nextState === null) ? nextState : Object.assign({}, state2, nextState);
+            listeners3.forEach((listener) => listener(state2, previousState));
           }
         };
         var getState = () => state2;
         var getInitialState = () => initialState;
         var subscribe = (listener) => {
-          listeners2.add(listener);
-          return () => listeners2.delete(listener);
+          listeners3.add(listener);
+          return () => listeners3.delete(listener);
         };
         var api = {
           setState,
@@ -2431,12 +2592,15 @@
 
   // node_modules/zustand/esm/react.mjs
   function useStore(api, selector = identity) {
-    var slice = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
+    var slice3 = import_react.default.useSyncExternalStore(api.subscribe, import_react.default.useCallback(() => selector(api.getState()), [
       api,
       selector
-    ]), () => selector(api.getInitialState()));
-    import_react.default.useDebugValue(slice);
-    return slice;
+    ]), import_react.default.useCallback(() => selector(api.getInitialState()), [
+      api,
+      selector
+    ]));
+    import_react.default.useDebugValue(slice3);
+    return slice3;
   }
   var import_react, identity, createImpl, create2;
   var init_react = __esm({
@@ -2484,7 +2648,7 @@
           return JSON.parse(str2, options == null ? void 0 : options.reviver);
         };
         var str = (_a = storage.getItem(name)) != null ? _a : null;
-        if (isPromiseLike(str)) {
+        if (str instanceof Promise) {
           return str.then(parse);
         }
         return parse(str);
@@ -2494,12 +2658,12 @@
     };
     return persistStorage;
   }
-  var subscribeWithSelectorImpl, subscribeWithSelector, isPromiseLike, toSyncThenable, toThenable, persistImpl, persist;
+  var subscribeWithSelectorImpl, subscribeWithSelector, toThenable, persistImpl, persist;
   var init_middleware = __esm({
     "node_modules/zustand/esm/middleware.mjs"() {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      subscribeWithSelectorImpl = (fn) => (set, get, api) => {
+      subscribeWithSelectorImpl = (fn) => (set2, get, api) => {
         var origSubscribe = api.subscribe;
         api.subscribe = (selector, optListener, options) => {
           var listener = selector;
@@ -2519,29 +2683,36 @@
           }
           return origSubscribe(listener);
         };
-        var initialState = fn(set, get, api);
+        var initialState = fn(set2, get, api);
         return initialState;
       };
       subscribeWithSelector = subscribeWithSelectorImpl;
-      isPromiseLike = (value) => typeof (value == null ? void 0 : value.then) === "function";
-      toSyncThenable = (value) => ({
-        then(onFulfilled) {
-          return onFulfilled ? toThenable(onFulfilled)(value) : this;
-        }
-      });
       toThenable = (fn) => (input) => {
         try {
           var result = fn(input);
-          return isPromiseLike(result) ? result : toSyncThenable(result);
-        } catch (error) {
+          if (result instanceof Promise) {
+            return result;
+          }
           return {
-            then(_onFulfilled, onRejected) {
-              return onRejected ? toThenable(onRejected)(error) : this;
+            then(onFulfilled) {
+              return toThenable(onFulfilled)(result);
+            },
+            catch(_onRejected) {
+              return this;
+            }
+          };
+        } catch (e) {
+          return {
+            then(_onFulfilled) {
+              return this;
+            },
+            catch(onRejected) {
+              return toThenable(onRejected)(e);
             }
           };
         }
       };
-      persistImpl = (config, baseOptions) => (set, get, api) => {
+      persistImpl = (config, baseOptions) => (set2, get, api) => {
         var options = {
           storage: createJSONStorage(() => globalThis.localStorage),
           partialize: (state2) => state2,
@@ -2560,7 +2731,7 @@
         if (!storage) {
           return config((...args) => {
             console.warn(`[zustand persist middleware] Unable to update item '${options.name}', the given storage is currently unavailable.`);
-            set(...args);
+            set2(...args);
           }, get, api);
         }
         var setItem = () => {
@@ -2573,12 +2744,12 @@
           });
         };
         var savedSetState = api.setState;
-        api.setState = (...args) => {
-          savedSetState(...args);
+        api.setState = (state2, replace2) => {
+          savedSetState(state2, replace2);
           return setItem();
         };
         var configResult = config((...args) => {
-          set(...args);
+          set2(...args);
           return setItem();
         }, get, api);
         api.getInitialState = () => configResult;
@@ -2598,7 +2769,7 @@
               if (typeof deserializedStorageValue.version === "number" && deserializedStorageValue.version !== options.version) {
                 if (options.migrate) {
                   var migration = options.migrate(deserializedStorageValue.state, deserializedStorageValue.version);
-                  if (isPromiseLike(migration)) {
+                  if (migration instanceof Promise) {
                     return migration.then((result) => [
                       true,
                       result
@@ -2628,7 +2799,7 @@
             }
             var [migrated, migratedState] = migrationResult;
             stateFromStorage = options.merge(migratedState, (_a2 = get()) != null ? _a2 : configResult);
-            set(stateFromStorage, true);
+            set2(stateFromStorage, true);
             if (migrated) {
               return setItem();
             }
@@ -2640,7 +2811,7 @@
             stateFromStorage = get();
             hasHydrated = true;
             finishHydrationListeners.forEach((cb) => cb(stateFromStorage));
-          }).then(() => void 0, (e) => {
+          }).catch((e) => {
             if (currentVersion !== hydrationVersion) {
               return;
             }
@@ -2662,13 +2833,7 @@
             storage == null ? void 0 : storage.removeItem(options.name);
           },
           getOptions: () => options,
-          rehydrate: () => {
-            try {
-              return Promise.resolve(hydrate());
-            } catch (error) {
-              return Promise.reject(error);
-            }
-          },
+          rehydrate: () => hydrate(),
           hasHydrated: () => hasHydrated,
           onHydrate: (cb) => {
             hydrationListeners.add(cb);
@@ -2714,14 +2879,14 @@
     })();
   }
   function createPluginStore(pluginName, initialState) {
-    var useStore3 = create2()(persist((set) => ({
+    var useStore3 = create2()(persist((set2) => ({
       ...initialState,
       _hasHydrated: false,
-      updateSettings: (newSettings) => set((state2) => ({
+      updateSettings: (newSettings) => set2((state2) => ({
         ...state2,
         ...newSettings
       })),
-      setHasHydrated: (state2) => set({
+      setHasHydrated: (state2) => set2({
         _hasHydrated: state2
       })
     }), {
@@ -2813,11 +2978,11 @@
               var content = yield readFile(filePath);
               var data2 = JSON.parse(content);
               if (data2.state) return content;
-              var wrapped = {
+              var wrapped2 = {
                 state: data2,
                 version: 0
               };
-              return JSON.stringify(wrapped);
+              return JSON.stringify(wrapped2);
             } catch (e) {
               return null;
             }
@@ -2848,7 +3013,7 @@
       init_middleware();
       init_loader();
       init_storage();
-      useSettings = create2()(persist((set) => ({
+      useSettings = create2()(persist((set2) => ({
         debuggerUrl: "",
         devToolsUrl: "",
         hotReloadThemeUrl: "",
@@ -2878,15 +3043,15 @@
         },
         pinnedPlugins: [],
         experimentsConfirmed: false,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        togglePinnedPlugin: (id) => set((state2) => {
+        togglePinnedPlugin: (id) => set2((state2) => {
           var pinned = state2.pinnedPlugins || [];
           if (pinned.includes(id)) {
             return {
-              pinnedPlugins: pinned.filter((p) => p !== id)
+              pinnedPlugins: pinned.filter((p53) => p53 !== id)
             };
           } else {
             return {
@@ -2901,13 +3066,13 @@
         name: "rain-settings",
         storage: createJSONStorage(() => createFileStorage("rain/RAIN_SETTINGS"))
       }));
-      useLoaderConfig = create2()(persist((set) => ({
+      useLoaderConfig = create2()(persist((set2) => ({
         customLoadUrl: {
           enabled: false,
           url: "http://localhost:4040/rain.js"
         },
         loadReactDevTools: false,
-        updateLoaderConfig: (newConfig) => set((state2) => ({
+        updateLoaderConfig: (newConfig) => set2((state2) => ({
           ...state2,
           ...newConfig
         }))
@@ -2988,7 +3153,7 @@
     return findAsset(name)?.id;
   }
   var _nameToAssetCache;
-  var init_assets = __esm({
+  var init_assets2 = __esm({
     "src/api/assets/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -3008,7 +3173,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_lazy();
       init_common();
       init_wrappers();
@@ -3023,6 +3188,34 @@
       showToast.showCopyToClipboard = (message = Strings.COPIED_TO_CLIPBOARD) => {
         showToast(message, findAssetId2("toast_copy_link"));
       };
+    }
+  });
+
+  // whose-code:@api/patcher|badges
+  var p2, after3, before4, instead4;
+  var init_patcher_badges = __esm({
+    "whose-code:@api/patcher|badges"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p2 = patcherFor("badges");
+      after3 = p2.after;
+      before4 = p2.before;
+      instead4 = p2.instead;
+    }
+  });
+
+  // whose-code:@api/patcher|rain-api/react
+  var p3, after4, before5, instead5;
+  var init_react2 = __esm({
+    "whose-code:@api/patcher|rain-api/react"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p3 = patcherFor("rain-api/react");
+      after4 = p3.after;
+      before5 = p3.before;
+      instead5 = p3.instead;
     }
   });
 
@@ -3107,8 +3300,8 @@
       }
     };
     var patches34 = [
-      after("jsx", jsxRuntime, callback),
-      after("jsxs", jsxRuntime, callback)
+      after4("jsx", jsxRuntime, callback),
+      after4("jsxs", jsxRuntime, callback)
     ];
     return () => patches34.forEach((unpatch6) => unpatch6());
   }
@@ -3118,7 +3311,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_react2();
       init_metro();
       callbacks = /* @__PURE__ */ new Map();
       jsxRuntime = findByPropsLazy("jsx", "jsxs");
@@ -3327,7 +3520,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_badges();
       init_jsx();
       init_metro();
       init_common();
@@ -3416,7 +3609,7 @@
               pendingRequests.delete(userId);
             }
           })();
-          after("default", useBadgesModule, ([user], result) => {
+          after3("default", useBadgesModule, ([user], result) => {
             if (!user) return;
             var userId = user.userId;
             var cached = badgesCache.get(userId);
@@ -3616,7 +3809,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_ErrorBoundary();
       init_components();
       init_i18n();
@@ -3657,7 +3850,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react_native5 = __toESM(require_react_native());
     }
@@ -3874,14 +4067,14 @@
       init_stores();
       init_esm();
       init_middleware();
-      useAuthorizationStore = create2()(persist((set, get) => ({
+      useAuthorizationStore = create2()(persist((set2, get) => ({
         token: void 0,
         tokens: {},
         _hasHydrated: false,
         init() {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               token: get().tokens[userId]
             });
           }
@@ -3889,7 +4082,7 @@
         setToken(token) {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               token,
               tokens: {
                 ...get().tokens,
@@ -3899,11 +4092,11 @@
           }
         },
         isAuthorized: () => !!get().token,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -3928,7 +4121,7 @@
       init_stores();
       init_esm();
       init_middleware();
-      useCacheStore = create2()(persist((set, get) => ({
+      useCacheStore = create2()(persist((set2, get) => ({
         data: void 0,
         at: void 0,
         dir: {},
@@ -3937,7 +4130,7 @@
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
             var { data: data2, at } = get().dir[userId] ?? {};
-            set({
+            set2({
               data: data2,
               at
             });
@@ -3946,7 +4139,7 @@
         updateData(data2, at) {
           var userId = UserStore.getCurrentUser()?.id;
           if (userId) {
-            set({
+            set2({
               data: data2,
               at,
               dir: {
@@ -3960,11 +4153,11 @@
           }
         },
         hasData: () => !!get().data && !!get().at,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -4035,7 +4228,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_constants();
@@ -4052,7 +4245,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_metro();
@@ -4425,11 +4618,11 @@
       init_utils();
       init_esm();
       init_middleware();
-      useFonts = create2()(persist((set, get) => ({
+      useFonts = create2()(persist((set2, get) => ({
         fonts: {},
         _hasHydrated: false,
         setFont: (name, font) => {
-          set((state2) => ({
+          set2((state2) => ({
             fonts: {
               ...state2.fonts,
               [name]: font
@@ -4437,7 +4630,7 @@
           }));
         },
         removeFont: (name) => {
-          set((state2) => {
+          set2((state2) => {
             var newFonts = {
               ...state2.fonts
             };
@@ -4448,7 +4641,7 @@
           });
         },
         setSelected: (name) => {
-          set((state2) => {
+          set2((state2) => {
             var newFonts = {
               ...state2.fonts
             };
@@ -4463,7 +4656,7 @@
           });
         },
         setHasHydrated: (state2) => {
-          set({
+          set2({
             _hasHydrated: state2
           });
         }
@@ -4509,6 +4702,20 @@
     }
   });
 
+  // whose-code:@api/patcher|painter
+  var p4, after5, before6, instead6;
+  var init_patcher_painter = __esm({
+    "whose-code:@api/patcher|painter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p4 = patcherFor("painter");
+      after5 = p4.after;
+      before6 = p4.before;
+      instead6 = p4.instead;
+    }
+  });
+
   // src/plugins/_core/painter/themes/preferences.ts
   function waitForColorsPrefHydration() {
     return _async_to_generator(function* () {
@@ -4540,24 +4747,24 @@
       init_storage();
       init_esm();
       init_middleware();
-      useColorsPref = create2()(persist((set) => ({
+      useColorsPref = create2()(persist((set2) => ({
         selected: null,
         customBackground: null,
         iconsEnabled: true,
         _hasHydrated: false,
-        setType: (type) => set({
+        setType: (type) => set2({
           type
         }),
-        setCustomBackground: (background) => set({
+        setCustomBackground: (background) => set2({
           customBackground: background
         }),
-        setSelected: (selected) => set({
+        setSelected: (selected) => set2({
           selected
         }),
-        setIconsEnabled: (enabled) => set({
+        setIconsEnabled: (enabled) => set2({
           iconsEnabled: enabled
         }),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -4610,9 +4817,9 @@
 
   // src/plugins/_core/painter/plus/stuff/active.ts
   function updateState() {
-    for (var x2 of listeners) x2();
+    for (var x2 of listeners2) x2();
   }
-  var state, listeners;
+  var state, listeners2;
   var init_active = __esm({
     "src/plugins/_core/painter/plus/stuff/active.ts"() {
       "use strict";
@@ -4630,7 +4837,7 @@
         patches: [],
         inactive: []
       };
-      listeners = /* @__PURE__ */ new Set();
+      listeners2 = /* @__PURE__ */ new Set();
     }
   });
 
@@ -4695,7 +4902,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_resolveColor();
     }
   });
@@ -4730,9 +4937,9 @@
       init_storage();
       init_esm();
       init_middleware();
-      useCacheStore2 = create2()(persist((set) => ({
+      useCacheStore2 = create2()(persist((set2) => ({
         iconpacks: {},
-        setIconpack: (id, data2) => set((state2) => ({
+        setIconpack: (id, data2) => set2((state2) => ({
           iconpacks: {
             ...state2.iconpacks,
             [id]: data2
@@ -4781,7 +4988,7 @@
   function patchIcons(plus, tree, config) {
     var { iconpack } = state.iconpack;
     if (config.biggerStatus) {
-      patches.push(before("default", Status, ([props], ...args) => [
+      patches.push(before6("default", Status, ([props], ...args) => [
         {
           ...props,
           size: Math.floor(props.size * 1.5)
@@ -4898,7 +5105,7 @@
           var imageEl = orig(OriginalImage, patchedProps, ...rest);
           return overlayChildren ? orig(RN.View, null, imageEl, overlayChildren) : imageEl;
         }
-        patches.push(instead("jsx", ReactJSX, (args, orig) => interceptJSX(args, orig)), instead("jsxs", ReactJSX, (args, orig) => interceptJSX(args, orig)));
+        patches.push(instead6("jsx", ReactJSX, (args, orig) => interceptJSX(args, orig)), instead6("jsxs", ReactJSX, (args, orig) => interceptJSX(args, orig)));
       }));
     }
   }
@@ -4908,8 +5115,8 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_painter();
       init_modules2();
       init_wrappers();
       init_preferences();
@@ -4929,7 +5136,7 @@
   function patchMentionLineColors(plus) {
     if (plus.mentionLineColor) {
       state.patches.push(PatchType.MentionLineColor);
-      patches.push(after("createBackgroundHighlight", RowGeneratorUtils, ([x2], ret) => {
+      patches.push(after5("createBackgroundHighlight", RowGeneratorUtils, ([x2], ret) => {
         if (!ret || !x2?.message?.mentioned) return;
         var clr = resolveColor_default(plus.mentionLineColor);
         if (!clr) return;
@@ -4947,7 +5154,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_painter();
       init_wrappers();
       init_plus();
       init_active();
@@ -5418,7 +5625,7 @@
   function patchChatBackground() {
     try {
       var patches34 = [
-        after("render", Messages, (_2, ret) => {
+        after5("render", Messages, (_2, ret) => {
           if (!_colorRef.current || !_colorRef.current.background?.url) return;
           var messagesComponent = findInReactTree(ret, (x2) => x2 && "HACK_fixModalInteraction" in x2.props && x2?.props?.style);
           if (messagesComponent) {
@@ -5450,7 +5657,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_painter();
       init_utils();
       init_logger();
       init_metro();
@@ -5463,6 +5670,12 @@
   });
 
   // src/plugins/_core/painter/themes/patches/resolver.ts
+  function withAlpha(color2, opacity) {
+    var key = `${color2}|${opacity}`;
+    var hex = alphaCache.get(key);
+    if (hex === void 0) alphaCache.set(key, hex = (0, import_chroma_js3.default)(color2).alpha(opacity).hex());
+    return hex;
+  }
   function patchDefinitionAndResolver() {
     var callback = ([theme]) => theme === _colorRef.key ? [
       _colorRef.current.reference
@@ -5492,9 +5705,9 @@
         }
       });
     });
-    var unpatches9 = [
-      before("updateTheme", NativeThemeModule, callback),
-      instead("resolveSemanticColor", tokenReference.default.meta ?? tokenReference.default.internal, (args, orig) => {
+    var unpatches10 = [
+      before6("updateTheme", NativeThemeModule, callback),
+      instead6("resolveSemanticColor", tokenReference.default.meta ?? tokenReference.default.internal, (args, orig) => {
         if (!_colorRef.current) return orig(...args);
         if (args[0] !== _colorRef.key) return orig(...args);
         args[0] = _colorRef.current.reference;
@@ -5504,11 +5717,11 @@
           semanticDef = _colorRef.current.semantic[SEMANTIC_FALLBACK_MAP[name]];
         }
         if (semanticDef?.value) {
-          return semanticDef.opacity === 1 ? semanticDef.value : (0, import_chroma_js3.default)(semanticDef.value).alpha(semanticDef.opacity).hex();
+          return semanticDef.opacity === 1 ? semanticDef.value : withAlpha(semanticDef.value, semanticDef.opacity);
         }
         var rawValue = _colorRef.current.raw[colorDef.raw];
         if (rawValue) {
-          return colorDef.opacity === 1 ? rawValue : (0, import_chroma_js3.default)(rawValue).alpha(colorDef.opacity).hex();
+          return colorDef.opacity === 1 ? rawValue : withAlpha(rawValue, colorDef.opacity);
         }
         return orig(...args);
       }),
@@ -5532,7 +5745,7 @@
         });
       }
     ];
-    return () => unpatches9.forEach((p) => p());
+    return () => unpatches10.forEach((p53) => p53());
   }
   function extractInfo(themeName, colorObj) {
     var propName = colorObj[extractInfo._sym ??= Object.getOwnPropertySymbols(colorObj)[0]];
@@ -5542,19 +5755,20 @@
       colorDef[themeName]
     ];
   }
-  var import_chroma_js3, tokenReference, themeTypes, origRawColor2, origDarker, origLight, SEMANTIC_FALLBACK_MAP;
+  var import_chroma_js3, tokenReference, themeTypes, alphaCache, origRawColor2, origDarker, origLight, SEMANTIC_FALLBACK_MAP;
   var init_resolver = __esm({
     "src/plugins/_core/painter/themes/patches/resolver.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_modules();
-      init_patcher();
+      init_patcher_painter();
       init_metro();
       import_chroma_js3 = __toESM(require_chroma_js());
       init_updater();
       tokenReference = findByProps("SemanticColor");
       themeTypes = findByProps("ThemeTypes")?.ThemeTypes;
+      alphaCache = /* @__PURE__ */ new Map();
       origRawColor2 = {
         ...tokenReference.RawColor
       };
@@ -5580,12 +5794,12 @@
       "SelectivelySyncedUserSettingsStore"
     ]);
     var patches34 = [
-      after("get", mmkvStorage, ([key], ret) => {
+      after5("get", mmkvStorage, ([key], ret) => {
         if (!_colorRef.current || !patchedKeys.has(key)) return;
         var state2 = findInTree(ret._state, (s) => typeof s.theme === "string");
         if (state2) state2.theme = _colorRef.key;
       }),
-      before("set", mmkvStorage, ([key, value]) => {
+      before6("set", mmkvStorage, ([key, value]) => {
         if (!patchedKeys.has(key)) return;
         var json2 = JSON.stringify(value);
         var lastSetDiscordTheme = _colorRef.lastSetDiscordTheme ?? "darker";
@@ -5596,7 +5810,7 @@
         ];
       })
     ];
-    return () => patches34.forEach((p) => p());
+    return () => patches34.forEach((p53) => p53());
   }
   var mmkvStorage;
   var init_storage3 = __esm({
@@ -5604,7 +5818,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_painter();
       init_utils();
       init_lazy();
       init_metro();
@@ -5629,7 +5843,7 @@
       patchDefinitionAndResolver(),
       patchChatBackground()
     ];
-    return () => patches34.forEach((p) => p());
+    return () => patches34.forEach((p53) => p53());
   }
   var init_colors = __esm({
     "src/plugins/_core/painter/themes/colors.ts"() {
@@ -5788,11 +6002,11 @@
       init_parser();
       init_preferences();
       init_updater();
-      useThemes = create2()(persist((set, get) => ({
+      useThemes = create2()(persist((set2, get) => ({
         themes: {},
         _hasHydrated: false,
         setTheme: (id, theme) => {
-          set((state2) => ({
+          set2((state2) => ({
             themes: {
               ...state2.themes,
               [id]: theme
@@ -5802,7 +6016,7 @@
         removeTheme: (id) => _async_to_generator(function* () {
           var theme = get().themes[id];
           if (theme?.selected) yield get().selectTheme(null);
-          set((state2) => {
+          set2((state2) => {
             var newThemes = {
               ...state2.themes
             };
@@ -5816,7 +6030,7 @@
         selectTheme: (id, write = true) => _async_to_generator(function* () {
           var { themes: themes2 } = get();
           var theme = id ? themes2[id] : null;
-          set((state2) => {
+          set2((state2) => {
             var newThemes = {
               ...state2.themes
             };
@@ -5906,7 +6120,7 @@
           var { themes: themes2 } = get();
           yield allSettled(Object.keys(themes2).map((id) => get().fetchTheme(id, currentTheme2?.id === id)));
         })(),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -6099,7 +6313,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_fs();
       init_toasts();
       init_logger();
@@ -6268,7 +6482,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_SettingsTextInput();
       init_toasts();
       init_metro();
@@ -6354,6 +6568,20 @@
     }
   });
 
+  // whose-code:@api/patcher|rain-api/commands
+  var p5, after6, before7, instead7;
+  var init_commands = __esm({
+    "whose-code:@api/patcher|rain-api/commands"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p5 = patcherFor("rain-api/commands");
+      after6 = p5.after;
+      before7 = p5.before;
+      instead7 = p5.instead;
+    }
+  });
+
   // src/api/commands/types.ts
   var ApplicationCommandInputType, ApplicationCommandOptionType, ApplicationCommandType;
   var init_types = __esm({
@@ -6394,7 +6622,7 @@
 
   // src/api/commands/index.ts
   function patchCommands() {
-    var unpatchGetBuiltInCommands = after("getBuiltInCommands", commands, (args, res) => {
+    var unpatchGetBuiltInCommands = after6("getBuiltInCommands", commands, (args, res) => {
       var commandType = args[0];
       return res.concat(commands2.filter((c2) => {
         if (Array.isArray(commandType)) {
@@ -6431,7 +6659,7 @@
       opt.displayName ??= opt.name;
       opt.displayDescription ??= opt.description;
     }
-    instead("execute", command, (args, orig) => {
+    instead7("execute", command, (args, orig) => {
       Promise.resolve(orig.apply(command, args)).then((ret) => {
         if (ret && typeof ret === "object") {
           messageUtil.sendMessage(args[1].channel.id, ret);
@@ -6444,12 +6672,12 @@
     return () => commands2 = commands2.filter(({ id }) => id !== command.id);
   }
   var commands2, patches2;
-  var init_commands = __esm({
+  var init_commands2 = __esm({
     "src/api/commands/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_commands();
       init_logger();
       init_common();
       init_types();
@@ -6742,7 +6970,7 @@
       init_logger();
       init_themes();
       import_react_native11 = __toESM(require_react_native());
-      init_assets();
+      init_assets2();
       init_loader();
       init_modules();
       init_patcher();
@@ -6959,7 +7187,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_color();
       init_i18n();
@@ -6983,9 +7211,9 @@
     var developers2 = manifest.author?.filter(isDeveloper) ?? [];
     var contributors = manifest.author?.filter((a) => !isDeveloper(a)) ?? [];
     var isPlatformSupported = !manifest.platforms || manifest.platforms.includes(import_react_native14.Platform.OS);
-    var arePredicatesMet = !manifest.predicates || manifest.predicates.every((p) => {
+    var arePredicatesMet = !manifest.predicates || manifest.predicates.every((p53) => {
       try {
-        return p();
+        return p53();
       } catch (unused) {
         return false;
       }
@@ -7056,7 +7284,7 @@
             ...pluginInstances.values()
           ];
           var plugins = rainPlugins.map((plugin) => unifyRainPlugin(plugin));
-          var enabled = plugins.filter((p) => p.isEnabled() && !p.isCore()).map((p) => p.name);
+          var enabled = plugins.filter((p53) => p53.isEnabled() && !p53.isCore()).map((p53) => p53.name);
           var content = [
             ...enabled.length > 0 ? [
               `Enabled Plugins (${enabled.length}):`,
@@ -7159,7 +7387,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_commands();
+      init_commands2();
       init_plugins3();
       init_Developers();
       init_i18n();
@@ -7181,6 +7409,20 @@
           ].forEach((r) => registerCommand(r.default()));
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|errorboundary
+  var p6, after7, before8, instead8;
+  var init_patcher_errorboundary = __esm({
+    "whose-code:@api/patcher|errorboundary"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p6 = patcherFor("errorboundary");
+      after7 = p6.after;
+      before8 = p6.before;
+      instead8 = p6.instead;
     }
   });
 
@@ -7301,7 +7543,7 @@
   });
 
   // src/assets/index.ts
-  var init_assets2 = __esm({
+  var init_assets3 = __esm({
     "src/assets/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -7509,13 +7751,13 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_modules();
       init_update();
       init_settings();
       init_alerts();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_info();
       init_components();
@@ -7546,10 +7788,10 @@
   // src/plugins/_core/errorboundary/ErrorComponentStackCard.tsx
   function ErrorComponentStackCard(props) {
     var [collapsed, setCollapsed] = (0, import_react4.useState)(true);
-    var stack;
+    var stack2;
     try {
-      stack = parseComponentStack(props.componentStack);
-      stack = collapsed ? stack.slice(0, 4) : stack;
+      stack2 = parseComponentStack(props.componentStack);
+      stack2 = collapsed ? stack2.slice(0, 4) : stack2;
     } catch (unused) {
       return;
     }
@@ -7568,7 +7810,7 @@
             style: {
               gap: 4
             },
-            children: stack.map((component) => /* @__PURE__ */ jsxs(import_react_native16.View, {
+            children: stack2.map((component) => /* @__PURE__ */ jsxs(import_react_native16.View, {
               style: {
                 flexDirection: "row"
               },
@@ -7635,7 +7877,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
       import_react4 = __toESM(require_react());
@@ -7690,7 +7932,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_sheets();
       init_components();
@@ -7738,8 +7980,8 @@
       };
     }
   }
-  function parseHermesStack(stack) {
-    var lines = stack.split(/\n/);
+  function parseHermesStack(stack2) {
+    var lines = stack2.split(/\n/);
     var entries = [];
     var lastMessageLine = -1;
     for (var i = 0; i < lines.length; ++i) {
@@ -7764,9 +8006,9 @@
       entries
     };
   }
-  function convertHermesStack(stack) {
+  function convertHermesStack(stack2) {
     var frames = [];
-    for (var entry of stack.entries) {
+    for (var entry of stack2.entries) {
       if (entry.type !== "FRAME") {
         continue;
       }
@@ -7805,10 +8047,10 @@
   // src/plugins/_core/errorboundary/ErrorStackCard.tsx
   function ErrorStackCard(props) {
     var [collapsed, setCollapsed] = (0, import_react5.useState)(true);
-    var stack;
+    var stack2;
     try {
       var parsedErrorStack = parseErrorStack(props.error.stack);
-      stack = collapsed ? parsedErrorStack.slice(0, 4) : parsedErrorStack;
+      stack2 = collapsed ? parsedErrorStack.slice(0, 4) : parsedErrorStack;
     } catch (unused) {
       return null;
     }
@@ -7826,7 +8068,7 @@
             style: {
               gap: 4
             },
-            children: stack.map((f, id) => /* @__PURE__ */ jsx(Line, {
+            children: stack2.map((f, id) => /* @__PURE__ */ jsx(Line, {
               id,
               frame: f
             }))
@@ -7907,7 +8149,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
       import_react5 = __toESM(require_react());
@@ -8057,7 +8299,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_errorboundary();
       init_lazy2();
       init_wrappers();
       init_plugins3();
@@ -8073,7 +8315,7 @@
         id: "errorboundary",
         version: "1.0.0",
         start() {
-          after.await("render", getErrorBoundaryContext(), function() {
+          after7.await("render", getErrorBoundaryContext(), function() {
             if (!this.state.error) return;
             return /* @__PURE__ */ jsx(ErrorBoundaryScreen, {
               error: this.state.error,
@@ -8088,23 +8330,59 @@
     }
   });
 
+  // src/plugins/_core/napatc1updater/build.ts
+  var BUILD;
+  var init_build = __esm({
+    "src/plugins/_core/napatc1updater/build.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      BUILD = "2027-01-01.1444";
+    }
+  });
+
   // src/plugins/_core/napatc1updater/index.ts
   var napatc1updater_exports = {};
   __export(napatc1updater_exports, {
     default: () => napatc1updater_default
   });
-  var timer, napatc1updater_default;
+  function check() {
+    return _async_to_generator(function* () {
+      if (Date.now() - checkedAt < EVERY) return;
+      checkedAt = Date.now();
+      try {
+        var res = yield fetch(`${VERSION_URL}?t=${checkedAt}`);
+        var newest = res.ok ? (yield res.text()).trim() : "";
+        if (!newest || newest.length > 40 || newest === BUILD || newest === told) return;
+        yield update_default.nativeDownload();
+        told = newest;
+        toastTimer = setTimeout(() => showToast("New Rain build ready: close Rain fully and open it again"), 12e3);
+      } catch (unused) {
+      }
+    })();
+  }
+  var VERSION_URL, EVERY, timer, toastTimer, sub, checkedAt, told, napatc1updater_default;
   var init_napatc1updater = __esm({
     "src/plugins/_core/napatc1updater/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
+      init_async_to_generator();
       init_update();
+      init_toasts();
+      init_common();
       init_plugins3();
+      init_build();
+      VERSION_URL = "https://mobilevencord.onrender.com/rain/version.txt";
+      EVERY = 20 * 6e4;
       timer = null;
+      toastTimer = null;
+      sub = null;
+      checkedAt = 0;
+      told = "";
       napatc1updater_default = definePlugin({
         name: "napatc1 Build Updater",
-        description: "Keeps napatc1's Rain build up to date: downloads new versions in the background for your next launch.",
+        description: "Keeps napatc1's Rain build up to date and tells you when to reopen the app.",
         author: [
           {
             name: "napatc1",
@@ -8112,16 +8390,19 @@
           }
         ],
         id: "core.napatc1updater",
-        version: "1.0.0",
+        version: "1.1.0",
         start() {
-          timer = setTimeout(() => {
-            Promise.resolve(update_default.nativeDownload()).catch(() => {
-            });
-          }, 15e3);
+          checkedAt = 0;
+          timer = setTimeout(check, 1e4);
+          sub = ReactNative.AppState.addEventListener("change", (s) => {
+            if (s === "active") check();
+          });
         },
         stop() {
-          if (timer) clearTimeout(timer);
-          timer = null;
+          clearTimeout(timer);
+          clearTimeout(toastTimer);
+          sub?.remove?.();
+          sub = null;
         }
       });
     }
@@ -8165,10 +8446,24 @@
     }
   });
 
+  // whose-code:@api/patcher|rainenhancements
+  var p7, after8, before9, instead9;
+  var init_patcher_rainenhancements = __esm({
+    "whose-code:@api/patcher|rainenhancements"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p7 = patcherFor("rainenhancements");
+      after8 = p7.after;
+      before9 = p7.before;
+      instead9 = p7.instead;
+    }
+  });
+
   // src/plugins/_core/rainenhancements/notrack/index.ts
   function patchModDetection() {
     var clientModUtils = findByProps("usesClientMods");
-    var unpatch6 = instead("usesClientMods", clientModUtils, (_args, _orig) => {
+    var unpatch6 = instead9("usesClientMods", clientModUtils, (_args, _orig) => {
       return false;
     });
     return unpatch6;
@@ -8176,7 +8471,7 @@
   function patchNetwork() {
     var analyticsTest = /client-analytics\.braintreegateway\.com|discord\.com\/api\/v9\/(science|track)|app\.adjust\..*|.*\.ingest\.sentry\.io/;
     try {
-      var unpatch6 = instead("send", XMLHttpRequest.prototype, function(args, orig) {
+      var unpatch6 = instead9("send", XMLHttpRequest.prototype, function(args, orig) {
         if (this._url && analyticsTest.test(this._url)) {
           return void 0;
         }
@@ -8223,7 +8518,7 @@
       // Metrics
       MetricsUtils?._metrics && noop("push", MetricsUtils._metrics)
     ].filter(Boolean);
-    return () => miscPatches.forEach((p) => p());
+    return () => miscPatches.forEach((p53) => p53());
   }
   function patchSentry() {
     var sentryPatches = [];
@@ -8250,7 +8545,7 @@
     }
     return () => {
       try {
-        sentryPatches.forEach((p) => p());
+        sentryPatches.forEach((p53) => p53());
         if (Sentry.client) {
           Sentry.client.getOptions().enabled = true;
           Sentry.client.open();
@@ -8265,7 +8560,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_logger();
       init_metro();
       AnalyticsUtils = findByProps("AnalyticsActionHandlers");
@@ -8283,7 +8578,7 @@
       };
       noop = (prop, parent) => {
         try {
-          return instead(prop, parent, () => void 0);
+          return instead9(prop, parent, () => void 0);
         } catch (e) {
           return () => false;
         }
@@ -8293,7 +8588,7 @@
 
   // src/plugins/_core/rainenhancements/realmoji/patches/patchEmojiActionSheet.tsx
   function patchSheet(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after8(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src || !emojiNode?.id) return;
       if (!emojiNode.alt.endsWith("_rainenhancements") && !emojiNode.fake) return;
@@ -8301,7 +8596,7 @@
       emojiNode.alt = emojiNode.alt.replace("_rainenhancements", "");
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      after("type", view, (_2, component) => {
+      after8("type", view, (_2, component) => {
         findInReactTree(component, (c2) => {
           if (typeof c2.props.children !== "string") return false;
           if (c2.props.variant === "text-sm/medium" && !c2.props.children.includes("RainEnhancements")) {
@@ -8321,21 +8616,21 @@
     if (!LazyActionSheet8) return () => {
     };
     var patches34 = [];
-    var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+    var unpatchLazy = before9("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
       if (![
         "MessageEmojiActionSheet",
         "MessageCustomEmojiActionSheet"
       ].includes(name)) return;
       unpatchLazy();
       lazySheet.then((module) => {
-        patches34.push(after("default", module, (_2, res) => {
+        patches34.push(after8("default", module, (_2, res) => {
           patches34.push(patchSheet("type", res, true));
         }));
       });
     });
     return () => {
       unpatchLazy();
-      patches34.forEach((p) => p?.());
+      patches34.forEach((p53) => p53?.());
     };
   }
   var init_patchEmojiActionSheet = __esm({
@@ -8343,7 +8638,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_findInReactTree();
       init_metro();
     }
@@ -8371,7 +8666,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_metro();
       init_stores();
       init_storage4();
@@ -8379,7 +8674,7 @@
       RowManager = findByName("RowManager");
       emojiRegex = /https:\/\/cdn.discordapp.com\/emojis\/(\d+)\.\w+/;
       transformEmoji_default = [
-        before("generate", RowManager.prototype, ([data2]) => {
+        before9("generate", RowManager.prototype, ([data2]) => {
           if (data2.rowType !== 1 || !rainenhancementsSettings.transformEmoji) return;
           var content = data2.message.content;
           if (!content?.length) return;
@@ -8391,7 +8686,7 @@
           }
           data2.message.__rainenhancements = true;
         }),
-        after("generate", RowManager.prototype, ([data2], row) => {
+        after8("generate", RowManager.prototype, ([data2], row) => {
           if (data2.rowType !== 1 || data2.message.__rainenhancements !== true || !rainenhancementsSettings.transformEmoji) return;
           var { content } = row.message;
           if (!Array.isArray(content)) return;
@@ -8441,7 +8736,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_rainenhancements();
       init_metro();
       init_stores();
       init_storage4();
@@ -8451,7 +8746,7 @@
       animatedGifRegex = /https:\/\/(?:media|cdn)\.discordapp\.(?:net|com)\/stickers\/(\d+)\.gif/;
       attachmentGifRegex = /https:\/\/media\.discordapp\.net\/attachments\/\d+\/\d+\/(\d+)\.gif/;
       transformSticker_default = [
-        before("generate", RowManager2.prototype, ([data2]) => {
+        before9("generate", RowManager2.prototype, ([data2]) => {
           if (data2.rowType !== 1 || !rainenhancementsSettings.transformSticker) return;
           var msg = data2.message;
           if (!msg.content) msg = msg.messageSnapshots?.[0]?.message;
@@ -8574,6 +8869,20 @@
     }
   });
 
+  // whose-code:@api/patcher|settings
+  var p8, after9, before10, instead10;
+  var init_patcher_settings = __esm({
+    "whose-code:@api/patcher|settings"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p8 = patcherFor("settings");
+      after9 = p8.after;
+      before10 = p8.before;
+      instead10 = p8.instead;
+    }
+  });
+
   // src/plugins/_core/settings/patches/shared.tsx
   function wrapOnPress(onPress, navigation2, renderPromise, screenOptions, props) {
     return () => _async_to_generator(function* () {
@@ -8617,7 +8926,7 @@
   });
 
   // src/plugins/_core/settings/patches/tabs.tsx
-  function patchTabsUI(unpatches9) {
+  function patchTabsUI(unpatches10) {
     var getRows = () => Object.values(registeredSections).flatMap((sect) => sect.map((row) => ({
       [row.key]: {
         type: "pressable",
@@ -8652,7 +8961,7 @@
       }),
       set: (v2) => rendererConfigValue = v2
     });
-    unpatches9.push(() => {
+    unpatches10.push(() => {
       Object.defineProperty(settingConstants, "SETTING_RENDERER_CONFIG", {
         value: origRendererConfig,
         writable: true,
@@ -8660,7 +8969,7 @@
         set: void 0
       });
     });
-    unpatches9.push(after("createList", createListModule, function(args, ret) {
+    unpatches10.push(after9("createList", createListModule, function(args, ret) {
       var [config] = args;
       var currentPosition = useSettings.getState().settingsPosition;
       if (config?.sections && Array.isArray(config.sections)) {
@@ -8696,7 +9005,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_settings();
       init_settings();
       init_components();
       init_wrappers();
@@ -8826,7 +9135,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_common();
       init_components();
@@ -8934,11 +9243,11 @@
           }),
           /* @__PURE__ */ jsx(TableRowGroup, {
             title: Strings.PLATFORMS,
-            children: platformInfo.filter((p) => p.version !== void 0 && p.icon !== void 0).map((p) => /* @__PURE__ */ jsx(Version, {
-              label: p.label,
-              version: p.version,
-              icon: p.icon
-            }, p.label))
+            children: platformInfo.filter((p53) => p53.version !== void 0 && p53.icon !== void 0).map((p53) => /* @__PURE__ */ jsx(Version, {
+              label: p53.label,
+              version: p53.version,
+              icon: p53.icon
+            }, p53.label))
           })
         ]
       })
@@ -8952,7 +9261,7 @@
       init_promiseAllSettled();
       init_jsxRuntime();
       init_debug();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_components();
       import_react_native22 = __toESM(require_react_native());
@@ -9050,22 +9359,22 @@
     var randomHearts = (0, import_react7.useMemo)(() => {
       var _loop2 = function(i2) {
         var size = minSize + Math.random() * (maxSize - minSize);
-        var top = void 0;
+        var top3 = void 0;
         var left = void 0;
         var attempts = 0;
         var maxAttempts = 50;
         do {
-          top = margin + Math.random() * (cardHeight - size - margin * 2);
+          top3 = margin + Math.random() * (cardHeight - size - margin * 2);
           left = margin + Math.random() * (cardWidth - size - margin * 2);
           attempts++;
         } while (attempts < maxAttempts && hearts.some((h) => {
-          var dx = Math.abs(top - h.top);
+          var dx = Math.abs(top3 - h.top);
           var dy = Math.abs(left - h.left);
           var minDist = (size + h.size) / 2 + 5;
           return dx < minDist && dy < minDist;
         }));
         hearts.push({
-          top,
+          top: top3,
           left,
           size,
           opacity: 0.08 + Math.random() * 0.1
@@ -9189,7 +9498,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_i18n();
       init_lazy();
@@ -9510,13 +9819,13 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_modules();
       init_settings();
       init_alerts();
       init_color();
-      init_assets2();
+      init_assets3();
       init_i18n();
       init_info();
       init_common();
@@ -9792,7 +10101,7 @@
             },
             {
               key: "indexes",
-              set: function set(indexes) {
+              set: function set2(indexes) {
                 return this._indexes = indexes;
               }
             },
@@ -9810,7 +10119,7 @@
             },
             {
               key: "score",
-              set: function set(score) {
+              set: function set2(score) {
                 this._score = denormalizeScore(score);
               }
             }
@@ -9832,7 +10141,7 @@
             },
             {
               key: "score",
-              set: function set(score) {
+              set: function set2(score) {
                 this._score = denormalizeScore(score);
               }
             }
@@ -9868,16 +10177,16 @@
           var info = prepareLowerInfo(search);
           var spaceSearches = [];
           if (info.containsSpace) {
-            var searches = search.split(/\s+/);
-            searches = [
-              ...new Set(searches)
+            var searches2 = search.split(/\s+/);
+            searches2 = [
+              ...new Set(searches2)
             ];
-            for (var i = 0; i < searches.length; i++) {
-              if (searches[i] === "") continue;
-              var _info = prepareLowerInfo(searches[i]);
+            for (var i = 0; i < searches2.length; i++) {
+              if (searches2[i] === "") continue;
+              var _info = prepareLowerInfo(searches2[i]);
               spaceSearches.push({
                 lowerCodes: _info.lowerCodes,
-                _lower: searches[i].toLowerCase(),
+                _lower: searches2[i].toLowerCase(),
                 containsSpace: false
               });
             }
@@ -10075,8 +10384,8 @@
           var score = 0;
           var result = NULL;
           var first_seen_index_last_search = 0;
-          var searches = preparedSearch.spaceSearches;
-          var searchesLen = searches.length;
+          var searches2 = preparedSearch.spaceSearches;
+          var searchesLen = searches2.length;
           var changeslen = 0;
           var resetNextBeginningIndexes = () => {
             for (var i3 = changeslen - 1; i3 >= 0; i3--) target._nextBeginningIndexes[nextBeginningIndexesChanges[i3 * 2 + 0]] = nextBeginningIndexesChanges[i3 * 2 + 1];
@@ -10084,7 +10393,7 @@
           var hasAtLeast1Match = false;
           for (var i = 0; i < searchesLen; ++i) {
             allowPartialMatchScores[i] = NEGATIVE_INFINITY;
-            var search = searches[i];
+            var search = searches2[i];
             result = algorithm(search, target);
             if (allowPartialMatch) {
               if (result === NULL) continue;
@@ -10621,7 +10930,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_alerts();
       init_components2();
@@ -10916,7 +11225,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_modules();
       init_settings();
       init_alerts();
@@ -10997,14 +11306,14 @@
       }
     };
     var filteredItems2 = (0, import_react10.useMemo)(() => {
-      return items.filter((p) => {
-        if (p.devOnly && !developerSettings) {
+      return items.filter((p53) => {
+        if (p53.devOnly && !developerSettings) {
           return false;
         }
-        if (p.isPlatformSupported && !p.isPlatformSupported()) {
+        if (p53.isPlatformSupported && !p53.isPlatformSupported()) {
           return false;
         }
-        if (p.arePredicatesMet && !p.arePredicatesMet()) {
+        if (p53.arePredicatesMet && !p53.arePredicatesMet()) {
           return false;
         }
         return true;
@@ -11020,10 +11329,10 @@
       searchKeywords: [
         "name",
         "description",
-        (p) => {
+        (p53) => {
           var allAuthors = [
-            ...p.developers ?? [],
-            ...p.contributors ?? []
+            ...p53.developers ?? [],
+            ...p53.contributors ?? []
           ];
           return allAuthors.map((a) => a.name).join() || "";
         }
@@ -11031,7 +11340,7 @@
       sortOptions,
       defaultSortKey: "Name (A-Z)",
       filterOptions: {
-        [Strings.HIDE_CORE]: (p) => !p.id.startsWith("core"),
+        [Strings.HIDE_CORE]: (p53) => !p53.id.startsWith("core"),
         [Strings.SHOW_CORE]: () => true
       },
       safeModeHint: {
@@ -11327,7 +11636,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_sheets();
       init_toasts();
@@ -11542,7 +11851,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_lazy();
@@ -11836,7 +12145,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_color();
       init_sheets();
@@ -11938,7 +12247,7 @@
       searchKeywords: [
         "data.name",
         "data.description",
-        (p) => p.data.authors?.map((a) => a.name).join(", ") ?? ""
+        (p53) => p53.data.authors?.map((a) => a.name).join(", ") ?? ""
       ],
       sortOptions: {
         [Strings.SORT_NAME_AZ]: (a, b3) => a.data.name.localeCompare(b3.data.name),
@@ -12065,7 +12374,7 @@
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_i18n();
       init_common();
@@ -12191,8 +12500,8 @@
           for (r = e.options.async, n = e.observers, s = n.length; s--; ) if ([i, l] = n[s], h = D(l, t), h.length) if (r) {
             e.batches.length === 0 && queueMicrotask(z.bind(e));
             var a = void 0;
-            for (var p of e.batches) if (p[0] === i) {
-              a = p;
+            for (var p53 of e.batches) if (p53[0] === i) {
+              a = p53;
               break;
             }
             a || (a = [
@@ -12305,9 +12614,9 @@
         if (e = e === void 0 ? 0 : e < 0 ? Math.max(h + e, 0) : Math.min(e, h), r = r === void 0 ? h : r < 0 ? Math.max(h + r, 0) : Math.min(r, h), e < h && r > e) {
           i.fill(t, e, r);
           var u;
-          for (var f = e, a, p; f < r; f++) a = i[f], i[f] = g(a, f, n), f in s ? (p = s[f], p && typeof p == "object" && (u = p[c], u && (p = u.detach())), l.push(new b(x, [
+          for (var f = e, a, p53; f < r; f++) a = i[f], i[f] = g(a, f, n), f in s ? (p53 = s[f], p53 && typeof p53 == "object" && (u = p53[c], u && (p53 = u.detach())), l.push(new b(x, [
             f
-          ], i[f], p, this))) : l.push(new b(m, [
+          ], i[f], p53, this))) : l.push(new b(m, [
             f
           ], i[f], void 0, this));
           y(n, l);
@@ -12321,9 +12630,9 @@
         if (t < l && t !== e && h > 0) {
           var s = i.slice(0), u = [];
           i.copyWithin(t, e, r);
-          for (var f = t, a, p, O; f < t + h; f++) a = i[f], a && typeof a == "object" && (a = g(a, f, n), i[f] = a), p = s[f], p && typeof p == "object" && (O = p[c], O && (p = O.detach())), !(typeof a != "object" && a === p) && u.push(new b(x, [
+          for (var f = t, a, p53, O; f < t + h; f++) a = i[f], a && typeof a == "object" && (a = g(a, f, n), i[f] = a), p53 = s[f], p53 && typeof p53 == "object" && (O = p53[c], O && (p53 = O.detach())), !(typeof a != "object" && a === p53) && u.push(new b(x, [
             f
-          ], a, p, this));
+          ], a, p53, this));
           y(n, u);
         }
         return this;
@@ -12334,8 +12643,8 @@
         var l = r === 0 ? 0 : n[0] < 0 ? i + n[0] : n[0], h = r < 2 ? i - l : n[1], s = Math.max(r - 2, 0), u = Reflect.apply(e.splice, e, n), f = e.length;
         var a;
         for (var w1 = 0, A; w1 < f; w1++) A = e[w1], A && typeof A == "object" && (a = A[c], a && (a.ownKey = w1));
-        var p, O, j;
-        for (p = 0, O = u.length; p < O; p++) j = u[p], j && typeof j == "object" && (a = j[c], a && (u[p] = a.detach()));
+        var p53, O, j;
+        for (p53 = 0, O = u.length; p53 < O; p53++) j = u[p53], j && typeof j == "object" && (a = j[c], a && (u[p53] = a.detach()));
         var M = [];
         var d;
         for (d = 0; d < h; d++) d < s ? M.push(new b(x, [
@@ -12409,7 +12718,7 @@
           },
           {
             key: "set",
-            value: function set(t, e, r) {
+            value: function set2(t, e, r) {
               var n = t[e];
               if (r !== n) {
                 var i = g(r, e, this);
@@ -13009,7 +13318,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_object_observer_min();
       init_i18n();
@@ -13037,7 +13346,7 @@
 
   // src/rain/pages/Fonts/FontCard.tsx
   function FontPreview({ font }) {
-    var [loaded, setLoaded] = (0, import_react13.useState)(false);
+    var [loaded2, setLoaded] = (0, import_react13.useState)(false);
     var [WebView, setWebView] = (0, import_react13.useState)(null);
     var [isReady, setIsReady] = (0, import_react13.useState)(false);
     var styles5 = useStyles4();
@@ -13113,11 +13422,11 @@
               styles5.full,
               {
                 backgroundColor: "transparent",
-                opacity: Number(loaded)
+                opacity: Number(loaded2)
               }
             ]
           }),
-          !loaded && /* @__PURE__ */ jsx(import_react_native33.View, {
+          !loaded2 && /* @__PURE__ */ jsx(import_react_native33.View, {
             style: [
               styles5.full,
               {
@@ -13258,7 +13567,7 @@
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_fs();
       init_modules();
       init_alerts();
@@ -13452,7 +13761,7 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_lazy();
       init_metro();
@@ -13621,7 +13930,7 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_settings();
       init_components2();
       init_sheets();
@@ -13915,7 +14224,7 @@ Type: ${asset.type}`,
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_debug();
       init_loader();
       init_settings();
@@ -14018,9 +14327,9 @@ Type: ${asset.type}`,
     };
   }
   function patchSettings() {
-    var unpatches9 = new Array();
-    patchTabsUI(unpatches9);
-    return () => unpatches9.forEach((u) => u());
+    var unpatches10 = new Array();
+    patchTabsUI(unpatches10);
+    return () => unpatches10.forEach((u) => u());
   }
   var import_react16, import_react_native37, settings_default2, registeredSections;
   var init_settings4 = __esm({
@@ -14029,11 +14338,11 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_patches();
       init_settings();
       init_color();
-      init_assets2();
+      init_assets3();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -14062,8 +14371,731 @@ Type: ${asset.type}`,
     }
   });
 
+  // src/plugins/_napatc1/batterysaver/storage.ts
+  var useBatterySettings, batterySettings;
+  var init_storage5 = __esm({
+    "src/plugins/_napatc1/batterysaver/storage.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_storage();
+      ({ useStore: useBatterySettings, settings: batterySettings } = createPluginStore("napatc1.batterysaver", {
+        still: true,
+        noMotion: false,
+        motionBefore: "",
+        group: true
+      }));
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/calm.ts
+  function set(value) {
+    var actions = findByProps("setPrefersReducedMotion");
+    if (typeof actions?.setPrefersReducedMotion === "function") actions.setPrefersReducedMotion(value);
+    else FluxDispatcher.dispatch({
+      type: "ACCESSIBILITY_SET_PREFERS_REDUCED_MOTION",
+      prefersReducedMotion: value
+    });
+  }
+  function applyCalm() {
+    if (!batterySettings.noMotion || batterySettings.motionBefore) return;
+    var now = current();
+    if (!now) return;
+    batterySettings.motionBefore = now;
+    if (now !== "reduce") set("reduce");
+  }
+  function undoCalm() {
+    var before55 = batterySettings.motionBefore;
+    if (!before55) return;
+    batterySettings.motionBefore = "";
+    if (before55 !== "reduce" && current() === "reduce") set(before55);
+  }
+  var current, syncCalm;
+  var init_calm = __esm({
+    "src/plugins/_napatc1/batterysaver/calm.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_metro();
+      init_common();
+      init_storage5();
+      current = () => findByStoreName("AccessibilityStore")?.rawPrefersReducedMotion;
+      syncCalm = () => batterySettings.noMotion ? applyCalm() : undoCalm();
+    }
+  });
+
+  // src/api/flux/index.ts
+  var flux_exports = {};
+  __export(flux_exports, {
+    dispatcher: () => dispatcher,
+    injectFluxInterceptor: () => injectFluxInterceptor,
+    intercept: () => intercept
+  });
+  function injectFluxInterceptor() {
+    var cb = (payload) => {
+      for (var intercept2 of intercepts) {
+        var res = intercept2(payload);
+        if (res == null) {
+          continue;
+        } else if (!res) {
+          payload[blockedSym] = true;
+        } else if (typeof res === "object") {
+          Object.assign(payload, res);
+          payload[modifiedSym] = true;
+        }
+      }
+      return blockedSym in payload;
+    };
+    (dispatcher._interceptors ??= []).unshift(cb);
+    return () => dispatcher._interceptors &&= dispatcher._interceptors.filter((v2) => v2 !== cb);
+  }
+  function intercept(cb) {
+    intercepts.push(cb);
+    return () => {
+      intercepts = intercepts.filter((i) => i !== cb);
+    };
+  }
+  var blockedSym, modifiedSym, dispatcher, intercepts;
+  var init_flux = __esm({
+    "src/api/flux/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_common();
+      blockedSym = /* @__PURE__ */ Symbol.for("rain.flux.blocked");
+      modifiedSym = /* @__PURE__ */ Symbol.for("rain.flux.modified");
+      dispatcher = FluxDispatcher;
+      intercepts = [];
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/group.ts
+  function send() {
+    timer2 = null;
+    var list = [];
+    if (presences.size) list.push({
+      type: "PRESENCE_UPDATES",
+      updates: [
+        ...presences.values()
+      ]
+    });
+    for (var t of typing.values()) list.push(t);
+    presences.clear();
+    typing.clear();
+    if (!list.length) return;
+    groupStats.sent += list.length;
+    var all = () => {
+      for (var e of list) {
+        ours.add(e);
+        try {
+          FluxDispatcher.dispatch(e);
+        } catch (err) {
+          console.error("[Battery Saver] update failed", err);
+        }
+      }
+    };
+    var emitter = list.length > 1 ? findByProps("batched", "emitReactOnce") : null;
+    if (typeof emitter?.batched === "function") emitter.batched(all);
+    else all();
+  }
+  function later(tries = 0) {
+    timer2 = setTimeout(() => {
+      var began = Date.now();
+      timer2 = setTimeout(() => {
+        if (Date.now() - began > CHECK + 60 && tries < MAX_TRIES) later(tries + 1);
+        else send();
+      }, CHECK);
+    }, tries ? 250 : WAIT);
+  }
+  function onEvent(e) {
+    switch (e.type) {
+      case "PRESENCE_UPDATES": {
+        if (ours.has(e) || !batterySettings.group || !Array.isArray(e.updates) || !e.updates.every(userOf)) return;
+        for (var u of e.updates) {
+          var key = presenceKey(u.guildId, userOf(u));
+          presences.delete(key);
+          presences.set(key, u);
+        }
+        break;
+      }
+      case "TYPING_START":
+        if (ours.has(e) || !batterySettings.group || !e.channelId || !e.userId) return;
+        typing.set(typingKey(e.channelId, e.userId), {
+          ...e
+        });
+        break;
+      case "TYPING_STOP":
+        typing.delete(typingKey(e.channelId, e.userId));
+        return;
+      case "MESSAGE_CREATE":
+        if (typing.size) typing.delete(typingKey(e.channelId, e.message?.author?.id));
+        return;
+      // these bring fresher statuses than the ones we're holding
+      case "GUILD_MEMBER_LIST_UPDATE":
+        if (presences.size) {
+          for (var op of e.ops ?? []) for (var i of op?.items ?? (op?.item ? [
+            op.item
+          ] : [])) if (i?.member?.user) presences.delete(presenceKey(e.guildId, i.member.user.id));
+        }
+        return;
+      case "PRESENCES_REPLACE":
+      case "CONNECTION_OPEN":
+      case "LOGOUT":
+        presences.clear();
+        if (e.type !== "PRESENCES_REPLACE") typing.clear();
+        return;
+      default:
+        return;
+    }
+    groupStats.held++;
+    if (timer2 == null) later();
+    return false;
+  }
+  function startGrouping() {
+    off ??= intercept(onEvent);
+  }
+  function stopGrouping() {
+    off?.();
+    off = null;
+    if (timer2 != null) clearTimeout(timer2);
+    send();
+  }
+  var WAIT, CHECK, MAX_TRIES, presences, typing, ours, timer2, off, groupStats, userOf, presenceKey, typingKey;
+  var init_group = __esm({
+    "src/plugins/_napatc1/batterysaver/group.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_flux();
+      init_metro();
+      init_common();
+      init_storage5();
+      WAIT = 1500;
+      CHECK = 60;
+      MAX_TRIES = 4;
+      presences = /* @__PURE__ */ new Map();
+      typing = /* @__PURE__ */ new Map();
+      ours = /* @__PURE__ */ new WeakSet();
+      timer2 = null;
+      off = null;
+      groupStats = {
+        held: 0,
+        sent: 0
+      };
+      userOf = (u) => u?.user?.id ?? u?.userId;
+      presenceKey = (guildId, userId) => `${guildId ?? "@me"}:${userId}`;
+      typingKey = (channelId, userId) => `${channelId}:${userId}`;
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/inside.ts
+  function measure(fn, done) {
+    var before55 = inner;
+    inner = 0;
+    var began = clock2();
+    try {
+      return fn();
+    } finally {
+      var all = clock2() - began;
+      done(all - inner);
+      inner = before55 + all;
+    }
+  }
+  function replace(obj, name, make) {
+    var orig = obj?.[name];
+    if (typeof orig !== "function") return;
+    var own = Object.prototype.hasOwnProperty.call(obj, name);
+    var mine = make(orig);
+    try {
+      obj[name] = mine;
+    } catch (unused) {
+      return;
+    }
+    undo.push(() => {
+      if (obj[name] !== mine) return;
+      if (own) obj[name] = orig;
+      else delete obj[name];
+    });
+  }
+  function startInside() {
+    var _loop2 = function(name2, set3) {
+      replace(emitter, name2, (orig) => function(...args) {
+        var names = [];
+        try {
+          for (var s of this[set3]) if (names.length < 3) names.push(nameOf(s));
+        } catch (unused) {
+        }
+        var key = names.join("+") || "other";
+        return measure(() => orig.apply(this, args), (ms) => {
+          add(screens, key, ms);
+          note(`screen:${key}`, ms);
+        });
+      });
+    };
+    stopInside();
+    events = {};
+    stores = {};
+    screens = {};
+    slice2 = {};
+    inner = 0;
+    memory = stats();
+    replace(FluxDispatcher, "_dispatch", (orig) => function(action, trace, ...rest) {
+      if (typeof trace !== "function") return orig.call(this, action, trace, ...rest);
+      var type = String(action?.type);
+      return orig.call(this, action, (name2, fn) => trace(name2, () => measure(fn, (ms) => {
+        add(events, type, ms);
+        add(stores, name2, ms);
+        note(type, ms);
+      })), ...rest);
+    });
+    var emitter = findByProps("batched", "emitReactOnce");
+    for (var [name, set2] of [
+      [
+        "emitNonReactOnce",
+        "changedStores"
+      ],
+      [
+        "emitReactOnce",
+        "reactChangedStores"
+      ]
+    ]) _loop2(name, set2);
+  }
+  function stopInside() {
+    for (var u of undo.splice(0)) u();
+  }
+  function insideSlice() {
+    var out = Object.entries(slice2).filter(([, ms]) => ms >= 15).sort((a, b3) => b3[1] - a[1]).slice(0, 3).map(([k, ms]) => `${k} ${Math.round(ms)}`).join(", ");
+    slice2 = {};
+    return out;
+  }
+  function insideReport() {
+    var sum = (t) => Math.round(Object.values(t).reduce((n, v2) => n + v2.ms, 0));
+    var lines = [
+      `discord data ${sum(events)}ms: ${top2(events, 10)}`,
+      `discord stores: ${top2(stores, 10)}`,
+      `discord screen updates ${sum(screens)}ms: ${top2(screens, 8)}`
+    ];
+    var now = stats();
+    if (now) {
+      var diff = (k) => Number(now[k] ?? 0) - Number(memory?.[k] ?? 0);
+      lines.push(`memory: ${Math.round(Number(now.js_allocatedBytes ?? 0) / 1048576)} of ${Math.round(Number(now.js_heapSize ?? 0) / 1048576)} MB, cleanups ${diff("js_numGCs")} taking ${Math.round(diff("js_gcTime") * 1e3)}ms`);
+    }
+    return lines;
+  }
+  var clock2, events, stores, screens, slice2, undo, memory, stats, add, inner, note, nameOf, top2;
+  var init_inside = __esm({
+    "src/plugins/_napatc1/batterysaver/inside.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_metro();
+      init_common();
+      clock2 = globalThis.nativePerformanceNow ?? (() => globalThis.performance?.now?.() ?? Date.now());
+      events = {};
+      stores = {};
+      screens = {};
+      slice2 = {};
+      undo = [];
+      memory = null;
+      stats = () => {
+        try {
+          return globalThis.HermesInternal?.getInstrumentedStats?.() ?? null;
+        } catch (unused) {
+          return null;
+        }
+      };
+      add = (to, key, ms) => {
+        var t = to[key] ??= {
+          ms: 0,
+          n: 0
+        };
+        t.ms += ms;
+        t.n++;
+      };
+      inner = 0;
+      note = (key, ms) => {
+        slice2[key] = (slice2[key] ?? 0) + ms;
+      };
+      nameOf = (s) => {
+        try {
+          return String(s?.getName?.() ?? "?");
+        } catch (unused) {
+          return "?";
+        }
+      };
+      top2 = (t, max) => Object.entries(t).filter(([, v2]) => v2.ms >= 3).sort((a, b3) => b3[1].ms - a[1].ms).slice(0, max).map(([k, v2]) => `${k} ${Math.round(v2.ms)}ms/${v2.n}x`).join(", ") || "none";
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/test.ts
+  function voiceState() {
+    try {
+      var store = findByStoreName("RTCConnectionStore");
+      return `${store?.getState?.() ?? "unknown"}${store?.getChannelId?.() ? " (in a channel)" : " (no channel)"}`;
+    } catch (unused) {
+      return "unknown";
+    }
+  }
+  function runTest() {
+    cancel?.();
+    return new Promise((resolve) => {
+      var counts = {};
+      var slow = [];
+      var recent = [];
+      var events2 = 0, late = 0, freezes = 0, worst = 0;
+      var began = Date.now();
+      var last2 = began;
+      var off2 = intercept((e) => {
+        events2++;
+        if (recent.length < 40) recent.push(e.type);
+        counts[e.type] = (counts[e.type] ?? 0) + 1;
+        return void 0;
+      });
+      startProfile();
+      startInside();
+      var held = groupStats.held, sent = groupStats.sent;
+      var timer4 = setInterval(() => {
+        var now = Date.now();
+        var extra = Math.max(0, now - last2 - TICK);
+        last2 = now;
+        var during = [
+          ...new Set(recent)
+        ].slice(0, 4).join("+") || "drawing";
+        recent = [];
+        var who = takeSlice();
+        var part = insideSlice();
+        if (extra > 5e3) return;
+        if (extra > 8) late += extra;
+        if (extra > 100) {
+          freezes++;
+          if (slow.length < 10) slow.push(`${extra}ms ${during}${part ? ` {${part}}` : ""}${who ? ` [${who}]` : ""}`);
+        }
+        worst = Math.max(worst, extra);
+        if (now - began >= SECONDS * 1e3) finish();
+      }, TICK);
+      var stop3 = cancel = () => {
+        clearInterval(timer4);
+        off2();
+        stopProfile();
+        stopInside();
+        if (cancel === stop3) cancel = null;
+      };
+      function finish() {
+        var plugins = stopProfile();
+        var discord = insideReport();
+        stop3();
+        var seconds = (Date.now() - began) / 1e3;
+        var busy = Math.min(100, Math.round(late / seconds / 10));
+        var top3 = Object.entries(counts).sort((a, b3) => b3[1] - a[1]).slice(0, 12).map(([k, n]) => `${n}x ${k}`);
+        var { settings: settings3 } = usePluginSettings.getState();
+        var on2 = [
+          ...pluginInstances.keys()
+        ].filter((id) => !id.startsWith("core") && settings3[id]?.enabled);
+        resolve({
+          busy,
+          freezes,
+          worst,
+          text: [
+            `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events2 / seconds)} events/s`,
+            `freezes: ${slow.join(", ") || "none"}`,
+            ...discord,
+            `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} \xB7 no animations ${batterySettings.noMotion} \xB7 group ${batterySettings.group}`,
+            `plugin time: ${plugins.times.join(", ") || "none"}`,
+            `full searches: ${plugins.searches.join(", ") || "none"}`,
+            `build: ${BUILD}`,
+            `voice: ${voiceState()}`,
+            `top events: ${top3.join(", ")}`,
+            `plugins on (${on2.length}): ${on2.join(", ")}`
+          ].join("\n")
+        });
+      }
+    });
+  }
+  var SECONDS, TICK, cancel, stopTest, isTesting, TEST_SECONDS;
+  var init_test = __esm({
+    "src/plugins/_napatc1/batterysaver/test.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_flux();
+      init_profile();
+      init_metro();
+      init_build();
+      init_group();
+      init_inside();
+      init_storage5();
+      init_plugins3();
+      SECONDS = 20;
+      TICK = 50;
+      cancel = null;
+      stopTest = () => cancel?.();
+      isTesting = () => !!cancel;
+      TEST_SECONDS = SECONDS;
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/settings.tsx
+  function Settings() {
+    var { still: still2, noMotion, group } = useBatterySettings();
+    var [, force] = React2.useReducer((x2) => x2 + 1, 0);
+    var mounted = React2.useRef(true);
+    React2.useEffect(() => () => {
+      mounted.current = false;
+    }, []);
+    var start = () => {
+      if (isTesting()) return;
+      showToast(`Testing for ${TEST_SECONDS} seconds. Go use Discord normally.`);
+      runTest().then((r) => {
+        lastResult = r;
+        showToast(`Test done: ${verdict(r)}`);
+        if (mounted.current) force();
+      });
+      force();
+    };
+    var button = (label, onPress) => /* @__PURE__ */ jsx(Pressable3, {
+      onPress,
+      style: {
+        marginTop: 14,
+        padding: 14,
+        borderRadius: 12,
+        backgroundColor: C3.accent,
+        alignItems: "center"
+      },
+      children: /* @__PURE__ */ jsx(Text3, {
+        style: {
+          color: "#FFFFFF",
+          fontSize: 16,
+          fontWeight: "700"
+        },
+        children: label
+      })
+    });
+    var toggle = (title, about, value, onChange) => /* @__PURE__ */ jsxs(View24, {
+      style: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 18
+      },
+      children: [
+        /* @__PURE__ */ jsxs(View24, {
+          style: {
+            flex: 1,
+            paddingRight: 12
+          },
+          children: [
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                color: C3.text,
+                fontSize: 16,
+                fontWeight: "700"
+              },
+              children: title
+            }),
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                color: C3.sub,
+                fontSize: 13,
+                marginTop: 2
+              },
+              children: about
+            })
+          ]
+        }),
+        /* @__PURE__ */ jsx(Switch, {
+          value,
+          onValueChange: onChange
+        })
+      ]
+    });
+    return /* @__PURE__ */ jsxs(ScrollView15, {
+      style: {
+        flex: 1
+      },
+      contentContainerStyle: {
+        padding: 16,
+        paddingBottom: 60
+      },
+      children: [
+        toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", noMotion, (v2) => {
+          batterySettings.noMotion = v2;
+          if (v2) applyCalm();
+          else undoCalm();
+        }),
+        toggle("Fewer screen updates", "Online status and typing show up together, about 2 seconds later.", group, (v2) => {
+          batterySettings.group = v2;
+        }),
+        toggle("Still pictures", "Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere.", still2, (v2) => {
+          batterySettings.still = v2;
+        }),
+        /* @__PURE__ */ jsx(Text3, {
+          style: {
+            color: C3.text,
+            fontSize: 16,
+            fontWeight: "700",
+            marginTop: 26
+          },
+          children: "Find what's slow"
+        }),
+        /* @__PURE__ */ jsx(Text3, {
+          style: {
+            color: C3.sub,
+            fontSize: 13,
+            marginTop: 2
+          },
+          children: "Tap start, leave this page and use Discord like normal. Come back when it says it's done."
+        }),
+        button(isTesting() ? "Testing\u2026" : `Start ${TEST_SECONDS}-second test`, start),
+        lastResult && /* @__PURE__ */ jsxs(Fragment, {
+          children: [
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                color: C3.text,
+                fontSize: 15,
+                marginTop: 16
+              },
+              children: verdict(lastResult)
+            }),
+            button("Copy report", () => {
+              clipboard.setString(lastResult.text);
+              showToast("Copied. Paste it to Claude.");
+            }),
+            /* @__PURE__ */ jsx(Text3, {
+              selectable: true,
+              style: {
+                color: C3.sub,
+                fontSize: 11,
+                marginTop: 14,
+                padding: 10,
+                borderRadius: 8,
+                backgroundColor: C3.box
+              },
+              children: lastResult.text
+            })
+          ]
+        })
+      ]
+    });
+  }
+  var View24, Text3, Pressable3, ScrollView15, Switch, C3, lastResult, verdict;
+  var init_settings5 = __esm({
+    "src/plugins/_napatc1/batterysaver/settings.tsx"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_jsxRuntime();
+      init_toasts();
+      init_common();
+      init_calm();
+      init_storage5();
+      init_test();
+      ({ View: View24, Text: Text3, Pressable: Pressable3, ScrollView: ScrollView15, Switch } = ReactNative);
+      C3 = {
+        text: "#E3E8F4",
+        sub: "#8592AD",
+        accent: "#3673CB",
+        box: "#2B303B"
+      };
+      lastResult = null;
+      verdict = (r) => r.busy >= 25 || r.worst >= 1e3 ? "Discord is struggling. Copy the report and send it to Claude." : r.busy >= 10 || r.freezes >= 5 ? "Some slowdowns. Copy the report if it still feels slow." : "Running smoothly.";
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/still.ts
+  function stillUrl(url2) {
+    if (url2.indexOf("discordapp") === -1) return url2;
+    return url2.replace(/(\/a_[0-9a-f]+)\.gif/i, "$1.webp").replace("animated=true", "animated=false").replace("passthrough=true", "passthrough=false");
+  }
+  function still(res) {
+    if (!batterySettings.still || !res) return res;
+    if (typeof res === "string") return stillUrl(res);
+    if (typeof res === "object" && typeof res.uri === "string") {
+      var uri = stillUrl(res.uri);
+      return uri === res.uri ? res : {
+        ...res,
+        uri
+      };
+    }
+    return res;
+  }
+  function startStillImages() {
+    var mod = findByProps("getUserAvatarURL", "getUserAvatarSource");
+    if (!mod) return;
+    for (var name of NAMES) if (typeof mod[name] === "function") unpatches.push(after(name, mod, (_2, res) => still(res)));
+  }
+  function stopStillImages() {
+    for (var u of unpatches) u();
+    unpatches = [];
+  }
+  var NAMES, unpatches;
+  var init_still = __esm({
+    "src/plugins/_napatc1/batterysaver/still.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_patcher();
+      init_metro();
+      init_storage5();
+      NAMES = [
+        "getUserAvatarURL",
+        "getUserAvatarSource",
+        "getGuildMemberAvatarURL",
+        "getGuildMemberAvatarURLSimple",
+        "getGuildMemberAvatarSource",
+        "getGuildIconURL",
+        "getGuildIconSource",
+        "getAvatarDecorationURL"
+      ];
+      unpatches = [];
+    }
+  });
+
+  // src/plugins/_napatc1/batterysaver/index.ts
+  var batterysaver_exports = {};
+  __export(batterysaver_exports, {
+    default: () => batterysaver_default
+  });
+  var timer3, batterysaver_default;
+  var init_batterysaver = __esm({
+    "src/plugins/_napatc1/batterysaver/index.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_plugins3();
+      init_calm();
+      init_group();
+      init_settings5();
+      init_still();
+      init_test();
+      batterysaver_default = definePlugin({
+        name: "Battery Saver",
+        description: "Makes Discord lighter: still pictures and fewer screen updates. Also has a 20-second test that finds what's making it slow.",
+        author: [
+          {
+            name: "napatc1",
+            id: 0n
+          }
+        ],
+        id: "napatc1.batterysaver",
+        version: "1.1.0",
+        settings: Settings,
+        start() {
+          startStillImages();
+          startGrouping();
+          timer3 = setTimeout(syncCalm, 6e3);
+        },
+        stop() {
+          clearTimeout(timer3);
+          stopGrouping();
+          undoCalm();
+          stopTest();
+          stopStillImages();
+        }
+      });
+    }
+  });
+
   // src/plugins/_napatc1/shim.ts
-  function kettuPlugin(id, name, description, factory) {
+  function kettuPlugin(id, name, description, factory, standDown) {
     var file = `plugins/napatc1-${id}.json`;
     var data2 = {};
     var saveTimer = null;
@@ -14077,6 +15109,7 @@ Type: ${asset.type}`,
     };
     var storage = new Proxy(data2, {
       set(target, key, value) {
+        if (target[key] === value) return true;
         target[key] = value;
         save();
         return true;
@@ -14100,13 +15133,11 @@ Type: ${asset.type}`,
           clipboard
         },
         findByProps,
-        findByStoreName
+        findByStoreName,
+        byPath: exportsByPath,
+        onPath: onPathLoaded
       },
-      patcher: {
-        after,
-        before,
-        instead
-      },
+      patcher: patcherFor(id),
       plugin: {
         storage,
         id: `napatc1.${id}`,
@@ -14127,7 +15158,16 @@ Type: ${asset.type}`,
         log: (...a) => console.log(`[${name}]`, ...a)
       }
     });
-    function Settings12() {
+    function Settings13() {
+      var reason = standDown?.();
+      if (reason) return React2.createElement(ReactNative.Text, {
+        style: {
+          color: "#8592AD",
+          fontSize: 15,
+          lineHeight: 21,
+          padding: 16
+        }
+      }, reason);
       if (!instance) instance = make();
       var S2 = instance.settings;
       return S2 ? React2.createElement(S2) : null;
@@ -14137,10 +15177,11 @@ Type: ${asset.type}`,
       description,
       author,
       id: `napatc1.${id}`,
-      version: "1.0.0",
-      settings: Settings12,
+      version: "1.1.0",
+      settings: Settings13,
       start() {
         return _async_to_generator(function* () {
+          if (standDown?.()) return;
           try {
             if (yield fileExists(file)) Object.assign(data2, JSON.parse(yield readFile(file)));
           } catch (unused) {
@@ -14165,13 +15206,14 @@ Type: ${asset.type}`,
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_fs();
-      init_patcher();
+      init_profile();
       init_alerts();
       init_toasts();
       init_metro();
       init_common();
+      init_paths();
       author = [
         {
           name: "napatc1",
@@ -14188,22 +15230,22 @@ Type: ${asset.type}`,
       var { metro, patcher, plugin, logger: logger3 } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2, FluxDispatcher: FluxDispatcher2 } = metro.common;
-      var { View: View54, Text: Text9, Image: Image19, ScrollView: ScrollView48, Switch: Switch2, Pressable: Pressable9, Modal, Linking: Linking7 } = ReactNative2;
-      var VERSION2 = "1.10.1";
+      var { View: View55, Text: Text10, Image: Image19, ScrollView: ScrollView49, Switch: Switch3, Pressable: Pressable11, Modal, Linking: Linking7 } = ReactNative2;
+      var VERSION2 = "1.11.0";
       var status = {
         autoCollapse: "not started",
         hideIcons: "not started",
         column: "not started",
         nav: "unused"
       };
-      var stats = {
+      var stats2 = {
         renders: 0,
         previewPatched: 0,
         hostAttached: 0,
         hostMounted: false,
         attachMode: "none"
       };
-      var unpatches9 = [];
+      var unpatches10 = [];
       var COLORS = {
         // midnight (theme 3.1): frame #1C1F26, panel #16181D, raised #2B303B
         panel: "#1C1F26",
@@ -14213,7 +15255,7 @@ Type: ${asset.type}`,
         selected: "#3673CB",
         tile: "#2B303B"
       };
-      var safe = (fn, fallback) => {
+      var safe2 = (fn, fallback) => {
         try {
           var r = fn();
           return r === void 0 ? fallback : r;
@@ -14221,12 +15263,12 @@ Type: ${asset.type}`,
           return fallback;
         }
       };
-      var asset = (name) => safe(() => vendetta.ui.assets.getAssetIDByName(name));
-      var toast = (msg) => safe(() => vendetta.ui.toasts.showToast(msg, asset("img_guild_folder")));
+      var asset = (name) => safe2(() => vendetta.ui.assets.getAssetIDByName(name));
+      var toast = (msg) => safe2(() => vendetta.ui.toasts.showToast(msg, asset("img_guild_folder")));
       var h = React32.createElement;
-      var ExpandedStore = safe(() => metro.findByStoreName("ExpandedGuildFolderStore"));
-      var GuildStore2 = safe(() => metro.findByStoreName("GuildStore"));
-      var SelectedGuildStore3 = safe(() => metro.findByStoreName("SelectedGuildStore"));
+      var ExpandedStore = safe2(() => metro.findByStoreName("ExpandedGuildFolderStore"));
+      var GuildStore2 = safe2(() => metro.findByStoreName("GuildStore"));
+      var SelectedGuildStore3 = safe2(() => metro.findByStoreName("SelectedGuildStore"));
       var folderSources = [
         () => metro.findByStoreName("SortedGuildStore"),
         () => metro.findByStoreName("UserSettingsProtoStore"),
@@ -14234,8 +15276,8 @@ Type: ${asset.type}`,
       ];
       function getFolders() {
         var _loop2 = function(src2) {
-          var store = safe(src2);
-          var list = safe(() => store.getGuildFolders());
+          var store = safe2(src2);
+          var list = safe2(() => store.getGuildFolders());
           if (Array.isArray(list)) return {
             v: list
           };
@@ -14246,8 +15288,8 @@ Type: ${asset.type}`,
         }
         return null;
       }
-      var getFolder = (id) => safe(() => (getFolders() || []).find((f) => f.folderId === id), null);
-      var isExpanded = (id) => !!safe(() => ExpandedStore.isFolderExpanded(id), false);
+      var getFolder = (id) => safe2(() => (getFolders() || []).find((f) => f.folderId === id), null);
+      var isExpanded = (id) => !!safe2(() => ExpandedStore.isFolderExpanded(id), false);
       var internalToggle = false;
       var toggle = (folderId) => {
         internalToggle = true;
@@ -14261,7 +15303,7 @@ Type: ${asset.type}`,
         }
       };
       function refreshFolders() {
-        safe(() => (getFolders() || []).filter((f) => f.folderId && !isExpanded(f.folderId)).forEach(({ folderId }) => {
+        safe2(() => (getFolders() || []).filter((f) => f.folderId && !isExpanded(f.folderId)).forEach(({ folderId }) => {
           toggle(folderId);
           toggle(folderId);
         }));
@@ -14297,17 +15339,17 @@ Type: ${asset.type}`,
         toast("BetterFolders: couldn't open that server");
         return false;
       }
-      var listeners2 = /* @__PURE__ */ new Set();
+      var listeners3 = /* @__PURE__ */ new Set();
       var openFolderId = null;
       var setOpenFolder = (id) => {
         openFolderId = id;
-        listeners2.forEach((l) => safe(l));
+        listeners3.forEach((l) => safe2(l));
       };
       var useOpenFolder = () => {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         React32.useEffect(() => {
-          listeners2.add(force);
-          return () => listeners2.delete(force);
+          listeners3.add(force);
+          return () => listeners3.delete(force);
         }, []);
         return openFolderId;
       };
@@ -14318,16 +15360,16 @@ Type: ${asset.type}`,
         var onToggle = ({ folderId: thisId }) => {
           if (internalToggle) return;
           setTimeout(() => {
-            safe(() => {
-              if (storage.column && (stats.hostMounted || stats.alertMode !== "failed")) {
+            safe2(() => {
+              if (storage.column && (stats2.hostMounted || stats2.alertMode !== "failed")) {
                 if (isExpanded(thisId)) toggle(thisId);
-                if (stats.hostMounted) setOpenFolder(openFolderId === thisId ? null : thisId);
+                if (stats2.hostMounted) setOpenFolder(openFolderId === thisId ? null : thisId);
                 else if (!openFolderView(thisId) && isExpanded(thisId) === false) toggle(thisId);
                 return;
               }
               if (storage.column && !warnedNoHost) {
                 warnedNoHost = true;
-                toast(`BetterFolders: column not ready, opening normally (gc ${status.hideIcons.startsWith("hooked") ? "found" : "missing"}, renders ${stats.renders}, attached ${stats.hostAttached})`);
+                toast(`BetterFolders: column not ready, opening normally (gc ${status.hideIcons.startsWith("hooked") ? "found" : "missing"}, renders ${stats2.renders}, attached ${stats2.hostAttached})`);
               }
               if (!storage.autoCollapse || !isExpanded(thisId)) return;
               (getFolders() || []).filter((f) => f.folderId && f.folderId !== thisId && isExpanded(f.folderId)).forEach(({ folderId }) => toggle(folderId));
@@ -14335,16 +15377,16 @@ Type: ${asset.type}`,
           }, 0);
         };
         FluxDispatcher2.subscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle);
-        unpatches9.push(() => FluxDispatcher2.unsubscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle));
+        unpatches10.push(() => FluxDispatcher2.unsubscribe("TOGGLE_GUILD_FOLDER_EXPAND", onToggle));
         status.autoCollapse = "ok";
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
       function GuildTile({ id, selected, onClose }) {
-        var g2 = safe(() => GuildStore2.getGuild(id), null);
+        var g2 = safe2(() => GuildStore2.getGuild(id), null);
         if (!g2) return null;
         var url2 = iconUrl(g2);
         var initials2 = (g2.name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 3);
-        return h(Pressable9, {
+        return h(Pressable11, {
           onPress: () => {
             (onClose || (() => setOpenFolder(null)))();
             setTimeout(() => openGuild(id), 80);
@@ -14353,7 +15395,7 @@ Type: ${asset.type}`,
             alignItems: "center",
             marginVertical: 5
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             position: "absolute",
             left: -6,
@@ -14372,7 +15414,7 @@ Type: ${asset.type}`,
             height: 48,
             borderRadius: selected ? 16 : 24
           }
-        }) : h(View54, {
+        }) : h(View55, {
           style: {
             width: 48,
             height: 48,
@@ -14381,7 +15423,7 @@ Type: ${asset.type}`,
             justifyContent: "center",
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 14,
@@ -14397,11 +15439,11 @@ Type: ${asset.type}`,
         });
       }
       function ColumnBody({ folder, onClose, dimRight, onColumnLayout }) {
-        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
+        var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var left = typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth;
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         return h(
-          View54,
+          View55,
           {
             style: {
               flex: 1,
@@ -14409,13 +15451,13 @@ Type: ${asset.type}`,
             }
           },
           // tap the server list area to close too
-          h(Pressable9, {
+          h(Pressable11, {
             style: {
               width: left
             },
             onPress: () => onClose()
           }),
-          h(View54, {
+          h(View55, {
             onLayout: onColumnLayout,
             style: {
               width: 68,
@@ -14439,14 +15481,14 @@ Type: ${asset.type}`,
               tintColor: tint,
               marginBottom: 8
             }
-          }), h(View54, {
+          }), h(View55, {
             style: {
               height: 1,
               marginHorizontal: 16,
               marginBottom: 6,
               backgroundColor: COLORS.border
             }
-          }), h(ScrollView48, {
+          }), h(ScrollView49, {
             contentContainerStyle: {
               paddingVertical: 4
             },
@@ -14457,7 +15499,7 @@ Type: ${asset.type}`,
             selected: id === selectedId,
             onClose
           })))),
-          h(Pressable9, {
+          h(Pressable11, {
             style: {
               flex: 1,
               backgroundColor: dimRight ? "#00000055" : "transparent"
@@ -14486,18 +15528,18 @@ Type: ${asset.type}`,
       }
       var alertsCache = null;
       var getAlerts = () => {
-        if (!alertsCache) alertsCache = safe(() => metro.findByProps("openLazy", "close"), null);
+        if (!alertsCache) alertsCache = safe2(() => metro.findByProps("openLazy", "close"), null);
         return alertsCache;
       };
       var alertOpenFor = null;
       function closeAlertColumn() {
         alertOpenFor = null;
         var A = getAlerts();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           A.close();
           return true;
         }, false);
-        stats.lastClose = ok ? "closed" : "close failed (alerts module not found)";
+        stats2.lastClose = ok ? "closed" : "close failed (alerts module not found)";
       }
       function ColumnAlert({ folderId }) {
         var [open, setOpen] = React32.useState(true);
@@ -14509,7 +15551,7 @@ Type: ${asset.type}`,
         var shown = React32.useRef(false);
         var closed = React32.useRef(false);
         var folder = getFolder(folderId);
-        var win = safe(() => ReactNative2.Dimensions.get("window"), {
+        var win = safe2(() => ReactNative2.Dimensions.get("window"), {
           width: 414,
           height: 896
         });
@@ -14518,18 +15560,18 @@ Type: ${asset.type}`,
           closed.current = true;
           setOpen(false);
           closeAlertColumn();
-          if (openFolderNormally) setTimeout(() => safe(() => !isExpanded(folderId) && toggle(folderId)), 150);
+          if (openFolderNormally) setTimeout(() => safe2(() => !isExpanded(folderId) && toggle(folderId)), 150);
         };
         React32.useEffect(() => {
           if (!folder) {
-            stats.lastPopup = "folder not found";
+            stats2.lastPopup = "folder not found";
             close(true);
             return void 0;
           }
           var watchdog = setTimeout(() => {
             if (shown.current || closed.current) return;
             storage.columnFails = (storage.columnFails || 0) + 1;
-            stats.lastPopup = `column didn't appear (fail ${storage.columnFails})`;
+            stats2.lastPopup = `column didn't appear (fail ${storage.columnFails})`;
             if (storage.columnFails >= 2) {
               storage.column = false;
               storage.columnAutoOff = true;
@@ -14538,7 +15580,7 @@ Type: ${asset.type}`,
             close(true);
           }, 1500);
           var idle = setTimeout(() => {
-            stats.lastPopup = "closed after 20 s idle";
+            stats2.lastPopup = "closed after 20 s idle";
             close(false);
           }, 2e4);
           return () => {
@@ -14547,23 +15589,23 @@ Type: ${asset.type}`,
           };
         }, []);
         if (!open || !folder) return null;
-        var measure = () => safe(() => rootRef.current.measureInWindow((x2, y2) => {
+        var measure2 = () => safe2(() => rootRef.current.measureInWindow((x2, y2) => {
           if (typeof x2 !== "number" || typeof y2 !== "number") return;
-          stats.popupOrigin = `${Math.round(x2)},${Math.round(y2)}`;
+          stats2.popupOrigin = `${Math.round(x2)},${Math.round(y2)}`;
           if (Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5) setOffset((o) => ({
             x: o.x + x2,
             y: o.y + y2
           }));
         }));
-        return h(Pressable9, {
+        return h(Pressable11, {
           ref: rootRef,
-          onLayout: measure,
+          onLayout: measure2,
           onPress: () => close(false),
           style: {
             width: win.width,
             height: win.height
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             position: "absolute",
             left: -offset.x,
@@ -14576,11 +15618,11 @@ Type: ${asset.type}`,
           dimRight: false,
           onClose: () => close(false),
           onColumnLayout: (e) => {
-            var w = safe(() => e.nativeEvent.layout.width, 0);
+            var w = safe2(() => e.nativeEvent.layout.width, 0);
             if (w > 0 && !shown.current) {
               shown.current = true;
               storage.columnFails = 0;
-              stats.lastPopup = "column shown (inline)";
+              stats2.lastPopup = "column shown (inline)";
             }
           }
         })));
@@ -14588,24 +15630,24 @@ Type: ${asset.type}`,
       var SHEET_KEY = "betterfolders-folder";
       var sheetsCache = null;
       var getSheets = () => {
-        if (!sheetsCache) sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null);
+        if (!sheetsCache) sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null);
         return sheetsCache;
       };
-      var getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
-      var closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
+      var getActionSheet = () => safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+      var closeSheet = () => safe2(() => getSheets().hideActionSheet(SHEET_KEY));
       var readStoreCache = null;
-      var getReadStore = () => readStoreCache || (readStoreCache = safe(() => metro.findByStoreName("GuildReadStateStore"), null));
+      var getReadStore = () => readStoreCache || (readStoreCache = safe2(() => metro.findByStoreName("GuildReadStateStore"), null));
       var mentionsOf = (id) => {
-        var n = safe(() => getReadStore().getMentionCount(id), 0);
+        var n = safe2(() => getReadStore().getMentionCount(id), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
-      var unreadOf = (id) => !!safe(() => getReadStore().hasUnread(id), false);
+      var unreadOf = (id) => !!safe2(() => getReadStore().hasUnread(id), false);
       var BADGE = {
         red: "#CA6E8C",
         ring: "#16181D",
         text: "#FFFFFF"
       };
-      var MentionBadge = ({ count, size }) => h(View54, {
+      var MentionBadge = ({ count, size }) => h(View55, {
         style: {
           position: "absolute",
           right: size === "big" ? -4 : -6,
@@ -14620,7 +15662,7 @@ Type: ${asset.type}`,
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text9, {
+      }, h(Text10, {
         style: {
           color: BADGE.text,
           fontSize: 12,
@@ -14628,7 +15670,7 @@ Type: ${asset.type}`,
         }
       }, count > 99 ? "99+" : String(count)));
       function SheetTile({ id, selected }) {
-        var g2 = safe(() => GuildStore2.getGuild(id), null);
+        var g2 = safe2(() => GuildStore2.getGuild(id), null);
         if (!g2) return null;
         var mentions = mentionsOf(id);
         var unread = !mentions && unreadOf(id);
@@ -14639,7 +15681,7 @@ Type: ${asset.type}`,
           height: 56,
           borderRadius: selected ? 18 : 28
         };
-        return h(Pressable9, {
+        return h(Pressable11, {
           onPress: () => {
             closeSheet();
             setTimeout(() => openGuild(id), 120);
@@ -14652,7 +15694,7 @@ Type: ${asset.type}`,
             paddingVertical: 8
           }
         }, h(
-          View54,
+          View55,
           {
             style: {
               width: 56,
@@ -14664,7 +15706,7 @@ Type: ${asset.type}`,
               uri: url2
             },
             style: iconStyle
-          }) : h(View54, {
+          }) : h(View55, {
             style: [
               iconStyle,
               {
@@ -14673,7 +15715,7 @@ Type: ${asset.type}`,
                 alignItems: "center"
               }
             ]
-          }, h(Text9, {
+          }, h(Text10, {
             style: {
               color: COLORS.text,
               fontSize: 15,
@@ -14684,7 +15726,7 @@ Type: ${asset.type}`,
             count: mentions
           }) : null,
           // small white dot for unread without mentions, like the server bar's unread pill
-          unread ? h(View54, {
+          unread ? h(View55, {
             style: {
               position: "absolute",
               left: -10,
@@ -14695,7 +15737,7 @@ Type: ${asset.type}`,
               backgroundColor: COLORS.text
             }
           }) : null
-        ), h(Text9, {
+        ), h(Text10, {
           numberOfLines: 1,
           style: {
             color: selected || mentions || unread ? COLORS.text : COLORS.sub,
@@ -14712,25 +15754,25 @@ Type: ${asset.type}`,
           var RS = getReadStore();
           if (!RS || typeof RS.addChangeListener !== "function") return void 0;
           RS.addChangeListener(force);
-          return () => safe(() => RS.removeChangeListener(force));
+          return () => safe2(() => RS.removeChangeListener(force));
         }, []);
         var folder = getFolder(folderId);
-        var total = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
-        stats.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
-        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
+        var total2 = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
+        stats2.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
+        var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
-        var body = !folder ? h(Text9, {
+        var body = !folder ? h(Text10, {
           style: {
             color: COLORS.sub,
             padding: 24,
             textAlign: "center"
           }
-        }, "Folder not found") : h(View54, {
+        }, "Folder not found") : h(View55, {
           style: {
             paddingHorizontal: 12,
             paddingBottom: 24
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -14746,7 +15788,7 @@ Type: ${asset.type}`,
             tintColor: tint,
             marginRight: 10
           }
-        }), h(Text9, {
+        }), h(Text10, {
           numberOfLines: 1,
           style: {
             flex: 1,
@@ -14754,7 +15796,7 @@ Type: ${asset.type}`,
             fontSize: 17,
             fontWeight: "700"
           }
-        }, folder.folderName || "Folder"), total ? h(View54, {
+        }, folder.folderName || "Folder"), total2 ? h(View55, {
           style: {
             minWidth: 24,
             height: 22,
@@ -14765,18 +15807,18 @@ Type: ${asset.type}`,
             justifyContent: "center",
             marginRight: 8
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: BADGE.text,
             fontSize: 12,
             fontWeight: "800"
           }
-        }, total > 99 ? "99+" : String(total))) : null, h(Text9, {
+        }, total2 > 99 ? "99+" : String(total2))) : null, h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13
           }
-        }, `${(folder.guildIds || []).length} servers`)), h(View54, {
+        }, `${(folder.guildIds || []).length} servers`)), h(View55, {
           style: {
             flexDirection: "row",
             flexWrap: "wrap"
@@ -14787,8 +15829,8 @@ Type: ${asset.type}`,
           selected: id === selectedId
         }))));
         var AS = getActionSheet();
-        stats.lastPopup = AS ? "sheet shown" : "sheet shown (plain, ActionSheet missing)";
-        return AS ? h(AS, null, body) : h(View54, {
+        stats2.lastPopup = AS ? "sheet shown" : "sheet shown (plain, ActionSheet missing)";
+        return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.panel,
             borderTopLeftRadius: 16,
@@ -14798,42 +15840,42 @@ Type: ${asset.type}`,
       }
       var SERVER_MENU_KEY = "betterfolders-server";
       var lazyProps = {};
-      var byProps2 = (key, ...p) => lazyProps[key] || (lazyProps[key] = safe(() => metro.findByProps(...p), null));
-      var lazyStore = (name) => lazyProps["s:" + name] || (lazyProps["s:" + name] = safe(() => metro.findByStoreName(name), null));
+      var byProps2 = (key, ...p53) => lazyProps[key] || (lazyProps[key] = safe2(() => metro.findByProps(...p53), null));
+      var lazyStore = (name) => lazyProps["s:" + name] || (lazyProps["s:" + name] = safe2(() => metro.findByStoreName(name), null));
       var menuArgsByGuild = {};
       function hookGuildMenuItems() {
         var mod = modByPath("modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx");
         if (!mod || typeof mod.default !== "function") {
-          stats.menuHook = "not found";
+          stats2.menuHook = "not found";
           return;
         }
-        var guildIds = () => new Set(safe(() => Object.keys(GuildStore2.getGuilds()), []));
-        unpatches9.push(patcher.after("default", mod, (args, res) => {
-          safe(() => {
+        var guildIds = () => new Set(safe2(() => Object.keys(GuildStore2.getGuilds()), []));
+        unpatches10.push(patcher.after("default", mod, (args, res) => {
+          safe2(() => {
             var ids = guildIds();
             var gid = folderIdFromProps(args, ids);
             if (gid != null) menuArgsByGuild[String(gid)] = args;
-            if (!stats.menuShape) stats.menuShape = safe(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
+            if (!stats2.menuShape) stats2.menuShape = safe2(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
           });
           return res;
         }));
-        stats.menuHook = "hooked";
+        stats2.menuHook = "hooked";
       }
       function discordMenuItems(guildId) {
         var args = menuArgsByGuild[String(guildId)];
         var mod = modByPath("modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx");
         if (!args || !mod) return [];
-        var items = safe(() => mod.default.apply(null, args), []) || [];
+        var items = safe2(() => mod.default.apply(null, args), []) || [];
         return items.map((it) => ({
           label: it && (it.label || it.title || it.text),
           run: it && (it.action || it.onPress || it.onClick),
           danger: it && (it.variant === "danger" || it.isDestructive)
         })).filter((it) => typeof it.label === "string" && typeof it.run === "function");
       }
-      var isMuted = (guildId) => !!safe(() => lazyStore("UserGuildSettingsStore").isMuted(guildId), false);
+      var isMuted = (guildId) => !!safe2(() => lazyStore("UserGuildSettingsStore").isMuted(guildId), false);
       function setMuted(guildId, muted) {
         var A = byProps2("ugs", "updateGuildNotificationSettings");
-        return safe(() => {
+        return safe2(() => {
           A.updateGuildNotificationSettings(guildId, {
             muted
           });
@@ -14843,7 +15885,7 @@ Type: ${asset.type}`,
       function markRead(guildId) {
         var _loop2 = function(key2, fn2) {
           var m2 = byProps2(key2, fn2);
-          if (m2 && safe(() => {
+          if (m2 && safe2(() => {
             m2[fn2](guildId);
             return true;
           }, false)) return {
@@ -14864,15 +15906,15 @@ Type: ${asset.type}`,
           if (_type_of(_ret) === "object") return _ret.v;
         }
         var RS = lazyStore("ReadStateStore");
-        var gcs = safe(() => lazyStore("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => lazyStore("GuildChannelStore").getChannels(guildId), null);
         var chans = gcs ? [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean) : [];
-        var list = chans.filter((c2) => safe(() => RS.hasUnread(c2.id), false)).map((c2) => ({
+        var list = chans.filter((c2) => safe2(() => RS.hasUnread(c2.id), false)).map((c2) => ({
           channelId: c2.id,
-          messageId: safe(() => RS.lastMessageId(c2.id), null),
+          messageId: safe2(() => RS.lastMessageId(c2.id), null),
           readStateType: 0
         })).filter((x2) => x2.messageId);
         if (!list.length) return "nothing unread";
-        if (safe(() => {
+        if (safe2(() => {
           FluxDispatcher2.dispatch({
             type: "BULK_ACK",
             context: "APP",
@@ -14881,17 +15923,17 @@ Type: ${asset.type}`,
           return true;
         }, false)) return `BULK_ACK ${list.length}`;
         var B2 = byProps2("bulkAck", "bulkAck");
-        if (B2 && safe(() => {
+        if (B2 && safe2(() => {
           B2.bulkAck(list);
           return true;
         }, false)) return `bulkAck ${list.length}`;
         return null;
       }
       function ServerMenuSheet({ guildId }) {
-        var g2 = safe(() => GuildStore2.getGuild(guildId), null);
+        var g2 = safe2(() => GuildStore2.getGuild(guildId), null);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var close = () => safe(() => getSheets().hideActionSheet(SERVER_MENU_KEY));
-        var row = (label, onPress, opts) => h(Pressable9, {
+        var close = () => safe2(() => getSheets().hideActionSheet(SERVER_MENU_KEY));
+        var row = (label, onPress, opts) => h(Pressable11, {
           key: label,
           onPress,
           style: ({ pressed }) => ({
@@ -14902,7 +15944,7 @@ Type: ${asset.type}`,
             borderRadius: 12,
             backgroundColor: pressed ? COLORS.tile : COLORS.panel
           })
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: opts && opts.danger ? BADGE.red : COLORS.text,
             fontSize: 16,
@@ -14913,19 +15955,19 @@ Type: ${asset.type}`,
         var own = [
           row("Mark as read", () => {
             var how = markRead(guildId);
-            stats.lastMenu = `mark read: ${how || "failed"}`;
+            stats2.lastMenu = `mark read: ${how || "failed"}`;
             toast(how ? `Marked ${g2 ? g2.name : "server"} as read` : "BetterFolders: couldn't mark as read on this Discord version");
             close();
           }),
           row(muted ? "Unmute server" : "Mute server", () => {
             var ok = setMuted(guildId, !muted);
-            stats.lastMenu = `${muted ? "unmute" : "mute"}: ${ok ? "ok" : "failed"}`;
+            stats2.lastMenu = `${muted ? "unmute" : "mute"}: ${ok ? "ok" : "failed"}`;
             toast(ok ? `${muted ? "Unmuted" : "Muted"} ${g2 ? g2.name : "server"}` : "BetterFolders: couldn't change mute on this Discord version");
             force();
             close();
           }),
           row("Copy server ID", () => {
-            var ok = safe(() => {
+            var ok = safe2(() => {
               metro.common.clipboard.setString(String(guildId));
               return true;
             }, false);
@@ -14939,17 +15981,17 @@ Type: ${asset.type}`,
         ];
         var discord = discordMenuItems(guildId).map((it) => row(it.label, () => {
           close();
-          setTimeout(() => safe(() => it.run()), 120);
+          setTimeout(() => safe2(() => it.run()), 120);
         }, {
           danger: it.danger
         }));
-        stats.lastMenu = stats.lastMenu || `menu opened (${discord.length} Discord items)`;
-        var body = h(View54, {
+        stats2.lastMenu = stats2.lastMenu || `menu opened (${discord.length} Discord items)`;
+        var body = h(View55, {
           style: {
             paddingTop: 4,
             paddingBottom: 24
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -14966,7 +16008,7 @@ Type: ${asset.type}`,
             borderRadius: 16,
             marginRight: 10
           }
-        }) : null, h(Text9, {
+        }) : null, h(Text10, {
           numberOfLines: 1,
           style: {
             flex: 1,
@@ -14974,12 +16016,12 @@ Type: ${asset.type}`,
             fontSize: 17,
             fontWeight: "700"
           }
-        }, g2 ? g2.name : "Server"), muted ? h(Text9, {
+        }, g2 ? g2.name : "Server"), muted ? h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12
           }
-        }, "Muted") : null), own, discord.length ? h(Text9, {
+        }, "Muted") : null), own, discord.length ? h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -14989,7 +16031,7 @@ Type: ${asset.type}`,
           }
         }, "More from Discord") : null, discord);
         var AS = getActionSheet();
-        return AS ? h(AS, null, body) : h(View54, {
+        return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.panel,
             borderTopLeftRadius: 16,
@@ -15000,7 +16042,7 @@ Type: ${asset.type}`,
       function openServerMenu(guildId) {
         closeSheet();
         setTimeout(() => {
-          var ok = safe(() => {
+          var ok = safe2(() => {
             getSheets().openLazy(Promise.resolve({
               default: ServerMenuSheet
             }), SERVER_MENU_KEY, {
@@ -15013,7 +16055,7 @@ Type: ${asset.type}`,
       }
       function openSheetFolder(folderId) {
         var S2 = getSheets();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           S2.openLazy(Promise.resolve({
             default: FolderSheet
           }), SHEET_KEY, {
@@ -15021,7 +16063,7 @@ Type: ${asset.type}`,
           });
           return true;
         }, false);
-        stats.alertMode = ok ? "sheet ok" : "sheet failed";
+        stats2.alertMode = ok ? "sheet ok" : "sheet failed";
         return ok;
       }
       function openFolderView(folderId) {
@@ -15031,14 +16073,14 @@ Type: ${asset.type}`,
       function openAlertColumn(folderId) {
         if (alertOpenFor === folderId) return closeAlertColumn();
         if (alertOpenFor != null) closeAlertColumn();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           vendetta.ui.alerts.showCustomAlert(ColumnAlert, {
             folderId
           });
           return true;
         }, false);
         if (ok) alertOpenFor = folderId;
-        stats.alertMode = ok ? "ok" : "failed";
+        stats2.alertMode = ok ? "ok" : "failed";
         return ok;
       }
       var ownerToken = null;
@@ -15048,7 +16090,7 @@ Type: ${asset.type}`,
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         React32.useEffect(() => {
           hostListeners.add(force);
-          stats.hostMounted = true;
+          stats2.hostMounted = true;
           if (!ownerToken) {
             ownerToken = token;
             force();
@@ -15057,7 +16099,7 @@ Type: ${asset.type}`,
             hostListeners.delete(force);
             if (ownerToken === token) {
               ownerToken = null;
-              hostListeners.forEach((l) => safe(l));
+              hostListeners.forEach((l) => safe2(l));
             }
           };
         }, []);
@@ -15089,7 +16131,7 @@ Type: ${asset.type}`,
         "modules/home_drawer/native/HomeDrawerFolderRow.tsx": 13022,
         "modules/guilds_bar/native/GuildsBarAnimatedItemWrapper.tsx": 13012
       };
-      var allMods = () => safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+      var allMods = () => safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
       function modByPath(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
@@ -15097,13 +16139,14 @@ Type: ${asset.type}`,
             if (!storage.ids) storage.ids = {};
             storage.ids[path] = Number(id2);
             return {
-              v: safe(() => m2.publicModule.exports, null)
+              v: safe2(() => m2.publicModule.exports, null)
             };
           }
         };
+        if (typeof metro.byPath === "function") return metro.byPath(path);
         var mods = allMods();
         var known2 = (storage.ids && storage.ids[path]) != null ? storage.ids[path] : ID_HINTS[path];
-        if (known2 != null && mods[known2] && mods[known2].__filePath === path) return safe(() => mods[known2].publicModule.exports, null);
+        if (known2 != null && mods[known2] && mods[known2].__filePath === path) return safe2(() => mods[known2].publicModule.exports, null);
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -15115,9 +16158,10 @@ Type: ${asset.type}`,
           var id = ids[path2];
           var m2 = allMods()[id];
           if (!m2) return "continue";
-          if (!m2.isInitialized) safe(() => globalThis.__r ? globalThis.__r(id) : null);
+          if (!m2.isInitialized) safe2(() => globalThis.__r ? globalThis.__r(id) : null);
           if (allMods()[id] && allMods()[id].__filePath === path2) n++;
         };
+        if (typeof metro.onPath === "function") return 0;
         var ids = Object.assign({}, ID_HINTS, storage.ids || {});
         var n = 0;
         for (var path in ids) _loop2(path);
@@ -15130,7 +16174,7 @@ Type: ${asset.type}`,
         if (typeof comp.type === "function") return patcher.after("type", comp, cb);
         return null;
       }
-      var folderIcon = (tint) => h(View54, {
+      var folderIcon = (tint) => h(View55, {
         style: {
           overflow: "hidden",
           borderRadius: 16,
@@ -15216,14 +16260,14 @@ Type: ${asset.type}`,
         var msgMod = modByPath(PATHS.messages);
         var msg = msgMod && msgMod.default;
         if (!msg) {
-          stats.msgHook = "waiting: chat view not loaded yet";
+          stats2.msgHook = "waiting: chat view not loaded yet";
           return false;
         }
         var onMsg = (args, res) => {
-          stats.msgRenders = (stats.msgRenders || 0) + 1;
+          stats2.msgRenders = (stats2.msgRenders || 0) + 1;
           if (!res) return res;
-          stats.hostAttached++;
-          stats.attachMode = "Messages";
+          stats2.hostAttached++;
+          stats2.attachMode = "Messages";
           return h(React32.Fragment, null, res, h(ColumnHost, {
             key: "bf-column-host"
           }));
@@ -15240,35 +16284,32 @@ Type: ${asset.type}`,
           how = "memo.render";
         } else {
           unMsg = patchComponent(msg, onMsg);
-          how = unMsg ? "component" : `failed (${typeof msg}, keys ${safe(() => Object.keys(msg).join(","), "")})`;
+          how = unMsg ? "component" : `failed (${typeof msg}, keys ${safe2(() => Object.keys(msg).join(","), "")})`;
         }
         if (!unMsg) {
-          stats.msgHook = how;
+          stats2.msgHook = how;
           return false;
         }
-        unpatches9.push(unMsg);
-        stats.msgHook = how;
+        unpatches10.push(unMsg);
+        stats2.msgHook = how;
         msgHooked = true;
         return true;
       }
       var msgTimer = null;
-      function hookMessagesWhenReady() {
-        var tries = 0;
-        var attempt = () => {
-          if (stopped || safe(hookMessages, false)) return;
-          if (++tries < 300) msgTimer = setTimeout(attempt, 1e3);
-        };
-        attempt();
-      }
+      var hookMessagesWhenReady = () => whenReady([
+        PATHS.messages
+      ], hookMessages, (t) => {
+        msgTimer = t;
+      });
       function folderIdFromProps(props, folderIds) {
         var seen = /* @__PURE__ */ new Set();
         var found = null;
         var visit = (v2, depth) => {
           var _loop2 = function(k2) {
-            if (k2 in v2) visit(safe(() => v2[k2]), depth + 1);
+            if (k2 in v2) visit(safe2(() => v2[k2]), depth + 1);
           }, _loop1 = function(k12) {
             if (k12 === "children" || k12 === "style") return "continue";
-            var x2 = safe(() => v2[k12]);
+            var x2 = safe2(() => v2[k12]);
             if (x2 && typeof x2 === "object") visit(x2, depth + 1);
           };
           if (found != null || v2 == null || depth > 3) return;
@@ -15292,8 +16333,8 @@ Type: ${asset.type}`,
       }
       var FolderCellOverlay = ({ folder }) => {
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
-        var total = (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0);
-        return h(View54, {
+        var total2 = (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0);
+        return h(View55, {
           pointerEvents: "none",
           // solid backing in the server bar's colour so none of Discord's mini icons show around
           // the edges (measured: folder square ~50pt wide; bar #16181D). Left 8pt stays clear for
@@ -15308,7 +16349,7 @@ Type: ${asset.type}`,
             alignItems: "center",
             justifyContent: "center"
           }
-        }, storage.folderNames !== false ? h(Text9, {
+        }, storage.folderNames !== false ? h(Text10, {
           numberOfLines: 1,
           style: {
             width: 56,
@@ -15318,7 +16359,7 @@ Type: ${asset.type}`,
             fontWeight: "700",
             marginBottom: 1
           }
-        }, folder.folderName || "Folder") : null, h(View54, {
+        }, folder.folderName || "Folder") : null, h(View55, {
           style: {
             width: storage.folderNames !== false ? 44 : 48,
             height: storage.folderNames !== false ? 44 : 48,
@@ -15334,7 +16375,7 @@ Type: ${asset.type}`,
             height: 22,
             tintColor: tint
           }
-        }), total ? h(View54, {
+        }), total2 ? h(View55, {
           style: {
             position: "absolute",
             right: -6,
@@ -15349,23 +16390,23 @@ Type: ${asset.type}`,
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: BADGE.text,
             fontSize: 10,
             fontWeight: "800"
           }
-        }, total > 99 ? "99+" : String(total))) : null));
+        }, total2 > 99 ? "99+" : String(total2))) : null));
       };
       function hookItemWrapper() {
         var mod = modByPath(PATHS.itemWrapper);
         if (!mod || typeof mod.default !== "function") {
-          stats.cells = "item wrapper not found";
+          stats2.cells = "item wrapper not found";
           return;
         }
         var un = patcher.after("default", mod, ([props], res) => {
-          stats.cellRenders = (stats.cellRenders || 0) + 1;
-          if (!stats.cellProps) stats.cellProps = safe(() => Object.keys(props || {}).join(","), "?");
+          stats2.cellRenders = (stats2.cellRenders || 0) + 1;
+          if (!stats2.cellProps) stats2.cellProps = safe2(() => Object.keys(props || {}).join(","), "?");
           if (!storage.hideIcons || !res) return res;
           var folders = getFolders() || [];
           var ids = new Set(folders.filter((f) => f.folderId != null).map((f) => String(f.folderId)));
@@ -15375,8 +16416,8 @@ Type: ${asset.type}`,
           if (isExpanded(fid)) return res;
           var folder = folders.find((f) => String(f.folderId) === String(fid));
           if (!folder) return res;
-          stats.folderCells = (stats.folderCells || 0) + 1;
-          return h(View54, {
+          stats2.folderCells = (stats2.folderCells || 0) + 1;
+          return h(View55, {
             style: {
               position: "relative"
             }
@@ -15384,8 +16425,8 @@ Type: ${asset.type}`,
             folder
           }));
         });
-        unpatches9.push(un);
-        stats.cells = "hooked";
+        unpatches10.push(un);
+        stats2.cells = "hooked";
       }
       function startGuildContainerPatch() {
         var barMod = modByPath(PATHS.bar);
@@ -15393,10 +16434,10 @@ Type: ${asset.type}`,
           status.hideIcons = status.column = "waiting: server bar not loaded yet";
           return false;
         }
-        var gi = safe(() => modByPath(PATHS.guildIcon).default);
-        var pile = safe(() => modByPath(PATHS.pile).GuildIconPile);
-        var gg = safe(() => modByPath(PATHS.guild).default);
-        var pr = safe(() => modByPath(PATHS.pressable).default);
+        var gi = safe2(() => modByPath(PATHS.guildIcon).default);
+        var pile = safe2(() => modByPath(PATHS.pile).GuildIconPile);
+        var gg = safe2(() => modByPath(PATHS.guild).default);
+        var pr = safe2(() => modByPath(PATHS.pressable).default);
         var folderMod = modByPath(PATHS.folder);
         [
           [
@@ -15434,65 +16475,65 @@ Type: ${asset.type}`,
           gg
         ].filter(Boolean));
         iconTypes.pile = pile;
-        var width = safe(() => modByPath(PATHS.consts).GUILD_LIST_WIDTH);
+        var width = safe2(() => modByPath(PATHS.consts).GUILD_LIST_WIDTH);
         if (typeof width === "number") barWidth = width;
         var unBar = patchComponent(barMod.default, (args, res) => {
-          stats.renders++;
+          stats2.renders++;
           if (!diag.barTree) diag.barTree = outline(res).slice(0, 12).join("\n");
           if (!res) return res;
-          stats.hostAttached++;
-          stats.attachMode = "GuildsBar";
+          stats2.hostAttached++;
+          stats2.attachMode = "GuildsBar";
           return h(React32.Fragment, null, res, h(ColumnHost, {
             key: "bf-column-host"
           }));
         });
-        if (unBar) unpatches9.push(unBar);
+        if (unBar) unpatches10.push(unBar);
         status.column = unBar ? status.autoCollapse === "ok" ? "ok (GuildsBar hooked)" : status.autoCollapse : "failed: couldn't patch GuildsBar";
         var unFolder = folderMod && folderMod.default ? patchComponent(folderMod.default, ([props], res) => {
-          safe(() => {
+          safe2(() => {
             if (!diag.folderProps) diag.folderProps = Object.keys(props || {}).join(",");
             if (!diag.folderTree) diag.folderTree = outline(res).join("\n");
             if (!storage.hideIcons || !res) return;
-            var fid = pick(safe(() => props.folderNode.id), safe(() => props.folder.folderId), safe(() => props.folderId), safe(() => props.node.id));
+            var fid = pick(safe2(() => props.folderNode.id), safe2(() => props.folder.folderId), safe2(() => props.folderId), safe2(() => props.node.id));
             var expanded = pick(props.expanded, props.isExpanded, fid != null ? isExpanded(fid) : false);
             if (expanded) return;
             var folder = fid != null ? getFolder(fid) : null;
-            var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe(() => props.folderNode.color), safe(() => props.folderColor)));
+            var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folderNode.color), safe2(() => props.folderColor)));
             var ok = hideInTree(res, color2, iconTypes);
             diag.hideResult = ok ? "replaced" : "no icon group in output";
-            if (ok) stats.previewPatched++;
+            if (ok) stats2.previewPatched++;
           });
           return res;
         }) : null;
-        if (unFolder) unpatches9.push(unFolder);
-        safe(hookItemWrapper);
-        safe(hookGuildMenuItems);
+        if (unFolder) unpatches10.push(unFolder);
+        safe2(hookItemWrapper);
+        safe2(hookGuildMenuItems);
         var rowMod = modByPath(PATHS.drawerRow);
         if (rowMod && typeof rowMod.default === "function") {
           known.set(rowMod.default, "HomeDrawerFolderRow");
           var unRow = patcher.after("default", rowMod, ([props], res) => {
-            stats.rowRenders = (stats.rowRenders || 0) + 1;
-            safe(() => {
-              if (!diag.rowProps) diag.rowProps = Object.keys(props || {}).join(",") + " | " + safe(() => JSON.stringify(props, (k, v2) => typeof v2 === "function" ? "fn" : v2 && typeof v2 === "object" && v2.$$typeof ? "<el>" : v2).slice(0, 400), "");
+            stats2.rowRenders = (stats2.rowRenders || 0) + 1;
+            safe2(() => {
+              if (!diag.rowProps) diag.rowProps = Object.keys(props || {}).join(",") + " | " + safe2(() => JSON.stringify(props, (k, v2) => typeof v2 === "function" ? "fn" : v2 && typeof v2 === "object" && v2.$$typeof ? "<el>" : v2).slice(0, 400), "");
               if (!diag.rowTree) diag.rowTree = outline(res).join("\n");
               if (!storage.hideIcons || !res) return;
-              var fid = pick(safe(() => props.folderNode.id), safe(() => props.folder.folderId), safe(() => props.folder.id), safe(() => props.folderId), safe(() => props.node.id), safe(() => props.item.id));
+              var fid = pick(safe2(() => props.folderNode.id), safe2(() => props.folder.folderId), safe2(() => props.folder.id), safe2(() => props.folderId), safe2(() => props.node.id), safe2(() => props.item.id));
               var expanded = pick(props.expanded, props.isExpanded, fid != null ? isExpanded(fid) : false);
               if (expanded) return;
               var folder = fid != null ? getFolder(fid) : null;
-              var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe(() => props.folder.color), safe(() => props.folderColor)));
+              var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folder.color), safe2(() => props.folderColor)));
               var ok = hideInTree(res, color2, iconTypes);
               diag.hideResult = ok ? "replaced (drawer)" : "no icon group in drawer row";
-              if (ok) stats.previewPatched++;
+              if (ok) stats2.previewPatched++;
             });
             if (!res) return res;
-            stats.hostAttached++;
-            stats.attachMode = "HomeDrawerFolderRow";
+            stats2.hostAttached++;
+            stats2.attachMode = "HomeDrawerFolderRow";
             return h(React32.Fragment, null, res, h(ColumnHost, {
               key: "bf-column-host"
             }));
           });
-          unpatches9.push(unRow);
+          unpatches10.push(unRow);
           status.hideIcons += " + drawer row";
           if (status.column.startsWith("ok")) status.column = "ok (GuildsBar + drawer hooked)";
         }
@@ -15502,35 +16543,49 @@ Type: ${asset.type}`,
       var barWidth = 64;
       var retryTimer = null;
       var stopped = false;
-      function patchWhenReady() {
+      var patchWhenReady = () => whenReady([
+        PATHS.bar
+      ], () => {
+        if (!safe2(startGuildContainerPatch, false)) return false;
+        setTimeout(refreshFolders, 200);
+        return true;
+      }, (t) => {
+        retryTimer = t;
+      });
+      function whenReady(paths, attempt, setTimer) {
+        if (safe2(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+          var done = false;
+          var off2 = metro.onPath(paths, () => {
+            setTimeout(() => {
+              if (done || !stopped && !safe2(attempt, false)) return;
+              done = true;
+              off2();
+            }, 250);
+          });
+          unpatches10.push(off2);
+          return;
+        }
+        var wait = 1e3;
         var tries = 0;
-        var attempt = () => {
-          if (stopped) return;
-          tries++;
-          if (safe(startGuildContainerPatch, false)) {
-            setTimeout(refreshFolders, 200);
-            return;
-          }
-          if (tries >= 120) {
-            status.hideIcons = "failed: GuildContainer not found after 2 min";
-            status.column = "failed: nowhere to mount (GuildContainer not found)";
-            return;
-          }
-          retryTimer = setTimeout(attempt, 1e3);
+        var loop = () => {
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
+          wait = Math.min(wait * 1.5, 2e4);
+          setTimer(setTimeout(loop, wait));
         };
-        attempt();
+        setTimer(setTimeout(loop, wait));
       }
       function scanDiscord() {
         var _loop2 = function(id2) {
-          total++;
+          total2++;
           var m2 = mods[id2];
           var path = m2 && m2.__filePath;
           if (!path) return "continue";
           withPath++;
           if (!RX.test(path)) return "continue";
-          var exp = safe(() => m2.publicModule && m2.publicModule.exports);
+          var exp = safe2(() => m2.publicModule && m2.publicModule.exports);
           var desc = "";
-          safe(() => {
+          safe2(() => {
             if (!exp) return desc = "no exports";
             var keys = Object.keys(exp).slice(0, 12);
             desc = keys.map((k) => {
@@ -15541,21 +16596,21 @@ Type: ${asset.type}`,
           });
           out.push(`${id2} ${path} [${desc}]`);
         };
-        safe(hookMessages);
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        safe2(hookMessages);
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         var out = [];
-        var total = 0, withPath = 0;
+        var total2 = 0, withPath = 0;
         var RX = /folder|guilds?_?bar|guild_?list|guilds?nav|guildsidebar|server_?list|guild_?item|guildicon|home_drawer|messages\/native\/Messages/i;
         for (var id in mods) _loop2(id);
-        out.unshift(`--- popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}) \xB7 chat hook ${stats.msgHook} \xB7 chat renders ${stats.msgRenders || 0} \xB7 preloaded ${stats.preloaded || 0} \xB7 bar renders ${stats.renders} \xB7 drawer row renders ${stats.rowRenders || 0} \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`, `--- drawer row props: ${diag.rowProps}`, `--- drawer row tree:
+        out.unshift(`--- popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}) \xB7 chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 preloaded ${stats2.preloaded || 0} \xB7 bar renders ${stats2.renders} \xB7 drawer row renders ${stats2.rowRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`, `--- drawer row props: ${diag.rowProps}`, `--- drawer row tree:
 ${diag.rowTree}`, `--- folder props: ${diag.folderProps}`, `--- hide result: ${diag.hideResult} \xB7 bar width ${barWidth}`, `--- folder tree:
 ${diag.folderTree}`, `--- bar tree:
 ${diag.barTree}`, `--- paths:`);
-        return `BetterFolders ${VERSION2} scan: ${out.length} matches (${withPath}/${total} modules have paths)
+        return `BetterFolders ${VERSION2} scan: ${out.length} matches (${withPath}/${total2} modules have paths)
 ` + (out.slice(0, 120).join("\n") || "nothing found");
       }
-      function Row({ label, sub, value, onChange }) {
-        return h(Pressable9, {
+      function Row({ label, sub: sub2, value, onChange }) {
+        return h(Pressable11, {
           onPress: () => onChange(!value),
           style: {
             flexDirection: "row",
@@ -15563,30 +16618,30 @@ ${diag.barTree}`, `--- paths:`);
             paddingHorizontal: 16,
             paddingVertical: 14
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             flex: 1,
             paddingRight: 12
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, label), h(Text9, {
+        }, label), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, sub)), h(Switch2, {
+        }, sub2)), h(Switch3, {
           value,
           onValueChange: onChange
         }));
       }
       function Stepper({ label, value, onChange }) {
-        var btn = (t, d) => h(Pressable9, {
+        var btn = (t, d) => h(Pressable11, {
           onPress: () => onChange(value + d),
           style: {
             paddingHorizontal: 14,
@@ -15595,20 +16650,20 @@ ${diag.barTree}`, `--- paths:`);
             backgroundColor: COLORS.tile,
             marginLeft: 8
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 16
           }
         }, t));
-        return h(View54, {
+        return h(View55, {
           style: {
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: 16,
             paddingVertical: 10
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             flex: 1,
             color: COLORS.text,
@@ -15616,26 +16671,26 @@ ${diag.barTree}`, `--- paths:`);
           }
         }, `${label}: ${value}`), btn("\u2212", -4), btn("+", 4));
       }
-      function Settings12() {
+      function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         var [scan, setScan] = React32.useState(null);
         var runScan = () => {
-          var out = safe(scanDiscord, "scan failed");
+          var out = safe2(scanDiscord, "scan failed");
           setScan(out);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(out);
             return true;
           }, false);
           toast(ok ? "Scan copied to clipboard - paste it to Claude" : "Scan done - screenshot the list");
         };
-        var set = (key) => (v2) => {
+        var set2 = (key) => (v2) => {
           storage[key] = v2;
           if (key === "hideIcons") setTimeout(refreshFolders, 100);
           if (key === "column" && !v2) setOpenFolder(null);
           if (key === "column" && v2) storage.columnFails = 0;
           force();
         };
-        var line = (t) => h(Text9, {
+        var line = (t) => h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -15643,7 +16698,7 @@ ${diag.barTree}`, `--- paths:`);
             marginTop: 4
           }
         }, t);
-        return h(ScrollView48, {
+        return h(ScrollView49, {
           style: {
             flex: 1,
             paddingTop: 10
@@ -15652,26 +16707,26 @@ ${diag.barTree}`, `--- paths:`);
           label: "Open folders in their own view",
           sub: "Tapping a folder keeps it closed and shows its servers in a panel. Off = folders open normally.",
           value: !!storage.column,
-          onChange: set("column")
+          onChange: set2("column")
         }), storage.column ? h(Row, {
           label: "Use column instead of bottom sheet (experimental)",
           sub: "Vencord-style side column. Didn't display on your iPhone in 1.5-1.6; the bottom sheet is the reliable option.",
           value: !!storage.columnPopup,
-          onChange: set("columnPopup")
+          onChange: set2("columnPopup")
         }) : null, storage.column && storage.columnPopup ? h(Stepper, {
           label: "Column position",
           value: typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth,
-          onChange: (v2) => set("columnLeft")(Math.max(0, Math.min(200, v2)))
+          onChange: (v2) => set2("columnLeft")(Math.max(0, Math.min(200, v2)))
         }) : null, h(Row, {
           label: "Auto collapse",
           sub: "Close other folders when you open one (when the column is off).",
           value: !!storage.autoCollapse,
-          onChange: set("autoCollapse")
+          onChange: set2("autoCollapse")
         }), h(Row, {
           label: "Hide icons",
           sub: "Show a plain folder icon instead of server icons in collapsed folders.",
           value: !!storage.hideIcons,
-          onChange: set("hideIcons")
+          onChange: set2("hideIcons")
         }), storage.hideIcons ? h(Row, {
           label: "Show folder name",
           sub: "Small folder name above the folder icon in the server bar.",
@@ -15680,11 +16735,11 @@ ${diag.barTree}`, `--- paths:`);
             storage.folderNames = v2;
             force();
           }
-        }) : null, h(View54, {
+        }) : null, h(View55, {
           style: {
             height: 16
           }
-        }), line(`BetterFolders ${VERSION2} diagnostics`), line(`Folder column: ${status.column}`), line(`Open server via: ${status.nav}`), line(`Auto collapse: ${status.autoCollapse}`), line(`Hide icons: ${status.hideIcons}`), line(`popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}, last popup: ${stats.lastPopup || "none"}, origin ${stats.popupOrigin || "?"})`), line(`badges: ${stats.badges || "sheet not opened yet"}`), line(`server menu: ${stats.menuHook || "not started"} \xB7 ${stats.lastMenu || "not opened"} \xB7 Discord items ${stats.menuShape || "none seen"}`), line(`bar items: ${stats.cells || "not started"} \xB7 drawn ${stats.cellRenders || 0} \xB7 folder icons ${stats.folderCells || 0} \xB7 props ${stats.cellProps || "?"}`), line(`chat hook ${stats.msgHook} \xB7 chat renders ${stats.msgRenders || 0} \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`), line(`preloaded ${stats.preloaded || 0} \xB7 renders ${stats.renders} \xB7 preview ${stats.previewPatched} \xB7 attached ${stats.hostAttached} (${stats.attachMode}) \xB7 host ${stats.hostMounted ? "mounted" : "not mounted"}`), h(Pressable9, {
+        }), line(`BetterFolders ${VERSION2} diagnostics`), line(`Folder column: ${status.column}`), line(`Open server via: ${status.nav}`), line(`Auto collapse: ${status.autoCollapse}`), line(`Hide icons: ${status.hideIcons}`), line(`popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}, last popup: ${stats2.lastPopup || "none"}, origin ${stats2.popupOrigin || "?"})`), line(`badges: ${stats2.badges || "sheet not opened yet"}`), line(`server menu: ${stats2.menuHook || "not started"} \xB7 ${stats2.lastMenu || "not opened"} \xB7 Discord items ${stats2.menuShape || "none seen"}`), line(`bar items: ${stats2.cells || "not started"} \xB7 drawn ${stats2.cellRenders || 0} \xB7 folder icons ${stats2.folderCells || 0} \xB7 props ${stats2.cellProps || "?"}`), line(`chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), line(`preloaded ${stats2.preloaded || 0} \xB7 renders ${stats2.renders} \xB7 preview ${stats2.previewPatched} \xB7 attached ${stats2.hostAttached} (${stats2.attachMode}) \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), h(Pressable11, {
           onPress: runScan,
           style: {
             margin: 16,
@@ -15693,13 +16748,13 @@ ${diag.barTree}`, `--- paths:`);
             backgroundColor: COLORS.selected,
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
-        }, "Scan Discord (copies result)")), scan ? h(Text9, {
+        }, "Scan Discord (copies result)")), scan ? h(Text10, {
           selectable: true,
           style: {
             color: COLORS.sub,
@@ -15711,7 +16766,7 @@ ${diag.barTree}`, `--- paths:`);
         }, scan) : null);
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -15724,14 +16779,14 @@ ${diag.barTree}`, `--- paths:`);
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -15744,23 +16799,23 @@ ${diag.barTree}`, `--- paths:`);
       }
       return {
         onLoad() {
-          safe(() => selfRepair("BetterFolders"));
+          safe2(() => selfRepair("BetterFolders"));
           if (storage.hideIcons === void 0) storage.hideIcons = true;
           if (storage.autoCollapse === void 0) storage.autoCollapse = true;
           if (storage.column === void 0) storage.column = true;
-          safe(startFolderEvents);
+          safe2(startFolderEvents);
           stopped = false;
-          stats.preloaded = safe(preloadKnownModules, 0);
+          stats2.preloaded = safe2(preloadKnownModules, 0);
           msgHooked = false;
           hookMessagesWhenReady();
           patchWhenReady();
           if (status.autoCollapse !== "ok") status.column = status.autoCollapse;
           setTimeout(() => {
-            if (storage.column) safe(() => (getFolders() || []).forEach((f) => f.folderId && isExpanded(f.folderId) && toggle(f.folderId)));
+            if (storage.column) safe2(() => (getFolders() || []).forEach((f) => f.folderId && isExpanded(f.folderId) && toggle(f.folderId)));
             refreshFolders();
           }, 300);
           var msg = `BetterFolders ${VERSION2} | column: ${status.column} | icons: ${status.hideIcons}`;
-          safe(() => logger3.log(msg));
+          safe2(() => logger3.log(msg));
           if (storage.announcedVersion !== VERSION2) {
             storage.announcedVersion = VERSION2;
             var autoOff = storage.columnAutoOff || storage.column === false && (storage.columnFails || 0) >= 2;
@@ -15777,10 +16832,10 @@ ${diag.barTree}`, `--- paths:`);
           if (retryTimer) clearTimeout(retryTimer);
           if (msgTimer) clearTimeout(msgTimer);
           setOpenFolder(null);
-          unpatches9.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           setTimeout(refreshFolders, 100);
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -15807,7 +16862,258 @@ ${diag.barTree}`, `--- paths:`);
       init_plugins3();
       init_shim();
       init_plugin();
-      betterfolders_default = definePlugin(kettuPlugin("betterfolders", "Better Folders (napatc1)", "Tap a folder to see its servers in a bottom sheet, with red ping counts and long-press menus.", plugin_default));
+      betterfolders_default = definePlugin(kettuPlugin("betterfolders", "Better Folders (napatc1)", "Tap a folder to see its servers in a bottom sheet, with red ping counts and long-press menus.", plugin_default, () => isPluginEnabled("serverdrawer") ? "ServerDrawer is on and has its own folders, so Better Folders is resting. Turn ServerDrawer off and restart to use it." : null));
+    }
+  });
+
+  // src/plugins/_napatc1/liftbuttons/scan.js
+  function findLoaded(test) {
+    var _loop2 = function(id2) {
+      var m2 = mods[id2];
+      if (!m2 || !m2.isInitialized || m2.hasError) return "continue";
+      var e = safe(() => m2.publicModule.exports, null);
+      if (!e || typeof e !== "object" && typeof e !== "function") return "continue";
+      var hit = safe(() => test(e), null);
+      if (hit) return {
+        v: hit
+      };
+    };
+    var mods = globalThis.modules;
+    for (var id in mods) {
+      var _ret = _loop2(id);
+      if (_type_of(_ret) === "object") return _ret.v;
+    }
+    return null;
+  }
+  function rootOf(ref) {
+    var _loop2 = function(k2) {
+      var f = safe(() => ref[k2], null);
+      if (!f || typeof f !== "object" || !("return" in f) || !("memoizedProps" in f)) return "continue";
+      while (f.return) f = f.return;
+      return {
+        v: f.stateNode && f.stateNode.current ? f.stateNode : null
+      };
+    };
+    if (!ref) return null;
+    var keys = [
+      ...Object.getOwnPropertyNames(ref),
+      ...Object.getOwnPropertySymbols(ref)
+    ];
+    for (var k of keys) {
+      var _ret = _loop2(k);
+      if (_type_of(_ret) === "object") return _ret.v;
+    }
+    return null;
+  }
+  function fiberByTag(root, tag) {
+    if (!root || tag == null) return null;
+    var top3 = root.current;
+    var f = top3, steps = 0;
+    while (f && steps++ < 6e4) {
+      if (typeof f.type === "string" && tagOf(f) === tag) return f;
+      if (f.child) {
+        f = f.child;
+        continue;
+      }
+      while (f && f !== top3 && !f.sibling) f = f.return;
+      if (!f || f === top3) return null;
+      f = f.sibling;
+    }
+    return null;
+  }
+  function describe(f) {
+    var out = [];
+    var label = "";
+    for (var i = 0; f && i < 60 && out.length < 9; i++, f = f.return) {
+      var p53 = f.memoizedProps;
+      var n = nameOf2(f.type);
+      var marks = [];
+      if (p53 && typeof p53 === "object") {
+        if (!label && typeof p53.accessibilityLabel === "string") label = p53.accessibilityLabel.slice(0, 24);
+        if (typeof p53.onPress === "function") marks.push("press");
+        if (p53.gesture) marks.push("gesture");
+        if (p53.disabled) marks.push("disabled");
+        if (p53.pointerEvents && p53.pointerEvents !== "auto") marks.push("pe=" + p53.pointerEvents);
+      }
+      if (n && !/^(RCT|View$|Text$|Context|Provider|anonymous|_c)/.test(n) || marks.length) out.push((n || "?").slice(0, 30) + (marks.length ? `(${marks.join(",")})` : ""));
+    }
+    return (label ? `"${label}" ` : "") + out.join(" < ");
+  }
+  function startScan({ patcher, ReactNative: ReactNative2, ref, seconds, info, done }) {
+    if (active) return false;
+    var emitter = findLoaded((e) => "RawEventEmitter" in e ? e.RawEventEmitter : typeof safe(() => ownValue(e, "default").addListener) === "function" && safe(() => ownValue(e, "default").constructor.name) === "RawEventEmitter" ? e.default : null);
+    var Press = findLoaded((e) => {
+      var d = ownValue(e, "default");
+      return d && d.prototype && typeof d.prototype._receiveSignal === "function" ? d : null;
+    });
+    var root = safe(() => rootOf(ref), null);
+    var { height, width } = ReactNative2.Dimensions.get("window");
+    var began = Date.now();
+    var taps = [], subs = [];
+    var cur = null, fastest = Infinity, slowest = 0, lastBeat = Date.now();
+    var now = () => globalThis.performance && performance.now ? performance.now() : Date.now();
+    var note2 = (what) => {
+      if (cur && Date.now() - cur.at < 1500 && cur.what.length < 14) cur.what.push(`+${Date.now() - cur.at} ${what}`);
+    };
+    function onRaw(ev) {
+      var type = ev && ev.eventName, e = ev && ev.nativeEvent;
+      if (!type || !e) return;
+      if (/^topTouch(Start|End|Cancel)$/.test(type)) {
+        var t = e.changedTouches && e.changedTouches[0] || e;
+        if (type === "topTouchStart") {
+          var ts = Number(t.timestamp || e.timestamp);
+          var wait = ts ? now() - ts : NaN;
+          if (wait < fastest) fastest = wait;
+          cur = {
+            at: Date.now(),
+            x: t.pageX,
+            y: t.pageY,
+            wait,
+            what: [],
+            end: "no end seen",
+            under: ""
+          };
+          if (taps.length < 60) taps.push(cur);
+          cur.under = safe(() => describe(fiberByTag(root, t.target != null ? t.target : e.target)), "") || "?";
+        } else if (cur) {
+          cur.end = (type === "topTouchEnd" ? "lifted" : "CANCELLED") + ` after ${Date.now() - cur.at}ms`;
+          var dx = Math.abs(t.pageX - cur.x), dy = Math.abs(t.pageY - cur.y);
+          if (dx + dy > 3) cur.end += ` moved ${Math.round(dx)},${Math.round(dy)}`;
+        }
+      } else if (/gesture/i.test(type)) note2(`${type.replace(/^(top|on)/, "")} ${e.oldState != null ? e.oldState + ">" : ""}${e.state != null ? e.state : ""}`);
+    }
+    if (emitter) subs.push(safe(() => {
+      var s = emitter.addListener("*", onRaw);
+      return () => s.remove();
+    }, null));
+    if (Press) subs.push(patcher.before("_receiveSignal", Press.prototype, function(args) {
+      safe(() => note2(`${String(args[0]).replace("RESPONDER_", "")}${this && this._config && this._config.disabled ? " (disabled)" : ""}`));
+    }));
+    [
+      "onGestureHandlerStateChange"
+    ].forEach((n) => subs.push(safe(() => {
+      var s = ReactNative2.DeviceEventEmitter.addListener(n, (e) => note2(`gesture#${e.handlerTag} ${e.oldState}>${e.state}`));
+      return () => s.remove();
+    }, null)));
+    var beat = setInterval(() => {
+      var n = Date.now();
+      slowest = Math.max(slowest, n - lastBeat - 50);
+      lastBeat = n;
+    }, 50);
+    var end = setTimeout(() => stop3(true), seconds * 1e3);
+    function stop3(finished) {
+      if (!active) return;
+      active = null;
+      clearInterval(beat);
+      clearTimeout(end);
+      subs.forEach((u) => u && safe(u));
+      if (!finished) return;
+      var lines = taps.map((t, i) => `${i + 1}. ${((t.at - began) / 1e3).toFixed(1)}s x${Math.round(t.x)} up${Math.round(height - t.y)} ${t.end}${t.wait - fastest > 60 ? ` LATE ${Math.round(t.wait - fastest)}ms` : ""} [${t.what.join(", ") || "nothing reacted"}] ${t.under}`);
+      var prev = "";
+      var short = lines.map((l, i) => {
+        var u = taps[i].under, r = u === prev ? l.slice(0, l.length - u.length) + "same" : l;
+        prev = u;
+        return r;
+      });
+      done([
+        `Tap scan ${seconds}s \xB7 ${taps.length} taps \xB7 ${taps.filter((t) => t.end.startsWith("CANCELLED")).length} cancelled \xB7 screen ${Math.round(width)}x${Math.round(height)} \xB7 longest stuck ${Math.max(0, Math.round(slowest))}ms`,
+        `hooks: touches ${emitter ? "ok" : "MISSING"}, buttons ${Press ? "ok" : "MISSING"}, names ${root ? "ok" : "MISSING"} \xB7 ${info()}`,
+        ...short
+      ].join("\n"), taps.length);
+    }
+    active = {
+      note: note2,
+      stop: stop3
+    };
+    return true;
+  }
+  var active, safe, ownValue, tagOf, nameOf2, scanning, stopScan;
+  var init_scan = __esm({
+    "src/plugins/_napatc1/liftbuttons/scan.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_type_of();
+      active = null;
+      safe = (fn, fb) => {
+        try {
+          var r = fn();
+          return r === void 0 ? fb : r;
+        } catch (unused) {
+          return fb;
+        }
+      };
+      ownValue = (e, k) => {
+        var d = Object.getOwnPropertyDescriptor(e, k);
+        return d && ("value" in d ? d.value : void 0);
+      };
+      tagOf = (f) => {
+        var s = f.stateNode;
+        return s && (s.canonical && s.canonical.nativeTag || s._nativeTag);
+      };
+      nameOf2 = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && nameOf2(t.type) || t.render && (t.render.displayName || t.render.name)) || "";
+      scanning = () => !!active;
+      stopScan = () => {
+        if (active) active.stop(false);
+      };
+    }
+  });
+
+  // src/plugins/_napatc1/liftbuttons/misstap.js
+  function findPressability() {
+    return findLoaded((e) => {
+      var d = Object.getOwnPropertyDescriptor(e, "default");
+      var c2 = d && ("value" in d ? d.value : void 0);
+      var p53 = c2 && c2.prototype;
+      return p53 && typeof p53._receiveSignal === "function" && typeof p53._isTouchWithinResponderRegion === "function" ? c2 : null;
+    });
+  }
+  function fixMissedTaps(Pressability, patcher, enabled, onSaved) {
+    var starts = /* @__PURE__ */ new WeakMap();
+    var proto = Pressability.prototype;
+    return [
+      patcher.before("_receiveSignal", proto, function(args) {
+        if (args[0] !== "RESPONDER_GRANT") return;
+        var p53 = point(args[1]);
+        if (p53) starts.set(this, p53);
+        else starts.delete(this);
+      }),
+      patcher.instead("_isTouchWithinResponderRegion", proto, function(args, orig) {
+        var inside = orig.apply(this, args);
+        if (inside || !enabled()) return inside;
+        var start = starts.get(this), touch = args[0];
+        if (!start || !touch) return inside;
+        var wrongArea = !orig.call(this, Object.assign({}, touch, {
+          pageX: start.x,
+          pageY: start.y
+        }), args[1]);
+        if (!wrongArea) return inside;
+        var held = Math.abs(touch.pageX - start.x) <= SLACK && Math.abs(touch.pageY - start.y) <= SLACK;
+        if (held && start !== starts.counted) {
+          starts.counted = start;
+          onSaved();
+        }
+        return held;
+      })
+    ];
+  }
+  var SLACK, point;
+  var init_misstap = __esm({
+    "src/plugins/_napatc1/liftbuttons/misstap.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_scan();
+      SLACK = 40;
+      point = (e) => {
+        var n = e && e.nativeEvent;
+        if (!n) return null;
+        var t = n.changedTouches && n.changedTouches[0] || n.touches && n.touches[0] || n;
+        return typeof t.pageX === "number" && typeof t.pageY === "number" ? {
+          x: t.pageX,
+          y: t.pageY
+        } : null;
+      };
     }
   });
 
@@ -15818,7 +17124,7 @@ ${diag.barTree}`, `--- paths:`);
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View54, Text: Text9, Pressable: Pressable9 } = ReactNative2;
+      var { View: View55, Text: Text10, Pressable: Pressable11 } = ReactNative2;
       var h = React32.createElement;
       var COLORS = {
         text: "#E3E8F4",
@@ -15826,7 +17132,7 @@ ${diag.barTree}`, `--- paths:`);
         accent: "#3673CB",
         border: "#3A4150"
       };
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -15839,64 +17145,35 @@ ${diag.barTree}`, `--- paths:`);
       var status = {
         hook: "not started",
         draws: 0,
-        buttons: 0,
+        taps: "not started",
+        saved: 0,
         tree: ""
       };
       var typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
-      function describe(el, depth, out) {
+      function describe2(el, depth, out) {
         if (!el || typeof el !== "object" || depth > 4 || out.length > 40) return out;
         if (Array.isArray(el)) {
-          el.forEach((c2) => describe(c2, depth, out));
+          el.forEach((c2) => describe2(c2, depth, out));
           return out;
         }
         if (!el.props) return out;
         var fns = Object.keys(el.props).filter((k) => typeof el.props[k] === "function").join(",");
         out.push(`${"  ".repeat(depth)}${typeName(el.type)}${el.key != null ? "#" + el.key : ""}${fns ? " [" + fns + "]" : ""}`);
-        describe(el.props.children, depth + 1, out);
+        describe2(el.props.children, depth + 1, out);
         return out;
       }
-      function fastButtons(el, depth) {
-        if (!el || typeof el !== "object" || depth > 8) return el;
-        if (Array.isArray(el)) {
-          var changed = false;
-          var next = el.map((c2) => {
-            var n2 = fastButtons(c2, depth);
-            if (n2 !== c2) changed = true;
-            return n2;
-          });
-          return changed ? next : el;
-        }
-        if (!el.props) return el;
-        var press = el.props.onPress;
-        if (typeof press === "function") {
-          status.buttons++;
-          var firedAt = 0;
-          var own = el.props.onPressIn;
-          return React32.cloneElement(el, {
-            onPressIn: function onPressIn() {
-              if (typeof own === "function") safe(() => own.apply(this, arguments));
-              firedAt = Date.now();
-              return press.apply(this, arguments);
-            },
-            // the normal "on lift" press still works, but never twice for one tap
-            onPress: function onPress() {
-              if (Date.now() - firedAt < 1500) return;
-              return press.apply(this, arguments);
-            }
-          });
-        }
-        var kids = el.props.children;
-        if (kids && typeof kids === "object") {
-          var n = fastButtons(kids, depth + 1);
-          if (n !== kids) return React32.cloneElement(el, null, ...Array.isArray(n) ? n : [
-            n
-          ]);
-        }
-        return el;
+      var unpatches10 = [];
+      var tapFix = [];
+      function hookTaps() {
+        if (tapFix.length) return true;
+        var P3 = safe2(findPressability, null);
+        if (!P3) return false;
+        tapFix = fixMissedTaps(P3, patcher, instant, () => status.saved++);
+        status.taps = "ok";
+        return true;
       }
-      var unpatches9 = [];
       function hook2() {
-        var mod = safe(() => metro.findByProps("useHasSettingsBadge"), null);
+        var mod = safe2(() => metro.findByProps("useHasSettingsBadge"), null);
         var comp = mod && mod.default;
         if (!comp) {
           status.hook = "waiting: button bar not loaded yet";
@@ -15905,16 +17182,12 @@ ${diag.barTree}`, `--- paths:`);
         var key = typeof comp.type === "function" ? "type" : typeof comp.render === "function" ? "render" : null;
         var owner = key ? comp : mod;
         var prop = key || "default";
-        unpatches9.push(patcher.after(prop, owner, (args, res) => {
+        unpatches10.push(patcher.after(prop, owner, (args, res) => {
           if (!res) return res;
           status.draws++;
-          if (!status.tree) status.tree = safe(() => describe(res, 0, []).join("\n"), "");
+          if (!status.tree) status.tree = safe2(() => describe2(res, 0, []).join("\n"), "");
           var out = res;
-          if (instant()) {
-            status.buttons = 0;
-            out = safe(() => fastButtons(out, 0), out);
-          }
-          if (lift()) out = safe(() => React32.cloneElement(out, {
+          if (lift()) out = safe2(() => React32.cloneElement(out, {
             style: [
               out.props && out.props.style,
               {
@@ -15931,10 +17204,43 @@ ${diag.barTree}`, `--- paths:`);
         status.hook = "ok";
         return true;
       }
-      function Settings12() {
+      function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var { ScrollView: ScrollView48, Switch: Switch2 } = ReactNative2;
-        return h(ScrollView48, {
+        var { ScrollView: ScrollView49, Switch: Switch3 } = ReactNative2;
+        var box = React32.useRef(null);
+        var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
+        var button = (label, onPress, color2) => h(Pressable11, {
+          onPress,
+          style: {
+            marginTop: 10,
+            padding: 13,
+            borderRadius: 12,
+            backgroundColor: color2 || COLORS.accent,
+            alignItems: "center"
+          }
+        }, h(Text10, {
+          style: {
+            color: "#FFFFFF",
+            fontWeight: "700"
+          }
+        }, label));
+        var scan = () => {
+          var ok = startScan({
+            patcher,
+            ReactNative: ReactNative2,
+            ref: box.current,
+            seconds: 30,
+            info: () => `hook ${status.hook}, draws ${status.draws}, fix ${instant() ? status.taps : "off"}, saved ${status.saved}, lift ${lift()}`,
+            done: (text, taps) => {
+              storage.scan = text;
+              safe2(() => metro.common.clipboard.setString(text));
+              toast(`Scan done: ${taps} taps. Copied, paste it to Claude`);
+            }
+          });
+          toast(ok ? "Scanning for 30s: go spam the buttons that don't work" : "A scan is already running");
+          force();
+        };
+        return h(ScrollView49, {
           style: {
             flex: 1
           },
@@ -15942,42 +17248,77 @@ ${diag.barTree}`, `--- paths:`);
             padding: 16,
             paddingBottom: 60
           }
-        }, h(View54, {
+        }, h(View55, {
+          ref: box,
+          collapsable: false,
           style: {
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: 16
+            marginBottom: 20,
+            padding: 14,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: COLORS.border
           }
-        }, h(View54, {
-          style: {
-            flex: 1
-          }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "700"
           }
-        }, "Open on touch"), h(Text9, {
+        }, "Tap scan"), h(Text10, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            lineHeight: 18,
+            marginTop: 2
+          }
+        }, "Press Start, then go spam the buttons that don't work. After 30 seconds the result is copied by itself. It lists where you tapped and the names of those buttons, not your messages."), button(scanning() ? "Scanning..." : "Start 30-second scan", scan), storage.scan ? button("Copy last scan", () => {
+          safe2(() => metro.common.clipboard.setString(storage.scan));
+          toast("Copied - paste it to Claude");
+        }, COLORS.border) : null, storage.scan ? h(Text10, {
+          selectable: true,
+          numberOfLines: 8,
+          style: {
+            color: COLORS.sub,
+            fontSize: 11,
+            marginTop: 10,
+            fontFamily: "Menlo"
+          }
+        }, storage.scan) : null), h(View55, {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 16
+          }
+        }, h(View55, {
+          style: {
+            flex: 1
+          }
+        }, h(Text10, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            fontWeight: "700"
+          }
+        }, "Fix missed taps"), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, "Quests / Shop / Nitro / Settings open the moment you touch them, instead of when you lift your finger.")), h(Switch2, {
+        }, "Discord can wrongly think your finger left a button and ignore the tap, mostly on the bar at the bottom of your profile. This stops that.")), h(Switch3, {
           value: instant(),
           onValueChange: (v2) => {
             storage.instant = v2;
             force();
           }
-        })), h(Text9, {
+        })), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
             lineHeight: 20,
             marginBottom: 12
           }
-        }, "Move the bar up (optional). Close and reopen your profile screen to see changes."), h(View54, {
+        }, "Move the bar up (optional). Close and reopen your profile screen to see changes."), h(View55, {
           style: {
             flexDirection: "row",
             flexWrap: "wrap"
@@ -15988,7 +17329,7 @@ ${diag.barTree}`, `--- paths:`);
           28,
           40,
           56
-        ].map((n) => h(Pressable9, {
+        ].map((n) => h(Pressable11, {
           key: n,
           onPress: () => {
             storage.lift = n;
@@ -16002,22 +17343,22 @@ ${diag.barTree}`, `--- paths:`);
             marginBottom: 8,
             backgroundColor: lift() === n ? COLORS.accent : COLORS.border
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontWeight: "700"
           }
-        }, n === 0 ? "Off" : `${n}`)))), h(Text9, {
+        }, n === 0 ? "Off" : `${n}`)))), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
             marginTop: 12
           }
-        }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons}`), h(Pressable9, {
+        }, `missed-tap fix: ${status.taps} \xB7 taps saved: ${status.saved} \xB7 bar: ${status.hook}`), h(Pressable11, {
           onPress: () => {
-            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}
+            safe2(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
 ${status.tree}`));
-            safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
+            safe2(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
           },
           style: {
             marginTop: 12,
@@ -16026,12 +17367,12 @@ ${status.tree}`));
             backgroundColor: COLORS.accent,
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontWeight: "700"
           }
-        }, "Copy report")), status.tree ? h(Text9, {
+        }, "Copy report")), status.tree ? h(Text10, {
           selectable: true,
           style: {
             color: COLORS.sub,
@@ -16041,23 +17382,27 @@ ${status.tree}`));
           }
         }, status.tree) : null);
       }
-      var timer2 = null, stopped = false;
+      var timer22 = null, stopped = false;
       return {
         onLoad() {
           stopped = false;
-          var tries = 0;
+          var tries = 0, barDone = false;
           var loop = () => {
-            if (stopped || safe(hook2, false)) return;
-            if (++tries < 60) timer2 = setTimeout(loop, 1e3);
+            if (stopped) return;
+            if (!barDone) barDone = safe2(hook2, false);
+            if (safe2(hookTaps, false) && barDone) return;
+            if (++tries < 60) timer22 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
-          unpatches9.splice(0).forEach((u) => safe(u));
+          stopScan();
+          if (timer22) clearTimeout(timer22);
+          tapFix.splice(0).forEach((u) => safe2(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -16066,6 +17411,8 @@ ${status.tree}`));
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
+      init_misstap();
+      init_scan();
     }
   });
 
@@ -16083,7 +17430,7 @@ ${status.tree}`));
       init_plugins3();
       init_shim();
       init_plugin2();
-      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Makes the Quests / Shop / Nitro / Settings bar on your profile open on the first touch (and can move it up).", plugin_default2));
+      liftbuttons_default = definePlugin(kettuPlugin("liftbuttons", "Lift Bottom Buttons", "Stops taps on the buttons at the bottom of your profile from getting lost (and can move them up).", plugin_default2));
     }
   });
 
@@ -16094,11 +17441,11 @@ ${status.tree}`));
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View54, Text: Text9, ScrollView: ScrollView48, Pressable: Pressable9, StyleSheet: StyleSheet4, ImageBackground: ImageBackground2, TextInput: TextInput6 } = ReactNative2;
+      var { View: View55, Text: Text10, ScrollView: ScrollView49, Pressable: Pressable11, StyleSheet: StyleSheet5, ImageBackground: ImageBackground2, TextInput: TextInput6 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.6.0";
+      var VERSION2 = "0.7.0";
       var RX = /(main_tabs_v2\/native|channel_list_v2\/native|guilds_bar\/native|guild_sidebar\/native|home\/native|home_drawer\/native|chat\/native|chat_input\/native|you_tab|user_profile\/native\/UserPanel|notifications\/native|private_channels)/i;
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -16106,18 +17453,37 @@ ${status.tree}`));
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var hooked = /* @__PURE__ */ new Map();
-      var unpatches9 = [];
+      var unpatches10 = [];
+      var timer4 = null;
       var stopped = false;
+      function whenReady(paths, attempt) {
+        if (safe2(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
+          });
+          unpatches10.push(off2);
+          return;
+        }
+        var wait = 1e3;
+        var tries = 0;
+        var loop = () => {
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
+          wait = Math.min(wait * 1.5, 2e4);
+          timer4 = setTimeout(loop, wait);
+        };
+        timer4 = setTimeout(loop, wait);
+      }
       function describeRoot(res) {
-        return safe(() => {
+        return safe2(() => {
           var n = res;
           for (var i = 0; i < 3 && n && n.props && !n.props.style && n.props.children && !Array.isArray(n.props.children); i++) n = n.props.children;
           if (!n || !n.props) return String(n);
           var t = n.type;
           var name = typeof t === "string" ? t : t && (t.displayName || t.name || t.render && t.render.name || (t.$$typeof ? "memo/fwd" : typeof t));
-          var st = safe(() => StyleSheet4.flatten(n.props.style), {}) || {};
+          var st = safe2(() => StyleSheet5.flatten(n.props.style), {}) || {};
           var keep = [
             "flex",
             "backgroundColor",
@@ -16135,7 +17501,7 @@ ${status.tree}`));
         }, "?");
       }
       function hookExport(path, id, exp, key) {
-        var comp = safe(() => exp[key]);
+        var comp = safe2(() => exp[key]);
         if (!comp) return;
         var rec = {
           path,
@@ -16150,7 +17516,7 @@ ${status.tree}`));
           return res;
         };
         var un = null;
-        safe(() => {
+        safe2(() => {
           if (typeof comp === "function" && !(comp.prototype && comp.prototype.isReactComponent)) {
             un = patcher.after(key, exp, cb);
             rec.via = "fn";
@@ -16169,7 +17535,7 @@ ${status.tree}`));
           }
         });
         if (un) {
-          unpatches9.push(un);
+          unpatches10.push(un);
           hooked.set(`${id}:${key}`, rec);
         }
       }
@@ -16177,7 +17543,7 @@ ${status.tree}`));
         var _loop2 = function(id2) {
           var _loop3 = function(key2) {
             if (hooked.has(`${id2}:${key2}`)) return "continue";
-            var v2 = safe(() => exp[key2]);
+            var v2 = safe2(() => exp[key2]);
             var isComp = typeof v2 === "function" || v2 && typeof v2 === "object" && v2.$$typeof;
             if (!isComp) return "continue";
             if (key2 !== "default" && !/^[A-Z]/.test(key2)) return "continue";
@@ -16188,11 +17554,11 @@ ${status.tree}`));
           var m2 = mods[id2];
           var path = m2 && m2.__filePath;
           if (!path || !RX.test(path) || !/\.tsx$/.test(path)) return "continue";
-          var exp = safe(() => m2.publicModule.exports);
+          var exp = safe2(() => m2.publicModule.exports);
           if (!exp || typeof exp !== "object") return "continue";
-          for (var key of safe(() => Object.keys(exp), []).slice(0, 12)) _loop3(key);
+          for (var key of safe2(() => Object.keys(exp), []).slice(0, 12)) _loop3(key);
         };
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         var added = 0;
         for (var id in mods) {
           var _ret = _loop2(id);
@@ -16205,7 +17571,7 @@ ${status.tree}`));
           ...hooked.values()
         ].sort((a, b3) => b3.renders - a.renders);
         var lines = rows.map((r) => `${r.renders}\xD7 ${r.path} :: ${r.key} [${r.via}] ${r.renders ? "\u2192 " + r.root : ""}`);
-        var dims = safe(() => {
+        var dims = safe2(() => {
           var d = ReactNative2.Dimensions.get("window");
           return `${Math.round(d.width)}x${Math.round(d.height)}`;
         }, "?");
@@ -16213,7 +17579,7 @@ ${status.tree}`));
 ` + lookReport() + "\n--- drawn parts:\n" + lines.filter((l) => !l.startsWith("0\xD7")).slice(0, 150).join("\n");
       }
       function Row({ label, value, onChange }) {
-        return h(Pressable9, {
+        return h(Pressable11, {
           onPress: () => onChange(!value),
           style: {
             flexDirection: "row",
@@ -16221,7 +17587,7 @@ ${status.tree}`));
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             flex: 1,
             color: "#E6EAF5",
@@ -16233,10 +17599,10 @@ ${status.tree}`));
           onValueChange: onChange
         }));
       }
-      function Settings12() {
+      function Settings13() {
         var [out, setOut] = React32.useState(null);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var btn = (label, onPress) => h(Pressable9, {
+        var btn = (label, onPress) => h(Pressable11, {
           onPress,
           style: {
             margin: 16,
@@ -16246,18 +17612,18 @@ ${status.tree}`));
             backgroundColor: "#3673CB",
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
         }, label));
-        return h(ScrollView48, {
+        return h(ScrollView49, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#8592AD",
             fontSize: 14,
@@ -16271,12 +17637,12 @@ ${status.tree}`));
             storage.style = v2 ? "glass" : "midnight";
             force();
           }
-        }), isGlass() ? h(View54, {
+        }), isGlass() ? h(View55, {
           style: {
             paddingHorizontal: 16,
             paddingBottom: 8
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#8592AD",
             fontSize: 13,
@@ -16300,13 +17666,13 @@ ${status.tree}`));
             borderWidth: 1,
             borderColor: "#2B303B"
           }
-        }) : null, h(Text9, {
+        }) : null, h(Text10, {
           style: {
             color: "#8592AD",
             fontSize: 13,
             marginTop: 12
           }
-        }, `Panel darkness: ${glassAlpha()}%   \xB7   Wallpaper blur: ${glassBlur()}`), h(View54, {
+        }, `Panel darkness: ${glassAlpha()}%   \xB7   Wallpaper blur: ${glassBlur()}`), h(View55, {
           style: {
             flexDirection: "row",
             marginTop: 6
@@ -16340,7 +17706,7 @@ ${status.tree}`));
               force();
             }
           ]
-        ].map(([t, f]) => h(Pressable9, {
+        ].map(([t, f]) => h(Pressable11, {
           key: t,
           onPress: f,
           style: {
@@ -16350,12 +17716,12 @@ ${status.tree}`));
             borderRadius: 8,
             backgroundColor: "#2B303B"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#E3E8F4",
             fontSize: 12
           }
-        }, t)))), h(Text9, {
+        }, t)))), h(Text10, {
           style: {
             color: "#576175",
             fontSize: 12,
@@ -16363,58 +17729,58 @@ ${status.tree}`));
           }
         }, "For the full look, also use the Midnight Glass theme. Changes show when each screen redraws.")) : null, h(Row, {
           label: "Rounded chat panel",
-          value: on("roundChat"),
+          value: on2("roundChat"),
           onChange: (v2) => {
             storage.roundChat = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded message box",
-          value: on("roundInput"),
+          value: on2("roundInput"),
           onChange: (v2) => {
             storage.roundInput = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded channel list",
-          value: on("roundChannels"),
+          value: on2("roundChannels"),
           onChange: (v2) => {
             storage.roundChannels = v2;
             force();
           }
         }), h(Row, {
           label: "Rounded DMs list",
-          value: on("roundDMs"),
+          value: on2("roundDMs"),
           onChange: (v2) => {
             storage.roundDMs = v2;
             force();
           }
-        }), h(Text9, {
+        }), h(Text10, {
           style: {
             color: "#576175",
             fontSize: 12,
             paddingHorizontal: 16
           }
         }, "Changes show the next time each screen redraws (open another channel)."), btn("Copy report", () => {
-          sweep();
+          if (!hooked.size) toast("Tip: tap Record screen parts first if Claude asked for the full list");
           var r = report();
           setOut(r);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(r);
             return true;
           }, false);
           toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
-        }), btn("Rescan", () => {
+        }), btn("Record screen parts (slow, until restart)", () => {
           var n = sweep();
           toast(`Midnight Layout: ${n} new parts hooked (${hooked.size} total)`);
           force();
-        }), h(Text9, {
+        }), h(Text10, {
           style: {
             color: "#8592AD",
             fontSize: 12,
             padding: 16
           }
-        }, `${hooked.size} parts hooked`), out ? h(Text9, {
+        }, `${hooked.size} parts hooked`), out ? h(Text10, {
           selectable: true,
           style: {
             color: "#8592AD",
@@ -16461,15 +17827,16 @@ ${status.tree}`));
         inputRoot: ""
       };
       var lookUnpatches = [];
-      var on = (k) => storage[k] !== false;
-      function exportsByPath(path) {
+      var on2 = (k) => storage[k] !== false;
+      function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        if (typeof metro.byPath === "function") return metro.byPath(path);
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -16499,7 +17866,7 @@ ${status.tree}`));
           },
           extra && extra.outer
         ];
-        var inner = h(View54, {
+        var inner2 = h(View55, {
           style: [
             {
               flex: 1,
@@ -16519,18 +17886,18 @@ ${status.tree}`));
           blurRadius: glassBlur(),
           resizeMode: "cover",
           style: outerStyle
-        }, inner);
-        return h(View54, {
+        }, inner2);
+        return h(View55, {
           style: outerStyle
-        }, inner);
+        }, inner2);
       };
       function hookChat() {
         if (lookStatus.chat.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.chat);
+        var exp = exportsByPath2(LOOK.chat);
         if (!exp || typeof exp.default !== "function") return lookStatus.chat = "waiting: chat not loaded yet", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
           lookStatus.chatRenders = (lookStatus.chatRenders || 0) + 1;
-          if (!on("roundChat") || !res) return res;
+          if (!on2("roundChat") || !res) return res;
           return panel(res);
         }));
         lookStatus.chat = "ok";
@@ -16538,16 +17905,16 @@ ${status.tree}`));
       }
       function hookInput() {
         if (lookStatus.input.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.input);
+        var exp = exportsByPath2(LOOK.input);
         var comp = exp && exp.default;
         if (!comp) return lookStatus.input = "waiting: chat box not loaded yet", false;
         var cb = (args, res) => {
           lookStatus.inputRenders = (lookStatus.inputRenders || 0) + 1;
-          safe(() => {
+          safe2(() => {
             if (!lookDiag.inputRoot) lookDiag.inputRoot = describeRoot(res);
           });
-          if (!on("roundInput") || !res || !res.props) return res;
-          return safe(() => React32.cloneElement(res, {
+          if (!on2("roundInput") || !res || !res.props) return res;
+          return safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -16573,15 +17940,15 @@ ${status.tree}`));
       }
       function hookLayout() {
         if (lookStatus.layout.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.layout);
+        var exp = exportsByPath2(LOOK.layout);
         if (!exp || typeof exp.getLayoutStyles !== "function") return lookStatus.layout = "waiting: channel list not loaded yet", false;
         lookUnpatches.push(patcher.after("getLayoutStyles", exp, (args, res) => {
-          safe(() => {
+          safe2(() => {
             if (lookDiag.layoutStyles) return;
-            var argInfo = safe(() => JSON.stringify(args, (k, v2) => typeof v2 === "function" ? "fn" : v2).slice(0, 300), "?");
+            var argInfo = safe2(() => JSON.stringify(args, (k, v2) => typeof v2 === "function" ? "fn" : v2).slice(0, 300), "?");
             var parts = Object.keys(res || {}).map((k) => {
-              var st = safe(() => StyleSheet4.flatten(res[k]), {}) || {};
-              return `  ${k}: ${safe(() => JSON.stringify(st), "?").slice(0, 220)}`;
+              var st = safe2(() => StyleSheet5.flatten(res[k]), {}) || {};
+              return `  ${k}: ${safe2(() => JSON.stringify(st), "?").slice(0, 220)}`;
             });
             lookDiag.layoutStyles = `args ${argInfo}
 ${parts.join("\n")}`;
@@ -16593,11 +17960,11 @@ ${parts.join("\n")}`;
       }
       function hookChannels() {
         if (lookStatus.channels.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.channels);
+        var exp = exportsByPath2(LOOK.channels);
         if (!exp || typeof exp.default !== "function") return lookStatus.channels = "waiting: channel list not loaded yet", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
           lookStatus.channelsRenders = (lookStatus.channelsRenders || 0) + 1;
-          if (!on("roundChannels") || !res) return res;
+          if (!on2("roundChannels") || !res) return res;
           return panel(res, {
             outer: {
               paddingLeft: CH.left,
@@ -16612,10 +17979,10 @@ ${parts.join("\n")}`;
       }
       function hookChannelsWidth() {
         if (lookStatus.channelsWidth.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.channelsWidth);
+        var exp = exportsByPath2(LOOK.channelsWidth);
         if (!exp || typeof exp.default !== "function") return lookStatus.channelsWidth = "waiting", false;
         lookUnpatches.push(patcher.after("default", exp, (args, res) => {
-          if (!on("roundChannels") || typeof res !== "number" || res <= CH_WIDTH_CUT * 4) return res;
+          if (!on2("roundChannels") || typeof res !== "number" || res <= CH_WIDTH_CUT * 4) return res;
           lookStatus.lastChannelsWidth = `${res} -> ${res - CH_WIDTH_CUT}`;
           return res - CH_WIDTH_CUT;
         }));
@@ -16624,13 +17991,13 @@ ${parts.join("\n")}`;
       }
       function hookDMs() {
         if (lookStatus.dms.startsWith("ok")) return true;
-        var exp = exportsByPath(LOOK.dms);
+        var exp = exportsByPath2(LOOK.dms);
         var comp = exp && exp.default;
         if (!comp) return lookStatus.dms = "waiting: DMs not loaded yet", false;
         var cb = (args, res) => {
           lookStatus.dmsRenders = (lookStatus.dmsRenders || 0) + 1;
-          if (!on("roundDMs") || !res) return res;
-          var content = isGlass() && res.props ? safe(() => React32.cloneElement(res, {
+          if (!on2("roundDMs") || !res) return res;
+          var content = isGlass() && res.props ? safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -16655,12 +18022,12 @@ ${parts.join("\n")}`;
       }
       function hookChatBackground() {
         if (lookStatus.chatBg === "ok") return true;
-        var exp = exportsByPath("modules/chat/native/Chat.ios.tsx");
+        var exp = exportsByPath2("modules/chat/native/Chat.ios.tsx");
         var comp = exp && exp.default;
         if (!comp || typeof comp.render !== "function") return lookStatus.chatBg = "waiting", false;
         lookUnpatches.push(patcher.after("render", comp, (args, res) => {
-          if (!isGlass() || !on("roundChat") || !res || !res.props) return res;
-          return safe(() => React32.cloneElement(res, {
+          if (!isGlass() || !on2("roundChat") || !res || !res.props) return res;
+          return safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -16673,13 +18040,20 @@ ${parts.join("\n")}`;
         return true;
       }
       function applyLook() {
-        safe(hookChatBackground);
-        safe(hookChat);
-        safe(hookInput);
-        safe(hookLayout);
-        safe(hookChannels);
-        safe(hookChannelsWidth);
-        safe(hookDMs);
+        safe2(hookChatBackground);
+        safe2(hookChat);
+        safe2(hookInput);
+        safe2(hookChannels);
+        safe2(hookChannelsWidth);
+        safe2(hookDMs);
+        return [
+          "chat",
+          "input",
+          "channels",
+          "channelsWidth",
+          "dms",
+          "chatBg"
+        ].every((k) => /^(ok|failed)/.test(lookStatus[k] || ""));
       }
       function lookReport() {
         return [
@@ -16690,9 +18064,8 @@ ${parts.join("\n")}`;
 ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ].join("\n");
       }
-      var timer2 = null;
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -16705,14 +18078,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -16725,16 +18098,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Midnight Layout"));
+          safe2(() => selfRepair("Midnight Layout"));
           stopped = false;
-          var tries = 0;
-          var loop = () => {
-            if (stopped) return;
-            safe(sweep);
-            safe(applyLook);
-            if (++tries < 40) timer2 = setTimeout(loop, 3e3);
-          };
-          loop();
+          whenReady(Object.keys(LOOK).map((k) => LOOK[k]).concat("modules/chat/native/Chat.ios.tsx"), applyLook);
           if (storage.announcedVersion !== VERSION2) {
             storage.announcedVersion = VERSION2;
             toast(`Midnight Layout updated to ${VERSION2}: switch servers to see the rounded channel list`);
@@ -16742,12 +18108,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
-          unpatches9.splice(0).forEach((u) => safe(u));
-          lookUnpatches.splice(0).forEach((u) => safe(u));
+          if (timer4) clearTimeout(timer4);
+          unpatches10.splice(0).forEach((u) => safe2(u));
+          lookUnpatches.splice(0).forEach((u) => safe2(u));
           hooked.clear();
+          Object.keys(lookStatus).forEach((k) => {
+            lookStatus[k] = "not started";
+          });
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -16785,14 +18154,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { Text: Text9, Pressable: Pressable9, ScrollView: ScrollView48 } = ReactNative2;
+      var { Text: Text10, Pressable: Pressable11, ScrollView: ScrollView49 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.1.0";
+      var VERSION2 = "0.2.0";
       var COLORS = {
         sub: "#8592AD",
         btn: "#3673CB"
       };
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -16800,8 +18169,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
-      var unpatches9 = [];
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
+      var unpatches10 = [];
       var patched = [];
       var done = /* @__PURE__ */ new WeakMap();
       var isDone = (o, k) => !!(done.get(o) && done.get(o)[k]);
@@ -16814,18 +18183,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         scans: 0,
         hidden: 0
       };
-      var allModules = () => safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
-      var loadedExports = (m2) => safe(() => m2.isInitialized === false ? null : m2.publicModule.exports, null);
+      var allModules = () => safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+      var loadedExports = (m2) => safe2(() => m2.isInitialized === false ? null : m2.publicModule.exports, null);
       function hide(owner, key, label) {
-        var c2 = safe(() => owner[key], null);
+        var c2 = safe2(() => owner[key], null);
         if (!c2 || isDone(owner, key)) return false;
         var ok = false;
         if (typeof c2 === "function") {
-          unpatches9.push(patcher.instead(key, owner, () => null));
+          unpatches10.push(patcher.instead(key, owner, () => null));
           ok = true;
         } else if (typeof c2 === "object") {
           if (typeof c2.render === "function") {
-            unpatches9.push(patcher.instead("render", c2, () => null));
+            unpatches10.push(patcher.instead("render", c2, () => null));
             ok = true;
           } else if (c2.type) {
             ok = hide(c2, "type", null);
@@ -16841,36 +18210,36 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return ok;
       }
       var isComponentName = (k) => /^[A-Z]/.test(k) && !/^use/.test(k) && !/Provider|Context|Wrapper|Container|Store/.test(k);
-      var suggestPath = (p) => /suggest/i.test(p) && /channel/i.test(p) && /\.tsx$/.test(p);
-      function scan() {
-        var _loop2 = function(id2) {
-          var m2 = mods[id2];
-          var exp = m2 && loadedExports(m2);
-          if (!exp || typeof exp !== "object" && typeof exp !== "function") return "continue";
-          var path = safe(() => m2.__filePath, "") || "";
-          if (safe(() => exp.SuggestedCategory, null)) safe(() => hide(exp, "SuggestedCategory", `${path || id2} :: SuggestedCategory`));
-          if (path && suggestPath(path)) {
-            var _loop3 = function(k2) {
-              if (k2 === "default") {
-                var d = safe(() => exp.default, null);
-                var name = safe(() => d.name || d.displayName || d.type && (d.type.name || d.type.displayName) || "", "");
-                if (d && name && isComponentName(name)) safe(() => hide(exp, "default", `${path} :: default (${name})`));
-              } else if (isComponentName(k2) && /suggest/i.test(k2)) {
-                safe(() => hide(exp, k2, `${path} :: ${k2}`));
-              }
-            };
-            var keys = safe(() => Object.keys(exp), []);
-            for (var k of keys) _loop3(k);
+      var suggestPath = (p53) => /suggest/i.test(p53) && /channel/i.test(p53) && /\.tsx$/.test(p53);
+      var RX = /suggest|channel/i;
+      function check2(path, exp) {
+        var _loop2 = function(k2) {
+          if (k2 === "default") {
+            var d = safe2(() => exp.default, null);
+            var name = safe2(() => d.name || d.displayName || d.type && (d.type.name || d.type.displayName) || "", "");
+            if (d && name && isComponentName(name)) safe2(() => hide(exp, "default", `${path} :: default (${name})`));
+          } else if (isComponentName(k2) && /suggest/i.test(k2)) {
+            safe2(() => hide(exp, k2, `${path} :: ${k2}`));
           }
         };
+        if (!exp || typeof exp !== "object" && typeof exp !== "function") return;
+        if (safe2(() => exp.SuggestedCategory, null)) safe2(() => hide(exp, "SuggestedCategory", `${path} :: SuggestedCategory`));
+        if (!suggestPath(path)) return;
+        for (var k of safe2(() => Object.keys(exp), [])) _loop2(k);
+      }
+      function scan() {
         status.scans++;
         var mods = allModules();
-        for (var id in mods) _loop2(id);
+        for (var id in mods) {
+          var m2 = mods[id];
+          var path = m2 && m2.__filePath;
+          if (path && RX.test(path)) check2(path, loadedExports(m2));
+        }
       }
       function report() {
         var _loop2 = function(id2) {
-          var p = safe(() => mods[id2].__filePath, "") || "";
-          if (/suggest/i.test(p)) paths.push(`${loadedExports(mods[id2]) ? "loaded" : "not loaded"} \xB7 ${p}`);
+          var p53 = safe2(() => mods[id2].__filePath, "") || "";
+          if (/suggest/i.test(p53)) paths.push(`${loadedExports(mods[id2]) ? "loaded" : "not loaded"} \xB7 ${p53}`);
         };
         var mods = allModules();
         var paths = [];
@@ -16883,9 +18252,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           paths.sort().join("\n") || "(none)"
         ].join("\n");
       }
-      function Settings12() {
+      function Settings13() {
         var [out, setOut] = React32.useState(null);
-        var btn = (label, onPress) => h(Pressable9, {
+        var btn = (label, onPress) => h(Pressable11, {
           onPress,
           style: {
             margin: 16,
@@ -16895,18 +18264,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             backgroundColor: COLORS.btn,
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
         }, label));
-        return h(ScrollView48, {
+        return h(ScrollView49, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
@@ -16914,15 +18283,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             lineHeight: 20
           }
         }, `Hidden so far: ${status.hidden}. If Suggested still shows, open that server, come back here, tap Copy report and paste it to Claude.`), btn("Copy report", () => {
-          safe(scan);
+          safe2(scan);
           var r = report();
           setOut(r);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(r);
             return true;
           }, false);
           toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
-        }), out ? h(Text9, {
+        }), out ? h(Text10, {
           selectable: true,
           style: {
             color: COLORS.sub,
@@ -16934,7 +18303,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, out) : null);
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -16947,14 +18316,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) return;
             P3.stopPlugin(id, false);
             P3.startPlugin(id);
@@ -16962,28 +18331,33 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           });
         }, 8e3);
       }
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       return {
         onLoad() {
-          safe(() => selfRepair("No Suggested"));
+          safe2(() => selfRepair("No Suggested"));
           stopped = false;
+          safe2(scan);
+          if (typeof metro.onPath === "function") {
+            unpatches10.push(metro.onPath(RX, (path, exp) => stopped || check2(path, exp)));
+            return;
+          }
           var tries = 0;
           var loop = () => {
             if (stopped) return;
-            safe(scan);
-            if (++tries < 90) timer2 = setTimeout(loop, tries < 30 ? 2e3 : 1e4);
+            safe2(scan);
+            if (++tries < 8) timer4 = setTimeout(loop, 5e3 * tries);
           };
-          loop();
+          timer4 = setTimeout(loop, 3e3);
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
-          unpatches9.splice(0).forEach((u) => safe(u));
+          if (timer4) clearTimeout(timer4);
+          unpatches10.splice(0).forEach((u) => safe2(u));
           patched.length = 0;
           status.hidden = 0;
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -17020,9 +18394,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View54, Text: Text9, Pressable: Pressable9, Linking: Linking7 } = ReactNative2;
+      var { View: View55, Text: Text10, Pressable: Pressable11, Linking: Linking7 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "1.3.0";
+      var VERSION2 = "1.4.0";
       var COLORS = {
         text: "#E3E8F4",
         sub: "#8592AD",
@@ -17033,7 +18407,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ring: "#16181D"
       };
       var CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -17041,25 +18415,26 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var status = {
         hook: "not started",
         boxRenders: 0,
         lastJump: "none",
         channelsSource: "?"
       };
-      var unpatches9 = [];
+      var unpatches10 = [];
       var cache = {};
-      var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
-      function exportsByPath(path) {
+      var store = (name) => cache[name] || (cache[name] = safe2(() => metro.findByStoreName(name), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe2(() => metro.findByProps(...p53), null));
+      function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        if (typeof metro.byPath === "function") return metro.byPath(path);
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -17067,12 +18442,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return null;
       }
       function guildChannels(guildId) {
-        var gcs = safe(() => store("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => store("GuildChannelStore").getChannels(guildId), null);
         if (gcs && (gcs.SELECTABLE || gcs.VOCAL)) {
           status.channelsSource = "GuildChannelStore";
           return [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean);
         }
-        var map = safe(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
+        var map = safe2(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
         if (map && typeof map === "object") {
           status.channelsSource = "ChannelStore";
           return Object.values(map);
@@ -17081,14 +18456,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return [];
       }
       var mentionCount = (channelId) => {
-        var n = safe(() => store("ReadStateStore").getMentionCount(channelId), 0);
+        var n = safe2(() => store("ReadStateStore").getMentionCount(channelId), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
       function pingedChannels(guildId) {
         var _loop2 = function(ch2) {
           var n = mentionCount(ch2.id);
           if (!n) return "continue";
-          var parent = ch2.parent_id ? safe(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
+          var parent = ch2.parent_id ? safe2(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
           out.push({
             id: ch2.id,
             name: ch2.name || "channel",
@@ -17102,8 +18477,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         for (var ch of guildChannels(guildId)) _loop2(ch);
         return out.sort((a, b3) => b3.count - a.count || a.position - b3.position);
       }
-      var me = () => safe(() => store("UserStore").getCurrentUser().id, null);
-      var getHTTP = () => safe(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
+      var me = () => safe2(() => store("UserStore").getCurrentUser().id, null);
+      var getHTTP = () => safe2(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
       function search(guildId, query) {
         var HTTP = getHTTP();
         if (!HTTP || typeof HTTP.get !== "function") return Promise.reject(new Error("no HTTP"));
@@ -17125,7 +18500,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function lastReadId(channelId) {
         var _loop2 = function(fn2) {
-          var v2 = safe(() => rs[fn2](channelId), null);
+          var v2 = safe2(() => rs[fn2](channelId), null);
           if (v2) return {
             v: v2
           };
@@ -17139,26 +18514,26 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var _ret = _loop2(fn);
           if (_type_of(_ret) === "object") return _ret.v;
         }
-        return safe(() => rs.getOldestUnreadMessageId(channelId), null);
+        return safe2(() => rs.getOldestUnreadMessageId(channelId), null);
       }
       function myRoleIds(guildId) {
         var uid = me();
-        var member = safe(() => store("GuildMemberStore").getMember(guildId, uid), null);
+        var member = safe2(() => store("GuildMemberStore").getMember(guildId, uid), null);
         return member && member.roles || [];
       }
       var pingsMe = (m2, uid, roles) => !!m2 && (m2.mention_everyone || (m2.mentions || []).some((u) => (u && (u.id || u)) === uid) || (m2.mention_roles || []).some((r) => roles.indexOf(r) !== -1));
-      var newerThan = (a, b3) => !b3 || safe(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
+      var newerThan = (a, b3) => !b3 || safe2(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
       var olderOf = (a, b3) => !a ? b3 : !b3 ? a : newerThan(a, b3) ? b3 : a;
       var livePings = {};
       function onMessageCreate(e) {
-        safe(() => {
+        safe2(() => {
           var m2 = e && e.message;
           var channelId = e && e.channelId || m2 && m2.channel_id;
           var guildId = e && e.guildId || m2 && m2.guild_id;
           if (!m2 || !m2.id || !channelId || !guildId || e.optimistic) return;
           var uid = me();
           if (!uid || m2.author && m2.author.id === uid) return;
-          if (!pingsMe(m2, uid, myRoleIds(guildId))) return;
+          if (!pingsMe(m2, uid, (m2.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
           var list = livePings[channelId] || (livePings[channelId] = []);
           if (list.indexOf(m2.id) === -1) list.push(m2.id);
           if (list.length > 50) list.shift();
@@ -17169,14 +18544,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var roles = myRoleIds(guildId);
         var live = (livePings[channelId] || []).filter((id) => newerThan(id, ack));
         var best = live.length ? live.reduce(olderOf) : null;
-        var msgs = safe(() => {
+        var msgs = safe2(() => {
           var cm = store("MessageStore").getMessages(channelId);
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
           if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
         }
-        safe(() => {
+        safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
           for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
@@ -17199,7 +18574,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var uid = me();
         var roles = myRoleIds(guildId);
         notes.push(ack ? "last read found" : "no last-read point");
-        var quiet = (p2, label) => p2.catch((e) => {
+        var quiet = (p54, label) => p54.catch((e) => {
           notes.push(`${label} error ${e && (e.status || e.message) || e}`);
           return {
             msgs: []
@@ -17222,7 +18597,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             mention_everyone: true
           }, base)), "everyone")
         ];
-        var p = Promise.all(asks).then(([unread, named, everyone]) => {
+        var p53 = Promise.all(asks).then(([unread, named, everyone]) => {
           var best = null;
           unread.msgs.forEach((m2) => pingsMe(m2, uid, roles) && (best = olderOf(best, m2.id)));
           if (named.msgs[0]) best = olderOf(best, named.msgs[0].id);
@@ -17269,8 +18644,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           delete inFlight[channelId];
           return null;
         });
-        inFlight[channelId] = p;
-        return p;
+        inFlight[channelId] = p53;
+        return p53;
       }
       function prefetch(guildId, list) {
         list.slice(0, 3).forEach((c2, i) => {
@@ -17281,16 +18656,16 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             ack,
             result: null
           };
-          setTimeout(() => safe(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
+          setTimeout(() => safe2(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
         });
       }
       function navigate(guildId, channelId, messageId) {
         var path = `/channels/${guildId}/${channelId}/${messageId}`;
-        var viaRouter = () => safe(() => {
+        var viaRouter = () => safe2(() => {
           props("trans", "transitionTo").transitionTo(path);
           return true;
         }, false);
-        var viaOpenUrl = safe(() => {
+        var viaOpenUrl = safe2(() => {
           props("openUrl", "openUrl").openUrl(`https://discord.com${path}`);
           return true;
         }, false);
@@ -17299,7 +18674,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             450,
             1100,
             2e3
-          ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+          ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
             channelId,
             messageId,
             flash: true,
@@ -17307,7 +18682,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           })), ms));
           return "openUrl";
         }
-        var opened = safe(() => {
+        var opened = safe2(() => {
           var pr = Linking7.openURL(`discord://-${path}`);
           if (pr && typeof pr.catch === "function") pr.catch(() => {
             status.lastJump += " (link refused, used router)";
@@ -17318,7 +18693,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         [
           700,
           1600
-        ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+        ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
           channelId,
           messageId,
           flash: true
@@ -17332,13 +18707,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return findPingMessageId(guildId, channel.id).then((hit) => {
           if (!hit) {
             status.lastJump = `no message found for #${channel.name} (${status.lastSearch || "no search"}) -> opened channel`;
-            var ok = safe(() => {
+            var ok = safe2(() => {
               props("openUrl", "openUrl").openUrl(`https://discord.com/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               Linking7.openURL(`discord://-/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               props("trans", "transitionTo").transitionTo(`/channels/${guildId}/${channel.id}`);
               return true;
             }, false);
@@ -17350,15 +18725,40 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (!via) toast("Ping Box: found the ping but couldn't open it");
         });
       }
-      function useStoreUpdates(names) {
-        var [, force] = React32.useReducer((x2) => x2 + 1, 0);
+      function useLive(names, compute, sig) {
+        var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
-          var subs = names.map(store).filter((s) => s && typeof s.addChangeListener === "function");
-          subs.forEach((s) => s.addChangeListener(force));
-          return () => subs.forEach((s) => safe(() => s.removeChangeListener(force)));
+          var wait = null;
+          var last2 = sig(value);
+          var run = () => {
+            wait = null;
+            var next = compute();
+            var s = sig(next);
+            if (s === last2) return;
+            last2 = s;
+            setValue(next);
+          };
+          var later2 = () => {
+            if (!wait) wait = setTimeout(run, 800);
+          };
+          var now = () => {
+            if (wait) clearTimeout(wait);
+            run();
+          };
+          var subs = names.map((n) => [
+            store(n),
+            n === "SelectedGuildStore" ? now : later2
+          ]).filter(([s]) => s && typeof s.addChangeListener === "function");
+          subs.forEach(([s, f]) => s.addChangeListener(f));
+          run();
+          return () => {
+            if (wait) clearTimeout(wait);
+            subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
+          };
         }, []);
+        return value;
       }
-      var Badge = ({ n }) => h(View54, {
+      var Badge = ({ n }) => h(View55, {
         style: {
           minWidth: 22,
           height: 22,
@@ -17368,25 +18768,34 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text9, {
+      }, h(Text10, {
         style: {
           color: "#FFFFFF",
           fontSize: 12,
           fontWeight: "800"
         }
       }, n > 99 ? "99+" : String(n)));
-      function PingBox() {
-        useStoreUpdates([
+      var PingBox = React32.memo(function PingBox2() {
+        var { guildId, list } = useLive([
           "ReadStateStore",
           "SelectedGuildStore",
           "GuildChannelStore"
-        ]);
+        ], () => {
+          var id = safe2(() => store("SelectedGuildStore").getGuildId(), null);
+          return {
+            guildId: id,
+            list: storage.enabled === false ? [] : pingedChannels(id)
+          };
+        }, (v2) => `${v2.guildId}|${v2.list.map((c2) => `${c2.id}:${c2.count}:${c2.name}`).join()}`);
         status.boxRenders++;
-        var guildId = safe(() => store("SelectedGuildStore").getGuildId(), null);
-        var list = pingedChannels(guildId);
+        React32.useEffect(() => {
+          if (list.length) safe2(() => prefetch(guildId, list));
+        }, [
+          guildId,
+          list
+        ]);
         if (!list.length || storage.enabled === false) return null;
-        safe(() => prefetch(guildId, list));
-        return h(View54, {
+        return h(View55, {
           style: {
             marginHorizontal: 8,
             marginTop: 6,
@@ -17397,7 +18806,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             borderWidth: 1,
             borderColor: COLORS.border
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 11,
@@ -17406,7 +18815,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 12,
             paddingBottom: 4
           }
-        }, "PINGS"), list.slice(0, 6).map((c2) => h(Pressable9, {
+        }, "PINGS"), list.slice(0, 6).map((c2) => h(Pressable11, {
           key: c2.id,
           onPress: () => jumpToPing(guildId, c2),
           style: ({ pressed }) => ({
@@ -17416,24 +18825,24 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 7,
             opacity: pressed ? 0.6 : 1
           })
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.muted,
             fontSize: 18,
             marginRight: 8
           }
-        }, "#"), h(View54, {
+        }, "#"), h(View55, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "600"
           }
-        }, c2.name), c2.category ? h(Text9, {
+        }, c2.name), c2.category ? h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.muted,
@@ -17441,7 +18850,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, c2.category) : null), h(Badge, {
           n: c2.count
-        }))), list.length > 6 ? h(Text9, {
+        }))), list.length > 6 ? h(Text10, {
           style: {
             color: COLORS.muted,
             fontSize: 11,
@@ -17449,23 +18858,43 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingTop: 2
           }
         }, `+${list.length - 6} more`) : null);
+      });
+      var timer4 = null;
+      var stopped = false;
+      function whenReady(paths, attempt) {
+        if (safe2(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
+          });
+          unpatches10.push(off2);
+          return;
+        }
+        var wait = 1e3;
+        var tries = 0;
+        var loop = () => {
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
+          wait = Math.min(wait * 1.5, 2e4);
+          timer4 = setTimeout(loop, wait);
+        };
+        timer4 = setTimeout(loop, wait);
       }
       function hookChannelList() {
         if (status.hook === "ok") return true;
-        var exp = exportsByPath(CHANNEL_LIST);
+        var exp = exportsByPath2(CHANNEL_LIST);
         if (!exp || typeof exp.default !== "function") {
           status.hook = "waiting: channel list not loaded yet";
           return false;
         }
-        unpatches9.push(patcher.after("default", exp, (args, res) => {
+        unpatches10.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
-          return h(View54, {
+          return h(View55, {
             style: {
               flex: 1
             }
           }, h(PingBox, {
             key: "ping-box"
-          }), h(View54, {
+          }), h(View55, {
             key: "list",
             style: {
               flex: 1
@@ -17475,9 +18904,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         status.hook = "ok";
         return true;
       }
-      function Settings12() {
+      function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var line = (t) => h(Text9, {
+        var line = (t) => h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -17485,12 +18914,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 4
           }
         }, t);
-        return h(View54, {
+        return h(View55, {
           style: {
             flex: 1,
             paddingTop: 12
           }
-        }, h(Pressable9, {
+        }, h(Pressable11, {
           onPress: () => {
             storage.enabled = storage.enabled === false;
             force();
@@ -17501,17 +18930,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, "Show ping box"), h(Text9, {
+        }, "Show ping box"), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
@@ -17523,16 +18952,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             storage.enabled = storage.enabled === false;
             force();
           }
-        })), h(View54, {
+        })), h(View55, {
           style: {
             height: 12
           }
         }), line(`Ping Box ${VERSION2} diagnostics`), line(`channel list hook: ${status.hook} \xB7 box draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
-      var timer2 = null;
-      var stopped = false;
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -17545,14 +18972,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -17565,23 +18992,21 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Ping Box"));
-          safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => selfRepair("Ping Box"));
+          safe2(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
           stopped = false;
-          var tries = 0;
-          var loop = () => {
-            if (stopped || safe(hookChannelList, false)) return;
-            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
-          };
-          loop();
+          whenReady([
+            CHANNEL_LIST
+          ], hookChannelList);
         },
         onUnload() {
           stopped = true;
-          safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer2) clearTimeout(timer2);
-          unpatches9.splice(0).forEach((u) => safe(u));
+          safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
+          if (timer4) clearTimeout(timer4);
+          unpatches10.splice(0).forEach((u) => safe2(u));
+          status.hook = "not started";
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -17619,9 +19044,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View54, Text: Text9, Pressable: Pressable9, Linking: Linking7, Image: Image19, ScrollView: ScrollView48 } = ReactNative2;
+      var { View: View55, Text: Text10, Pressable: Pressable11, Linking: Linking7, Image: Image19, ScrollView: ScrollView49 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.2.0";
+      var VERSION2 = "0.3.0";
       var COLORS = {
         text: "#E3E8F4",
         sub: "#8592AD",
@@ -17632,7 +19057,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ring: "#16181D"
       };
       var CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -17640,25 +19065,26 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var status = {
         hook: "not started",
         boxRenders: 0,
         lastJump: "none",
         channelsSource: "?"
       };
-      var unpatches9 = [];
+      var unpatches10 = [];
       var cache = {};
-      var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p), null));
-      function exportsByPath(path) {
+      var store = (name) => cache[name] || (cache[name] = safe2(() => metro.findByStoreName(name), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe2(() => metro.findByProps(...p53), null));
+      function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        if (typeof metro.byPath === "function") return metro.byPath(path);
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -17666,12 +19092,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return null;
       }
       function guildChannels(guildId) {
-        var gcs = safe(() => store("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => store("GuildChannelStore").getChannels(guildId), null);
         if (gcs && (gcs.SELECTABLE || gcs.VOCAL)) {
           status.channelsSource = "GuildChannelStore";
           return [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean);
         }
-        var map = safe(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
+        var map = safe2(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
         if (map && typeof map === "object") {
           status.channelsSource = "ChannelStore";
           return Object.values(map);
@@ -17680,14 +19106,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return [];
       }
       var mentionCount = (channelId) => {
-        var n = safe(() => store("ReadStateStore").getMentionCount(channelId), 0);
+        var n = safe2(() => store("ReadStateStore").getMentionCount(channelId), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
       function pingedChannels(guildId) {
         var _loop2 = function(ch2) {
           var n = mentionCount(ch2.id);
           if (!n) return "continue";
-          var parent = ch2.parent_id ? safe(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
+          var parent = ch2.parent_id ? safe2(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
           out.push({
             id: ch2.id,
             name: ch2.name || "channel",
@@ -17701,8 +19127,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         for (var ch of guildChannels(guildId)) _loop2(ch);
         return out.sort((a, b3) => b3.count - a.count || a.position - b3.position);
       }
-      var me = () => safe(() => store("UserStore").getCurrentUser().id, null);
-      var getHTTP = () => safe(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
+      var me = () => safe2(() => store("UserStore").getCurrentUser().id, null);
+      var getHTTP = () => safe2(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
       function search(guildId, query) {
         var HTTP = getHTTP();
         if (!HTTP || typeof HTTP.get !== "function") return Promise.reject(new Error("no HTTP"));
@@ -17724,7 +19150,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function lastReadId(channelId) {
         var _loop2 = function(fn2) {
-          var v2 = safe(() => rs[fn2](channelId), null);
+          var v2 = safe2(() => rs[fn2](channelId), null);
           if (v2) return {
             v: v2
           };
@@ -17738,26 +19164,26 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var _ret = _loop2(fn);
           if (_type_of(_ret) === "object") return _ret.v;
         }
-        return safe(() => rs.getOldestUnreadMessageId(channelId), null);
+        return safe2(() => rs.getOldestUnreadMessageId(channelId), null);
       }
       function myRoleIds(guildId) {
         var uid = me();
-        var member = safe(() => store("GuildMemberStore").getMember(guildId, uid), null);
+        var member = safe2(() => store("GuildMemberStore").getMember(guildId, uid), null);
         return member && member.roles || [];
       }
       var pingsMe = (m2, uid, roles) => !!m2 && (m2.mention_everyone || (m2.mentions || []).some((u) => (u && (u.id || u)) === uid) || (m2.mention_roles || []).some((r) => roles.indexOf(r) !== -1));
-      var newerThan = (a, b3) => !b3 || safe(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
+      var newerThan = (a, b3) => !b3 || safe2(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
       var olderOf = (a, b3) => !a ? b3 : !b3 ? a : newerThan(a, b3) ? b3 : a;
       var livePings = {};
       function onMessageCreate(e) {
-        safe(() => {
+        safe2(() => {
           var m2 = e && e.message;
           var channelId = e && e.channelId || m2 && m2.channel_id;
           var guildId = e && e.guildId || m2 && m2.guild_id;
           if (!m2 || !m2.id || !channelId || !guildId || e.optimistic) return;
           var uid = me();
           if (!uid || m2.author && m2.author.id === uid) return;
-          if (!pingsMe(m2, uid, myRoleIds(guildId))) return;
+          if (!pingsMe(m2, uid, (m2.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
           var list = livePings[channelId] || (livePings[channelId] = []);
           if (list.indexOf(m2.id) === -1) list.push(m2.id);
           if (list.length > 50) list.shift();
@@ -17768,14 +19194,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var roles = myRoleIds(guildId);
         var live = (livePings[channelId] || []).filter((id) => newerThan(id, ack));
         var best = live.length ? live.reduce(olderOf) : null;
-        var msgs = safe(() => {
+        var msgs = safe2(() => {
           var cm = store("MessageStore").getMessages(channelId);
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
           if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
         }
-        safe(() => {
+        safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
           for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
@@ -17798,7 +19224,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var uid = me();
         var roles = myRoleIds(guildId);
         notes.push(ack ? "last read found" : "no last-read point");
-        var quiet = (p2, label) => p2.catch((e) => {
+        var quiet = (p54, label) => p54.catch((e) => {
           notes.push(`${label} error ${e && (e.status || e.message) || e}`);
           return {
             msgs: []
@@ -17821,7 +19247,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             mention_everyone: true
           }, base)), "everyone")
         ];
-        var p = Promise.all(asks).then(([unread, named, everyone]) => {
+        var p53 = Promise.all(asks).then(([unread, named, everyone]) => {
           var best = null;
           unread.msgs.forEach((m2) => pingsMe(m2, uid, roles) && (best = olderOf(best, m2.id)));
           if (named.msgs[0]) best = olderOf(best, named.msgs[0].id);
@@ -17868,8 +19294,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           delete inFlight[channelId];
           return null;
         });
-        inFlight[channelId] = p;
-        return p;
+        inFlight[channelId] = p53;
+        return p53;
       }
       function prefetch(guildId, list) {
         list.slice(0, 3).forEach((c2, i) => {
@@ -17880,16 +19306,16 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             ack,
             result: null
           };
-          setTimeout(() => safe(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
+          setTimeout(() => safe2(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
         });
       }
       function navigate(guildId, channelId, messageId) {
         var path = `/channels/${guildId}/${channelId}/${messageId}`;
-        var viaRouter = () => safe(() => {
+        var viaRouter = () => safe2(() => {
           props("trans", "transitionTo").transitionTo(path);
           return true;
         }, false);
-        var viaOpenUrl = safe(() => {
+        var viaOpenUrl = safe2(() => {
           props("openUrl", "openUrl").openUrl(`https://discord.com${path}`);
           return true;
         }, false);
@@ -17898,7 +19324,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             450,
             1100,
             2e3
-          ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+          ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
             channelId,
             messageId,
             flash: true,
@@ -17906,7 +19332,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           })), ms));
           return "openUrl";
         }
-        var opened = safe(() => {
+        var opened = safe2(() => {
           var pr = Linking7.openURL(`discord://-${path}`);
           if (pr && typeof pr.catch === "function") pr.catch(() => {
             status.lastJump += " (link refused, used router)";
@@ -17917,7 +19343,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         [
           700,
           1600
-        ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+        ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
           channelId,
           messageId,
           flash: true
@@ -17931,13 +19357,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return findPingMessageId(guildId, channel.id).then((hit) => {
           if (!hit) {
             status.lastJump = `no message found for #${channel.name} (${status.lastSearch || "no search"}) -> opened channel`;
-            var ok = safe(() => {
+            var ok = safe2(() => {
               props("openUrl", "openUrl").openUrl(`https://discord.com/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               Linking7.openURL(`discord://-/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               props("trans", "transitionTo").transitionTo(`/channels/${guildId}/${channel.id}`);
               return true;
             }, false);
@@ -17949,15 +19375,40 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (!via) toast("Ping Feed: found the ping but couldn't open it");
         });
       }
-      function useStoreUpdates(names) {
-        var [, force] = React32.useReducer((x2) => x2 + 1, 0);
+      function useLive(names, compute, sig) {
+        var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
-          var subs = names.map(store).filter((s) => s && typeof s.addChangeListener === "function");
-          subs.forEach((s) => s.addChangeListener(force));
-          return () => subs.forEach((s) => safe(() => s.removeChangeListener(force)));
+          var wait = null;
+          var last2 = sig(value);
+          var run = () => {
+            wait = null;
+            var next = compute();
+            var s = sig(next);
+            if (s === last2) return;
+            last2 = s;
+            setValue(next);
+          };
+          var later2 = () => {
+            if (!wait) wait = setTimeout(run, 800);
+          };
+          var now = () => {
+            if (wait) clearTimeout(wait);
+            run();
+          };
+          var subs = names.map((n) => [
+            store(n),
+            n === "SelectedGuildStore" ? now : later2
+          ]).filter(([s]) => s && typeof s.addChangeListener === "function");
+          subs.forEach(([s, f]) => s.addChangeListener(f));
+          run();
+          return () => {
+            if (wait) clearTimeout(wait);
+            subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
+          };
         }, []);
+        return value;
       }
-      var Badge = ({ n }) => h(View54, {
+      var Badge = ({ n }) => h(View55, {
         style: {
           minWidth: 22,
           height: 22,
@@ -17967,7 +19418,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text9, {
+      }, h(Text10, {
         style: {
           color: "#FFFFFF",
           fontSize: 12,
@@ -17978,17 +19429,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var _loop2 = function(g3) {
           var _loop3 = function(c3) {
             var live = livePings[c3.id];
-            var newest = live && live[live.length - 1] || safe(() => store("ReadStateStore").lastMessageId(c3.id), null) || "0";
+            var newest = live && live[live.length - 1] || safe2(() => store("ReadStateStore").lastMessageId(c3.id), null) || "0";
             out.push(Object.assign({
               guild: g3,
               newest
             }, c3));
           };
           if (!g3 || !g3.id) return "continue";
-          if (grs && safe(() => grs.getMentionCount(g3.id), 1) === 0) return "continue";
+          if (grs && safe2(() => grs.getMentionCount(g3.id), 1) === 0) return "continue";
           for (var c2 of pingedChannels(g3.id)) _loop3(c2);
         };
-        var guilds = safe(() => Object.values(store("GuildStore").getGuilds() || {}), []);
+        var guilds = safe2(() => Object.values(store("GuildStore").getGuilds() || {}), []);
         var grs = store("GuildReadStateStore");
         var out = [];
         for (var g2 of guilds) _loop2(g2);
@@ -17996,18 +19447,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
       var initials2 = (name) => String(name || "?").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 3);
-      function Tile({ p }) {
-        var url2 = iconUrl(p.guild);
-        return h(Pressable9, {
-          onPress: () => jumpToPing(p.guild.id, p),
-          onLongPress: () => toast(`${p.guild.name || "Server"} \xB7 #${p.name}${p.category ? " (" + p.category + ")" : ""}`),
+      function Tile({ p: p53 }) {
+        var url2 = iconUrl(p53.guild);
+        return h(Pressable11, {
+          onPress: () => jumpToPing(p53.guild.id, p53),
+          onLongPress: () => toast(`${p53.guild.name || "Server"} \xB7 #${p53.name}${p53.category ? " (" + p53.category + ")" : ""}`),
           style: ({ pressed }) => ({
             width: 66,
             alignItems: "center",
             marginRight: 4,
             opacity: pressed ? 0.6 : 1
           })
-        }, h(View54, {
+        }, h(View55, {
           style: {
             width: 46,
             height: 46
@@ -18021,7 +19472,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             height: 46,
             borderRadius: 15
           }
-        }) : h(View54, {
+        }) : h(View55, {
           style: {
             width: 46,
             height: 46,
@@ -18030,13 +19481,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 14,
             fontWeight: "700"
           }
-        }, initials2(p.guild.name))), h(View54, {
+        }, initials2(p53.guild.name))), h(View55, {
           style: {
             position: "absolute",
             right: -5,
@@ -18051,13 +19502,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontSize: 10,
             fontWeight: "800"
           }
-        }, p.count > 99 ? "99+" : String(p.count)))), h(Text9, {
+        }, p53.count > 99 ? "99+" : String(p53.count)))), h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
@@ -18066,22 +19517,32 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 6,
             maxWidth: 64
           }
-        }, `#${p.name}`));
+        }, `#${p53.name}`));
       }
-      function PingFeed() {
-        useStoreUpdates([
-          "ReadStateStore",
-          "GuildReadStateStore",
-          "GuildChannelStore",
-          "GuildStore"
+      var FEED_STORES = [
+        "ReadStateStore",
+        "GuildReadStateStore",
+        "GuildChannelStore",
+        "GuildStore"
+      ];
+      var feedSig = (list) => list.map((p53) => `${p53.id}:${p53.count}:${p53.name}`).join();
+      function useFeed() {
+        var list = useLive(FEED_STORES, allPings, feedSig);
+        React32.useEffect(() => {
+          safe2(() => list.slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
+            p53
+          ])));
+        }, [
+          list
         ]);
+        return list;
+      }
+      var PingFeed = () => storage.enabled === false || where() === "notifications" ? null : h(FeedStrip);
+      var FeedStrip = React32.memo(function FeedStrip2() {
+        var list = useFeed();
         status.boxRenders++;
-        var list = storage.enabled === false || where() === "notifications" ? [] : allPings();
         if (!list.length) return null;
-        safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [
-          p
-        ])));
-        return h(View54, {
+        return h(View55, {
           style: {
             marginHorizontal: 8,
             marginTop: 6,
@@ -18093,7 +19554,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             borderWidth: 1,
             borderColor: COLORS.border
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.red,
             fontSize: 11,
@@ -18102,30 +19563,30 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 12,
             paddingBottom: 6
           }
-        }, `PING FEED \xB7 ${list.length}`), h(ScrollView48, {
+        }, `PING FEED \xB7 ${list.length}`), h(ScrollView49, {
           horizontal: true,
           showsHorizontalScrollIndicator: false,
           contentContainerStyle: {
             paddingHorizontal: 8,
             paddingTop: 2
           }
-        }, list.slice(0, 30).map((p) => h(Tile, {
-          key: p.id,
-          p
+        }, list.slice(0, 30).map((p53) => h(Tile, {
+          key: p53.id,
+          p: p53
         }))));
-      }
+      });
       var where = () => storage.where || "notifications";
       var SHEET_KEY = "pingfeed-sheet";
       var sheetsCache = null;
-      var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
-      var getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
-      var closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
-      function Row({ p }) {
-        var url2 = iconUrl(p.guild);
-        return h(Pressable9, {
+      var getSheets = () => sheetsCache || (sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+      var getActionSheet = () => safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+      var closeSheet = () => safe2(() => getSheets().hideActionSheet(SHEET_KEY));
+      function Row({ p: p53 }) {
+        var url2 = iconUrl(p53.guild);
+        return h(Pressable11, {
           onPress: () => {
             closeSheet();
-            setTimeout(() => jumpToPing(p.guild.id, p), 300);
+            setTimeout(() => jumpToPing(p53.guild.id, p53), 300);
           },
           style: ({ pressed }) => ({
             flexDirection: "row",
@@ -18143,7 +19604,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             height: 40,
             borderRadius: 13
           }
-        }) : h(View54, {
+        }) : h(View55, {
           style: {
             width: 40,
             height: 40,
@@ -18152,32 +19613,32 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 13,
             fontWeight: "700"
           }
-        }, initials2(p.guild.name))), h(View54, {
+        }, initials2(p53.guild.name))), h(View55, {
           style: {
             flex: 1,
             marginLeft: 12
           }
-        }, h(Text9, {
+        }, h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "700"
           }
-        }, p.guild.name || "Server"), h(Text9, {
+        }, p53.guild.name || "Server"), h(Text10, {
           numberOfLines: 1,
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 1
           }
-        }, `#${p.name}${p.category ? "  \xB7  " + p.category : ""}`)), h(View54, {
+        }, `#${p53.name}${p53.category ? "  \xB7  " + p53.category : ""}`)), h(View55, {
           style: {
             minWidth: 24,
             height: 24,
@@ -18187,30 +19648,21 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: "#FFFFFF",
             fontSize: 12,
             fontWeight: "800"
           }
-        }, p.count > 99 ? "99+" : String(p.count))));
+        }, p53.count > 99 ? "99+" : String(p53.count))));
       }
       function FeedSheet() {
-        useStoreUpdates([
-          "ReadStateStore",
-          "GuildReadStateStore",
-          "GuildChannelStore",
-          "GuildStore"
-        ]);
-        var list = allPings();
-        safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [
-          p
-        ])));
-        var body = h(View54, {
+        var list = useFeed();
+        var body = h(View55, {
           style: {
             paddingBottom: 24
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.red,
             fontSize: 12,
@@ -18220,14 +19672,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingTop: 4,
             paddingBottom: 6
           }
-        }, list.length ? `PINGS FROM ALL SERVERS \xB7 ${list.length}` : "NO UNREAD PINGS"), h(ScrollView48, {
+        }, list.length ? `PINGS FROM ALL SERVERS \xB7 ${list.length}` : "NO UNREAD PINGS"), h(ScrollView49, {
           style: {
             maxHeight: 420
           }
-        }, list.slice(0, 50).map((p) => h(Row, {
-          key: p.id,
-          p
-        }))), h(Text9, {
+        }, list.slice(0, 50).map((p53) => h(Row, {
+          key: p53.id,
+          p: p53
+        }))), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -18236,7 +19688,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, "Swipe down to see your notifications."));
         var AS = getActionSheet();
-        return AS ? h(AS, null, body) : h(View54, {
+        return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.box,
             borderTopLeftRadius: 16,
@@ -18246,10 +19698,30 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function openFeedSheet(force) {
         if (!force && !allPings().length) return;
-        safe(() => getSheets().openLazy(Promise.resolve({
+        safe2(() => getSheets().openLazy(Promise.resolve({
           default: FeedSheet
         }), SHEET_KEY, {}));
         status.lastSheet = (/* @__PURE__ */ new Date()).toLocaleTimeString();
+      }
+      var timer4 = null;
+      var stopped = false;
+      function whenReady(paths, attempt) {
+        if (safe2(attempt, false)) return;
+        if (typeof metro.onPath === "function") {
+          var off2 = metro.onPath(paths, () => {
+            if (stopped || safe2(attempt, false)) off2();
+          });
+          unpatches10.push(off2);
+          return;
+        }
+        var wait = 1e3;
+        var tries = 0;
+        var loop = () => {
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
+          wait = Math.min(wait * 1.5, 2e4);
+          timer4 = setTimeout(loop, wait);
+        };
+        timer4 = setTimeout(loop, wait);
       }
       var BELL = "modules/main_tabs_v2/native/you_bar/YouBarNotificationsButton.tsx";
       var wrappedPress = /* @__PURE__ */ new WeakMap();
@@ -18287,47 +19759,47 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function hookBell() {
         var _loop2 = function(key2) {
-          var c2 = safe(() => exp[key2], null);
+          var c2 = safe2(() => exp[key2], null);
           if (!c2 || !(key2 === "default" || /Notification/.test(key2))) return "continue";
-          var after2 = (args, res) => safe(() => addToPress(res, 0), res);
+          var after54 = (args, res) => safe2(() => addToPress(res, 0), res);
           if (typeof c2 === "function") {
-            unpatches9.push(patcher.after(key2, exp, after2));
+            unpatches10.push(patcher.after(key2, exp, after54));
             n++;
           } else if (typeof c2 === "object" && typeof c2.type === "function") {
-            unpatches9.push(patcher.after("type", c2, after2));
+            unpatches10.push(patcher.after("type", c2, after54));
             n++;
           } else if (typeof c2 === "object" && typeof c2.render === "function") {
-            unpatches9.push(patcher.after("render", c2, after2));
+            unpatches10.push(patcher.after("render", c2, after54));
             n++;
           }
         };
         if (status.bell === "ok") return true;
-        var exp = exportsByPath(BELL);
+        var exp = exportsByPath2(BELL);
         if (!exp) {
           status.bell = "waiting: bell not loaded yet";
           return false;
         }
         var n = 0;
-        for (var key of safe(() => Object.keys(exp), [])) _loop2(key);
+        for (var key of safe2(() => Object.keys(exp), [])) _loop2(key);
         status.bell = n ? "ok" : "found the file, but no button in it";
         return n > 0;
       }
       function hookChannelList() {
         if (status.hook === "ok") return true;
-        var exp = exportsByPath(CHANNEL_LIST);
+        var exp = exportsByPath2(CHANNEL_LIST);
         if (!exp || typeof exp.default !== "function") {
           status.hook = "waiting: channel list not loaded yet";
           return false;
         }
-        unpatches9.push(patcher.after("default", exp, (args, res) => {
+        unpatches10.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
-          return h(View54, {
+          return h(View55, {
             style: {
               flex: 1
             }
           }, h(PingFeed, {
             key: "ping-feed"
-          }), h(View54, {
+          }), h(View55, {
             key: "list-feed",
             style: {
               flex: 1
@@ -18337,9 +19809,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         status.hook = "ok";
         return true;
       }
-      function Settings12() {
+      function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var line = (t) => h(Text9, {
+        var line = (t) => h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -18347,12 +19819,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 4
           }
         }, t);
-        return h(View54, {
+        return h(View55, {
           style: {
             flex: 1,
             paddingTop: 12
           }
-        }, h(Pressable9, {
+        }, h(Pressable11, {
           onPress: () => {
             storage.enabled = storage.enabled === false;
             force();
@@ -18363,17 +19835,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, "Show ping feed"), h(Text9, {
+        }, "Show ping feed"), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
@@ -18385,7 +19857,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             storage.enabled = storage.enabled === false;
             force();
           }
-        })), h(Text9, {
+        })), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -18411,7 +19883,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             "Both",
             ""
           ]
-        ].map(([k, title, sub]) => h(Pressable9, {
+        ].map(([k, title, sub2]) => h(Pressable11, {
           key: k,
           onPress: () => {
             storage.where = k;
@@ -18423,7 +19895,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 10
           }
-        }, h(View54, {
+        }, h(View55, {
           style: {
             width: 20,
             height: 20,
@@ -18434,30 +19906,30 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             justifyContent: "center",
             marginRight: 12
           }
-        }, where() === k ? h(View54, {
+        }, where() === k ? h(View55, {
           style: {
             width: 10,
             height: 10,
             borderRadius: 5,
             backgroundColor: COLORS.red
           }
-        }) : null), h(View54, {
+        }) : null), h(View55, {
           style: {
             flex: 1
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "600"
           }
-        }, title), sub ? h(Text9, {
+        }, title), sub2 ? h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
             marginTop: 1
           }
-        }, sub) : null))), h(Pressable9, {
+        }, sub2) : null))), h(Pressable11, {
           onPress: () => openFeedSheet(true),
           style: {
             margin: 16,
@@ -18466,7 +19938,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             backgroundColor: COLORS.border,
             alignItems: "center"
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.text,
             fontSize: 15,
@@ -18474,10 +19946,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, "Show the overlay now")), line(`Ping Feed ${VERSION2} diagnostics`), line(`bell hook: ${status.bell || "not started"} \xB7 last overlay: ${status.lastSheet || "never"}`), line(`channel list hook: ${status.hook} \xB7 feed draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
-      var timer2 = null;
-      var stopped = false;
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -18490,14 +19960,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -18510,28 +19980,26 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Ping Feed"));
-          safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => selfRepair("Ping Feed"));
+          safe2(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
           stopped = false;
-          var tries = 0;
-          var loop = () => {
-            var a = safe(hookChannelList, false);
-            var b3 = safe(hookBell, false);
-            if (stopped || a && b3) return;
-            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
-          };
-          loop();
+          whenReady([
+            CHANNEL_LIST
+          ], hookChannelList);
+          whenReady([
+            BELL
+          ], hookBell);
         },
         onUnload() {
           stopped = true;
-          safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
-          if (timer2) clearTimeout(timer2);
+          safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
+          if (timer4) clearTimeout(timer4);
           closeSheet();
-          unpatches9.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
           status.bell = "not started";
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -18559,6 +20027,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_shim();
       init_plugin6();
       pingfeed_default = definePlugin(kettuPlugin("pingfeed", "Ping Feed", "Pings from every server: slides up over notifications when you tap the bell. Tap one to jump straight to the ping.", plugin_default6));
+    }
+  });
+
+  // whose-code:@api/patcher|validchannel
+  var p9, after10, before11, instead11;
+  var init_patcher_validchannel = __esm({
+    "whose-code:@api/patcher|validchannel"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p9 = patcherFor("validchannel");
+      after10 = p9.after;
+      before11 = p9.before;
+      instead11 = p9.instead;
     }
   });
 
@@ -18658,15 +20140,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       showToast(parts.join(" \xB7 "), findAssetId2("ic_channel_text"));
     })();
   }
-  var ActionSheet2, ActionSheetRowModule, Dispatcher, RestAPI, ChannelStore2, CHANNEL_REGEX, THREAD_TYPES, sleep, unpatches, validchannel_default;
+  var ActionSheet2, ActionSheetRowModule, Dispatcher, RestAPI, ChannelStore2, CHANNEL_REGEX, THREAD_TYPES, sleep, unpatches2, validchannel_default;
   var init_validchannel = __esm({
     "src/plugins/_napatc1/validchannel/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_validchannel();
       init_toasts();
       init_findInReactTree();
       init_metro();
@@ -18684,7 +20166,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         12
       ]);
       sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      unpatches = [];
+      unpatches2 = [];
       validchannel_default = definePlugin({
         name: "ValidChannel",
         description: "Fixes channel mentions that show as #unknown (threads/forum posts not loaded yet). Long-press a message \u2192 Fix #Channels.",
@@ -18697,13 +20179,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "napatc1.validchannel",
         version: "1.0.0",
         start() {
-          unpatches.push(before("openLazy", ActionSheet2, ([comp, key, msg]) => {
+          unpatches2.push(before11("openLazy", ActionSheet2, ([comp, key, msg]) => {
             if (key !== "MessageLongPressActionSheet" || !msg?.message) return;
             var message = msg.message;
             var ids = unknownChannelIds(message);
             if (!ids.length) return;
             comp.then((instance) => {
-              var unpatch6 = after("default", instance, (_2, component) => {
+              var unpatch6 = after10("default", instance, (_2, component) => {
                 React2.useEffect(() => () => {
                   unpatch6();
                 }, []);
@@ -18733,13 +20215,27 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }));
         },
         stop() {
-          for (var u of unpatches) try {
+          for (var u of unpatches2) try {
             u();
           } catch (unused) {
           }
-          unpatches = [];
+          unpatches2 = [];
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|validuser
+  var p10, after11, before12, instead12;
+  var init_patcher_validuser = __esm({
+    "whose-code:@api/patcher|validuser"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p10 = patcherFor("validuser");
+      after11 = p10.after;
+      before12 = p10.before;
+      instead12 = p10.instead;
     }
   });
 
@@ -18857,19 +20353,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var gray = Math.round(l * 255);
       return gray << 16 | gray << 8 | gray;
     }
-    var hueToRgb = (p2, q4, t) => {
+    var hueToRgb = (p54, q4, t) => {
       if (t < 0) t += 1;
       if (t > 1) t -= 1;
-      if (t < 1 / 6) return p2 + (q4 - p2) * 6 * t;
+      if (t < 1 / 6) return p54 + (q4 - p54) * 6 * t;
       if (t < 1 / 2) return q4;
-      if (t < 2 / 3) return p2 + (q4 - p2) * (2 / 3 - t) * 6;
-      return p2;
+      if (t < 2 / 3) return p54 + (q4 - p54) * (2 / 3 - t) * 6;
+      return p54;
     };
     var q3 = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    var p = 2 * l - q3;
-    var r = Math.round(hueToRgb(p, q3, h + 1 / 3) * 255);
-    var g2 = Math.round(hueToRgb(p, q3, h) * 255);
-    var b3 = Math.round(hueToRgb(p, q3, h - 1 / 3) * 255);
+    var p53 = 2 * l - q3;
+    var r = Math.round(hueToRgb(p53, q3, h + 1 / 3) * 255);
+    var g2 = Math.round(hueToRgb(p53, q3, h) * 255);
+    var b3 = Math.round(hueToRgb(p53, q3, h - 1 / 3) * 255);
     return r << 16 | g2 << 8 | b3;
   }
   function normalizeEmbedColor(color2) {
@@ -19057,15 +20553,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
     })();
   }
-  var logger2, getAssetIDByName, ActionSheet3, ActionSheetRowModule2, Dispatcher2, RestAPI2, GatewayConnection, SelectedGuildStore2, UserStore2, UserUtils, AvatarUtils, mentionIconCache, getMentionIcon, sleep2, MENTION_REGEX, IS_COMPONENTS_V2, unpatches2, validuser_default;
+  var logger2, getAssetIDByName, ActionSheet3, ActionSheetRowModule2, Dispatcher2, RestAPI2, GatewayConnection, SelectedGuildStore2, UserStore2, UserUtils, AvatarUtils, mentionIconCache, getMentionIcon, sleep2, MENTION_REGEX, IS_COMPONENTS_V2, unpatches3, validuser_default;
   var init_validuser = __esm({
     "src/plugins/_napatc1/validuser/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_validuser();
       init_findInReactTree();
       init_metro();
       init_common();
@@ -19088,7 +20584,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       MENTION_REGEX = /<@!?(\d{17,19})>/g;
       IS_COMPONENTS_V2 = 1 << 15;
-      unpatches2 = [];
+      unpatches3 = [];
       validuser_default = definePlugin({
         name: "ValidUser",
         description: "Fixes unresolved user mentions like @unknown-user to a normal clickable mention. Long-press a message \u2192 Fix @Mentions.",
@@ -19110,7 +20606,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         version: "1.0.0",
         start() {
           if (AvatarUtils?.getDefaultAvatarURL) {
-            unpatches2.push(instead("getDefaultAvatarURL", AvatarUtils, (args, orig) => {
+            unpatches3.push(instead12("getDefaultAvatarURL", AvatarUtils, (args, orig) => {
               try {
                 var [id] = args;
                 if (typeof id === "string" || typeof id === "number" || id == null) {
@@ -19123,19 +20619,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               }
             }));
           }
-          var unpatchOpenLazy = before("openLazy", ActionSheet3, ([comp, args, msg]) => {
+          var unpatchOpenLazy = before12("openLazy", ActionSheet3, ([comp, args, msg]) => {
             if (args !== "MessageLongPressActionSheet" || !msg?.message) return;
             var message = msg.message;
             var ids = extractAllMentionIds(message);
             if (ids.length === 0) return;
             comp.then((instance) => {
-              var unpatch6 = after("default", instance, (_2, component) => {
+              var unpatch6 = after11("default", instance, (_2, component) => {
                 React2.useEffect(() => () => {
                   unpatch6();
                 }, []);
                 var groups = findInReactTree(component, (c2) => Array.isArray(c2) && c2[0]?.type?.name === "ActionSheetRowGroup");
                 if (!groups?.length) return;
-                var ActionSheetRow3 = ActionSheetRowModule2.ActionSheetRow;
+                var { ActionSheetRow: ActionSheetRow3 } = ActionSheetRowModule2;
                 var fixButton = React2.createElement(ActionSheetRow3, {
                   label: ids.length === 1 ? "Fix 1 @Mention" : `Fix ${ids.length} @Mentions`,
                   icon: React2.createElement(ActionSheetRow3.Icon, {
@@ -19162,16 +20658,16 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               logger2.error("[ValidUser] Action sheet component patch failed:", err);
             });
           });
-          unpatches2.push(unpatchOpenLazy);
+          unpatches3.push(unpatchOpenLazy);
         },
         stop() {
-          for (var unpatch6 of unpatches2) {
+          for (var unpatch6 of unpatches3) {
             try {
               unpatch6();
             } catch (unused) {
             }
           }
-          unpatches2 = [];
+          unpatches3 = [];
         }
       });
     }
@@ -19184,7 +20680,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View54, Text: Text9, Pressable: Pressable9, ScrollView: ScrollView48, TextInput: TextInput6, Linking: Linking7, ActivityIndicator: ActivityIndicator3, Image: Image19 } = ReactNative2;
+      var { View: View55, Text: Text10, Pressable: Pressable11, ScrollView: ScrollView49, TextInput: TextInput6, Linking: Linking7, ActivityIndicator: ActivityIndicator3, Image: Image19 } = ReactNative2;
       var h = React32.createElement;
       var VERSION2 = "0.1.0";
       var API = "https://api.groq.com/openai/v1";
@@ -19204,8 +20700,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         last: "none yet"
       };
       var cache = {};
-      var unpatches9 = [];
-      var safe = (fn, fb) => {
+      var unpatches10 = [];
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -19213,10 +20709,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var asset = (names) => {
         var _loop2 = function(n2) {
-          var id = safe(() => vendetta.ui.assets.getAssetIDByName(n2), null);
+          var id = safe2(() => vendetta.ui.assets.getAssetIDByName(n2), null);
           if (id) return {
             v: id
           };
@@ -19229,10 +20725,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
       var getKey = () => String(storage.key || "").trim();
       var sheetsCache = null;
-      var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+      var getSheets = () => sheetsCache || (sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null));
       function audioOf(message) {
         var pick = (m2) => {
-          var list = safe(() => Array.from(m2.attachments || []), []);
+          var list = safe2(() => Array.from(m2.attachments || []), []);
           return list.find((a2) => {
             if (!a2 || !a2.url) return false;
             var type = String(a2.content_type || a2.contentType || "");
@@ -19241,7 +20737,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         };
         var own = pick(message);
         if (own) return own;
-        for (var s of safe(() => Array.from(message.messageSnapshots || []), [])) {
+        for (var s of safe2(() => Array.from(message.messageSnapshots || []), [])) {
           var a = s && s.message && pick(s.message);
           if (a) return a;
         }
@@ -19253,7 +20749,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         if (code === 413) return "This audio is too big (the limit is 25 MB).";
         return `Groq error ${code}${detail ? ": " + String(detail).slice(0, 160) : ""}`;
       }
-      function ask(audio, english, upload) {
+      function ask2(audio, english, upload) {
         var form = new FormData();
         form.append("model", english ? "whisper-large-v3" : "whisper-large-v3-turbo");
         form.append("response_format", "json");
@@ -19271,7 +20767,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           },
           body: form
         }).then((res) => res.text().then((body) => {
-          var data2 = safe(() => JSON.parse(body), null);
+          var data2 = safe2(() => JSON.parse(body), null);
           if (res.ok && data2 && typeof data2.text === "string") return data2.text.trim();
           var err = new Error(explain(res.status, data2 && data2.error && data2.error.message));
           err.status = res.status;
@@ -19281,8 +20777,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function transcribe(audio, english) {
         var id = `${audio.id || audio.url}:${english ? "en" : "text"}`;
         if (cache[id] !== void 0) return Promise.resolve(cache[id]);
-        return ask(audio, english, false).catch((e) => {
-          if (e.status === 400 || e.status === 404 || e.status === 422) return ask(audio, english, true);
+        return ask2(audio, english, false).catch((e) => {
+          if (e.status === 400 || e.status === 404 || e.status === 422) return ask2(audio, english, true);
           throw e;
         }).then((text) => {
           cache[id] = text;
@@ -19294,7 +20790,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           throw new Error(msg);
         });
       }
-      var Button3 = ({ label, onPress, main }) => h(Pressable9, {
+      var Button3 = ({ label, onPress, main }) => h(Pressable11, {
         onPress,
         style: {
           flex: 1,
@@ -19304,7 +20800,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           backgroundColor: main ? COLORS.accent : COLORS.btn
         }
-      }, h(Text9, {
+      }, h(Text10, {
         style: {
           color: "#FFFFFF",
           fontSize: 15,
@@ -19336,21 +20832,21 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ]);
         var title = english ? "TRANSCRIPT \xB7 ENGLISH" : "TRANSCRIPT";
         var content;
-        if (state2.loading) content = h(View54, {
+        if (state2.loading) content = h(View55, {
           style: {
             padding: 28,
             alignItems: "center"
           }
         }, h(ActivityIndicator3, {
           color: COLORS.accent
-        }), h(Text9, {
+        }), h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
             marginTop: 10
           }
         }, "Listening\u2026"));
-        else if (state2.error) content = h(Text9, {
+        else if (state2.error) content = h(Text10, {
           style: {
             color: COLORS.red,
             fontSize: 15,
@@ -19359,11 +20855,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 12
           }
         }, state2.error);
-        else content = h(ScrollView48, {
+        else content = h(ScrollView49, {
           style: {
             maxHeight: 340
           }
-        }, h(Text9, {
+        }, h(Text10, {
           selectable: true,
           style: {
             color: COLORS.text,
@@ -19373,11 +20869,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 8
           }
         }, state2.text || "(No speech found in this message.)"));
-        var body = h(View54, {
+        var body = h(View55, {
           style: {
             paddingBottom: 28
           }
-        }, h(Text9, {
+        }, h(Text10, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -19387,7 +20883,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingTop: 4,
             paddingBottom: 4
           }
-        }, title), content, h(View54, {
+        }, title), content, h(View55, {
           style: {
             flexDirection: "row",
             paddingHorizontal: 12,
@@ -19401,7 +20897,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           label: "Copy",
           main: true,
           onPress: () => {
-            var ok = safe(() => {
+            var ok = safe2(() => {
               metro.common.clipboard.setString(state2.text);
               return true;
             }, false);
@@ -19411,8 +20907,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           label: english ? "Original" : "To English",
           onPress: () => setEnglish(!english)
         }) : null));
-        var AS = safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
-        return AS ? h(AS, null, body) : h(View54, {
+        var AS = safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+        return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.box,
             borderTopLeftRadius: 16,
@@ -19423,12 +20919,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function start(audio) {
         var sheets = getSheets();
-        safe(() => sheets.hideActionSheet());
+        safe2(() => sheets.hideActionSheet());
         if (!getKey()) {
           toast("Add your free Groq key in Voice Transcriber's settings first");
           return;
         }
-        setTimeout(() => safe(() => sheets.openLazy(Promise.resolve({
+        setTimeout(() => safe2(() => sheets.openLazy(Promise.resolve({
           default: ResultSheet
         }), SHEET_KEY, {
           audio
@@ -19489,7 +20985,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           status.hook = "waiting: menus not loaded yet";
           return false;
         }
-        unpatches9.push(patcher.before("openLazy", sheets, (args) => {
+        unpatches10.push(patcher.before("openLazy", sheets, (args) => {
           var [component, key, props] = args;
           var message = props && props.message;
           if (key !== "MessageLongPressActionSheet" || !message || !component || typeof component.then !== "function") return;
@@ -19500,7 +20996,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               React32.useEffect(() => () => {
                 unpatch6();
               }, []);
-              safe(() => addButton(res, audio));
+              safe2(() => addButton(res, audio));
             });
           }).catch(() => {
           });
@@ -19508,10 +21004,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         status.hook = "ok";
         return true;
       }
-      function Settings12() {
+      function Settings13() {
         var [key, setKey] = React32.useState(getKey());
-        var [check, setCheck] = React32.useState("");
-        var p = (t, extra) => h(Text9, {
+        var [check2, setCheck] = React32.useState("");
+        var p53 = (t, extra) => h(Text10, {
           style: Object.assign({
             color: COLORS.sub,
             fontSize: 14,
@@ -19530,7 +21026,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }
           }).then((r) => setCheck(r.ok ? "\u2713 Key works. You're ready to go." : explain(r.status)), () => setCheck("Couldn't reach Groq. Check your internet."));
         };
-        return h(ScrollView48, {
+        return h(ScrollView49, {
           style: {
             flex: 1
           },
@@ -19539,7 +21035,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingBottom: 60
           },
           keyboardShouldPersistTaps: "handled"
-        }, p("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View54, {
+        }, p53("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View55, {
           style: {
             flexDirection: "row",
             marginTop: 14,
@@ -19548,7 +21044,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, h(Button3, {
           label: "Get a free key",
           main: true,
-          onPress: () => safe(() => Linking7.openURL("https://console.groq.com/keys"))
+          onPress: () => safe2(() => Linking7.openURL("https://console.groq.com/keys"))
         })), h(TextInput6, {
           value: key,
           placeholder: "gsk_\u2026",
@@ -19569,7 +21065,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             color: COLORS.text,
             fontSize: 15
           }
-        }), h(View54, {
+        }), h(View55, {
           style: {
             flexDirection: "row",
             marginTop: 14,
@@ -19578,37 +21074,37 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, h(Button3, {
           label: "Test key",
           onPress: test
-        })), check ? p(check, {
+        })), check2 ? p53(check2, {
           marginTop: 10,
           color: COLORS.text
-        }) : null, p("Tapping Transcribe sends that one voice message to Groq to be turned into text. Nothing is sent otherwise. Your key is saved only on this phone.", {
+        }) : null, p53("Tapping Transcribe sends that one voice message to Groq to be turned into text. Nothing is sent otherwise. Your key is saved only on this phone.", {
           marginTop: 18,
           fontSize: 13
-        }), p(`Voice Transcriber ${VERSION2} \xB7 hook: ${status.hook} \xB7 menus seen: ${status.menus} \xB7 buttons added: ${status.added} \xB7 last: ${status.last}`, {
+        }), p53(`Voice Transcriber ${VERSION2} \xB7 hook: ${status.hook} \xB7 menus seen: ${status.menus} \xB7 buttons added: ${status.added} \xB7 last: ${status.last}`, {
           marginTop: 18,
           fontSize: 11
         }));
       }
-      var timer2 = null;
+      var timer4 = null;
       var stopped = false;
       return {
         onLoad() {
           stopped = false;
           var tries = 0;
           var loop = () => {
-            if (stopped || safe(hook2, false)) return;
-            if (++tries < 120) timer2 = setTimeout(loop, 1e3);
+            if (stopped || safe2(hook2, false)) return;
+            if (++tries < 120) timer4 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
-          if (timer2) clearTimeout(timer2);
-          safe(() => getSheets().hideActionSheet(SHEET_KEY));
-          unpatches9.splice(0).forEach((u) => safe(u));
+          if (timer4) clearTimeout(timer4);
+          safe2(() => getSheets().hideActionSheet(SHEET_KEY));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
-        settings: Settings12
+        settings: Settings13
       };
     })();
   }
@@ -19639,6 +21135,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|accountswitcher
+  var p11, after12, before13, instead13;
+  var init_patcher_accountswitcher = __esm({
+    "whose-code:@api/patcher|accountswitcher"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p11 = patcherFor("accountswitcher");
+      after12 = p11.after;
+      before13 = p11.before;
+      instead13 = p11.instead;
+    }
+  });
+
   // src/plugins/accountswitcher/index.ts
   var accountswitcher_exports = {};
   __export(accountswitcher_exports, {
@@ -19650,7 +21160,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_accountswitcher();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -19667,7 +21177,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "accountswitcher",
         version: "1.1.0",
         start() {
-          patches4.push(after("getCanUseMultiAccountMobile", AccountDispatcher, () => {
+          patches4.push(after12("getCanUseMultiAccountMobile", AccountDispatcher, () => {
             return true;
           }));
           Object.defineProperty(MultiAccountStore, "canUseMultiAccountNotifications", {
@@ -19683,9 +21193,23 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|actionsheetfinder
+  var p12, after13, before14, instead14;
+  var init_patcher_actionsheetfinder = __esm({
+    "whose-code:@api/patcher|actionsheetfinder"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p12 = patcherFor("actionsheetfinder");
+      after13 = p12.after;
+      before14 = p12.before;
+      instead14 = p12.instead;
+    }
+  });
+
   // src/plugins/actionsheetfinder/storage.ts
   var useActionSheetFinderSettings, actionsheetfinderSettings, clearLogs;
-  var init_storage5 = __esm({
+  var init_storage6 = __esm({
     "src/plugins/actionsheetfinder/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -19801,20 +21325,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     });
   }
   var import_react17, import_react_native38, CardComponent, LOG_COLORS;
-  var init_settings5 = __esm({
+  var init_settings6 = __esm({
     "src/plugins/actionsheetfinder/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_SettingsTextInput();
       init_components();
       init_wrappers();
       import_react17 = __toESM(require_react());
       import_react_native38 = __toESM(require_react_native());
-      init_storage5();
+      init_storage6();
       ({ Card: CardComponent } = findByProps("Card"));
       LOG_COLORS = [
         semanticColors.CARD_SECONDARY_BG,
@@ -19844,14 +21368,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_actionsheetfinder();
       init_toasts();
       init_wrappers();
       init_plugins3();
       init_Developers();
-      init_settings5();
-      init_storage5();
+      init_settings6();
+      init_storage6();
       LazyActionSheet = findByProps("openLazy", "hideActionSheet");
       lastTime = 0;
       actionsheetfinder_default = definePlugin({
@@ -19866,7 +21390,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         version: "1.0.0",
         devOnly: true,
         start() {
-          unpatch = before("openLazy", LazyActionSheet, ([_2, key]) => {
+          unpatch = before14("openLazy", LazyActionSheet, ([_2, key]) => {
             if (key) SheetOutput(key);
           });
         },
@@ -19875,6 +21399,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         settings: ActionSheetFinderSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|alwaystrust
+  var p13, after14, before15, instead15;
+  var init_patcher_alwaystrust = __esm({
+    "whose-code:@api/patcher|alwaystrust"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p13 = patcherFor("alwaystrust");
+      after14 = p13.after;
+      before15 = p13.before;
+      instead15 = p13.instead;
     }
   });
 
@@ -19889,7 +21427,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_alwaystrust();
       init_metro();
       init_plugins3();
       init_Developers();
@@ -19904,7 +21442,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "alwaystrust",
         version: "1.0.0",
         start() {
-          patches5.push(after("isTrustedDomain", MaskedLink, () => {
+          patches5.push(after14("isTrustedDomain", MaskedLink, () => {
             return true;
           }));
         },
@@ -20100,7 +21638,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
 
   // src/plugins/animalcommands/storage.ts
   var defaultEnabled, defaultSource, useAnimalCommandsSettings, animalCommandsSettings, isAnimalEnabled, getAnimalSourceId, ensureAnimalDefaults;
-  var init_storage6 = __esm({
+  var init_storage7 = __esm({
     "src/plugins/animalcommands/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -20176,7 +21714,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var selectedId = getAnimalSourceId(animal.id);
       return animal.sources.find((source) => source.id === selectedId) ?? animal.sources[0];
     };
-    return /* @__PURE__ */ jsx(ScrollView16, {
+    return /* @__PURE__ */ jsx(ScrollView17, {
       style: {
         flex: 1
       },
@@ -20222,8 +21760,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       })
     });
   }
-  var import_react18, ScrollView16, View25, AnimalSettingsPage;
-  var init_settings6 = __esm({
+  var import_react18, ScrollView17, View26, AnimalSettingsPage;
+  var init_settings7 = __esm({
     "src/plugins/animalcommands/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -20233,8 +21771,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_components();
       import_react18 = __toESM(require_react());
       init_sources();
-      init_storage6();
-      ({ ScrollView: ScrollView16, View: View25 } = ReactNative);
+      init_storage7();
+      ({ ScrollView: ScrollView17, View: View26 } = ReactNative);
       AnimalSettingsPage = ({ animalId }) => {
         var settings3 = useAnimalCommandsSettings();
         var animal = sources.find((entry) => entry.id === animalId);
@@ -20242,7 +21780,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ensureAnimalDefaults();
         }, []);
         if (!animal) {
-          return /* @__PURE__ */ jsx(View25, {
+          return /* @__PURE__ */ jsx(View26, {
             style: {
               flex: 1,
               alignItems: "center",
@@ -20275,11 +21813,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }
           });
         };
-        return /* @__PURE__ */ jsx(View25, {
+        return /* @__PURE__ */ jsx(View26, {
           style: {
             flex: 1
           },
-          children: /* @__PURE__ */ jsx(ScrollView16, {
+          children: /* @__PURE__ */ jsx(ScrollView17, {
             contentContainerStyle: {
               paddingBottom: 24
             },
@@ -20330,15 +21868,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_storage();
       init_toasts();
       init_metro();
       init_plugins3();
       init_Developers();
-      init_settings6();
+      init_settings7();
       init_sources();
-      init_storage6();
+      init_storage7();
       MessageActions = findByProps("sendMessage");
       animalcommands_default = definePlugin({
         name: "AnimalCommands",
@@ -20426,7 +21964,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_toasts();
       init_metro();
       init_plugins3();
@@ -20815,6 +22353,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|animatedprofiles
+  var p14, after15, before16, instead16;
+  var init_patcher_animatedprofiles = __esm({
+    "whose-code:@api/patcher|animatedprofiles"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p14 = patcherFor("animatedprofiles");
+      after15 = p14.after;
+      before16 = p14.before;
+      instead16 = p14.instead;
+    }
+  });
+
   // src/plugins/animatedprofiles/patches/userbg.ts
   function fetchData() {
     return _async_to_generator(function* () {
@@ -20830,7 +22382,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   }
   function createUserBGPatcher(onEnabled) {
     return () => {
-      var unpatch6 = after("getUserBannerURL", getUserBannerURL, ([user]) => {
+      var unpatch6 = after15("getUserBannerURL", getUserBannerURL, ([user]) => {
         if (!onEnabled() || !userBgData?.users) return;
         var { endpoint, bucket, prefix: prefix2, users } = userBgData;
         var customBanner = Object.entries(users).find(([userId2]) => userId2 === user?.id);
@@ -20849,7 +22401,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_animatedprofiles();
       init_utils();
       init_logger();
       init_metro();
@@ -20890,7 +22442,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       fetchData2();
       var avatarStuff = findByProps("getUserAvatarURL", "getUserAvatarSource");
       dataInterval = setInterval(() => fetchData2(), 1e3 * 60 * 60);
-      patches34.push(instead("getUser", UserStore, (args, orig) => {
+      patches34.push(instead16("getUser", UserStore, (args, orig) => {
         var ret = orig(...args);
         if (!onEnabled() || !data?.avatars?.[args[0]]) return ret;
         var ext = data.avatars[args[0]] && urlExt(data.avatars[args[0]]);
@@ -20900,11 +22452,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         return ret;
       }));
-      patches34.push(instead("getUserAvatarURL", avatarStuff, (args, orig) => {
+      patches34.push(instead16("getUserAvatarURL", avatarStuff, (args, orig) => {
         var custom = onEnabled() ? getCustomAvatar(args[0].id, !args[1]) : void 0;
         return custom ?? orig(...args);
       }));
-      patches34.push(instead("getUserAvatarSource", avatarStuff, (args, orig) => {
+      patches34.push(instead16("getUserAvatarSource", avatarStuff, (args, orig) => {
         if (!onEnabled()) return orig(...args);
         var custom = getCustomAvatar(args[0].id, !args[1]);
         if (!custom) return orig(...args);
@@ -20930,7 +22482,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_animatedprofiles();
       init_utils();
       init_logger();
       init_metro();
@@ -20941,7 +22493,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
 
   // src/plugins/animatedprofiles/storage.ts
   var AnimatedProfilesMode, useAnimatedProfilesSettings, animatedProfilesSettings;
-  var init_storage7 = __esm({
+  var init_storage8 = __esm({
     "src/plugins/animatedprofiles/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -21046,20 +22598,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     });
   }
   var import_react_native39;
-  var init_settings7 = __esm({
+  var init_settings8 = __esm({
     "src/plugins/animatedprofiles/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_components();
       import_react_native39 = __toESM(require_react_native());
       init_userbg();
       init_userpfp();
-      init_storage7();
+      init_storage8();
     }
   });
 
@@ -21068,7 +22620,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   __export(animatedprofiles_exports, {
     default: () => animatedprofiles_default
   });
-  var unpatches3, animatedprofiles_default;
+  var unpatches4, animatedprofiles_default;
   var init_animatedprofiles = __esm({
     "src/plugins/animatedprofiles/index.tsx"() {
       "use strict";
@@ -21078,9 +22630,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_Developers();
       init_userbg();
       init_userpfp();
-      init_settings7();
-      init_storage7();
-      unpatches3 = [];
+      init_settings8();
+      init_storage8();
+      unpatches4 = [];
       animatedprofiles_default = definePlugin({
         name: "AnimatedProfiles",
         description: "Custom animated profile pictures and backgrounds using UserPFP and UserBG",
@@ -21099,19 +22651,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (isBGEnabled()) {
             fetchData();
             var bgPatcher = createUserBGPatcher(isBGEnabled);
-            unpatches3.push(bgPatcher());
+            unpatches4.push(bgPatcher());
           }
           if (isPFPEnabled()) {
             fetchData2();
             var pfpPatcher = createUserPFPPatcher(isPFPEnabled);
-            unpatches3.push(pfpPatcher());
+            unpatches4.push(pfpPatcher());
           }
         },
         stop() {
-          for (var unpatch6 of unpatches3) {
+          for (var unpatch6 of unpatches4) {
             unpatch6?.();
           }
-          unpatches3 = [];
+          unpatches4 = [];
         },
         settings: AnimatedProfilesSettings
       });
@@ -21120,7 +22672,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
 
   // src/plugins/anonymizefilenames/storage.ts
   var useAnonymizeSettings, anonymizeSettings;
-  var init_storage8 = __esm({
+  var init_storage9 = __esm({
     "src/plugins/anonymizefilenames/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -21171,14 +22723,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_metro();
-      init_storage8();
+      init_storage9();
       CloudUpload = findByProps("CloudUpload")?.CloudUpload;
     }
   });
 
   // src/plugins/anonymizefilenames/settings.tsx
   var import_react_native40, Card3, settings_default3;
-  var init_settings8 = __esm({
+  var init_settings9 = __esm({
     "src/plugins/anonymizefilenames/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -21188,7 +22740,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_metro();
       init_components();
       import_react_native40 = __toESM(require_react_native());
-      init_storage8();
+      init_storage9();
       ({ Card: Card3 } = findByProps("Card"));
       settings_default3 = (() => {
         var settings3 = useAnonymizeSettings();
@@ -21245,7 +22797,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_plugins3();
       init_Developers();
       init_upload();
-      init_settings8();
+      init_settings9();
       patches6 = [];
       anonymizefilenames_default = definePlugin({
         name: "AnonymizeFileNames",
@@ -21267,9 +22819,23 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|betterchatbuttons
+  var p15, after16, before17, instead17;
+  var init_patcher_betterchatbuttons = __esm({
+    "whose-code:@api/patcher|betterchatbuttons"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p15 = patcherFor("betterchatbuttons");
+      after16 = p15.after;
+      before17 = p15.before;
+      instead17 = p15.instead;
+    }
+  });
+
   // src/plugins/betterchatbuttons/storage.ts
   var useBetterChatButtonsSettings, betterChatButtonsSettings;
-  var init_storage9 = __esm({
+  var init_storage10 = __esm({
     "src/plugins/betterchatbuttons/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -21422,17 +22988,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     });
   }
   var import_react19, import_react_native41;
-  var init_settings9 = __esm({
+  var init_settings10 = __esm({
     "src/plugins/betterchatbuttons/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       import_react19 = __toESM(require_react());
       import_react_native41 = __toESM(require_react_native());
-      init_storage9();
+      init_storage10();
     }
   });
 
@@ -21441,24 +23007,24 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
   __export(betterchatbuttons_exports, {
     default: () => betterchatbuttons_default
   });
-  var ChatInputActions, ChatInputSendButton, ChatInputRightActions, actionsRef, unpatches4, betterchatbuttons_default;
+  var ChatInputActions, ChatInputSendButton, ChatInputRightActions, actionsRef, unpatches5, betterchatbuttons_default;
   var init_betterchatbuttons = __esm({
     "src/plugins/betterchatbuttons/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_betterchatbuttons();
       init_logger();
       init_metro();
       init_plugins3();
       init_Developers();
-      init_settings9();
-      init_storage9();
+      init_settings10();
+      init_storage10();
       ChatInputActions = findByTypeDisplayName("ChatInputActions");
       ChatInputSendButton = findByTypeDisplayName("ChatInputSendButton");
       ChatInputRightActions = findByTypeDisplayName("ChatInputRightActions");
-      unpatches4 = [];
+      unpatches5 = [];
       betterchatbuttons_default = definePlugin({
         name: "BetterChatButtons",
         description: "Customize all the annoying chat buttons",
@@ -21471,7 +23037,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return _async_to_generator(function* () {
             var state2 = useBetterChatButtonsSettings.getState();
             if (ChatInputSendButton?.type) {
-              unpatches4.push(after("render", ChatInputSendButton.type, (args, tree) => {
+              unpatches5.push(after16("render", ChatInputSendButton.type, (args, tree) => {
                 var item = tree?.props?.children?.props?.items?.[0];
                 if (item && state2.hide?.voice) {
                   item.sendVoiceMessageEnabled = false;
@@ -21480,22 +23046,22 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               }));
             }
             if (ChatInputRightActions?.type) {
-              unpatches4.push(before("render", ChatInputRightActions.type, ([props]) => {
+              unpatches5.push(before17("render", ChatInputRightActions.type, ([props]) => {
                 if (props) props.shouldShowGiftButton = !state2.hide?.gift;
               }));
             }
             if (ChatInputActions?.type) {
-              unpatches4.push(before("render", ChatInputActions.type, ([props, ref]) => {
+              unpatches5.push(before17("render", ChatInputActions.type, ([props, ref]) => {
                 if (props.isAppLauncherEnabled) props.isAppLauncherEnabled = !state2.hide.app;
                 props.canStartThreads = state2.show?.thread || !state2.hide.thread;
                 props.shouldShowGiftButton = !state2.hide.gift;
                 actionsRef = ref;
               }));
-              unpatches4.push(after("render", ChatInputActions.type, () => {
+              unpatches5.push(after16("render", ChatInputActions.type, () => {
                 setImmediate(() => setImmediate(() => {
                   if (actionsRef?.current) {
                     var { onDismissActions } = actionsRef.current;
-                    unpatches4.push(() => actionsRef.current.onDismissActions = onDismissActions);
+                    unpatches5.push(() => actionsRef.current.onDismissActions = onDismissActions);
                     actionsRef.current.onDismissActions = () => {
                       if (state2.dismiss?.actions) return onDismissActions();
                     };
@@ -21507,14 +23073,28 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         stop() {
           try {
-            for (var unpatch6 of unpatches4) unpatch6();
+            for (var unpatch6 of unpatches5) unpatch6();
           } catch (error) {
             logger.log(error);
           }
-          unpatches4.length = 0;
+          unpatches5.length = 0;
         },
         settings: BetterChatButtonsSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|bettersilentleave
+  var p16, after17, before18, instead18;
+  var init_patcher_bettersilentleave = __esm({
+    "whose-code:@api/patcher|bettersilentleave"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p16 = patcherFor("bettersilentleave");
+      after17 = p16.after;
+      before18 = p16.before;
+      instead18 = p16.instead;
     }
   });
 
@@ -21529,7 +23109,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_bettersilentleave();
       init_alerts();
       init_toasts();
       init_utils();
@@ -21548,7 +23128,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         id: "silentleave",
         version: "1.0.0",
         start() {
-          patches7.push(after("render", ActionSheet, (args, res) => {
+          patches7.push(after17("render", ActionSheet, (args, res) => {
             var dangerGroup = findInReactTree(res, (x2) => x2?.key === "gdm-destructive");
             if (!dangerGroup) return res;
             var children = React.Children.toArray(dangerGroup.props.children);
@@ -21599,9 +23179,23 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|betteryoubar
+  var p17, after18, before19, instead19;
+  var init_patcher_betteryoubar = __esm({
+    "whose-code:@api/patcher|betteryoubar"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p17 = patcherFor("betteryoubar");
+      after18 = p17.after;
+      before19 = p17.before;
+      instead19 = p17.instead;
+    }
+  });
+
   // src/plugins/betteryoubar/storage.ts
   var useBetterYouBarSettings, betteryoubarSettings;
-  var init_storage10 = __esm({
+  var init_storage11 = __esm({
     "src/plugins/betteryoubar/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -21627,7 +23221,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ...res,
           props: {
             ...res.props,
-            children: /* @__PURE__ */ jsx(View26, {
+            children: /* @__PURE__ */ jsx(View27, {
               style: {
                 width: "100%",
                 height: "100%"
@@ -21645,7 +23239,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ...res,
           props: {
             ...res.props,
-            children: /* @__PURE__ */ jsxs(View26, {
+            children: /* @__PURE__ */ jsxs(View27, {
               style: {
                 width: "100%",
                 height: "100%"
@@ -21677,7 +23271,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     return res;
   }
   function createIconElement(asset, hasNameplate) {
-    return /* @__PURE__ */ jsx(View26, {
+    return /* @__PURE__ */ jsx(View27, {
       style: {
         display: "flex",
         flexDirection: "row",
@@ -21720,7 +23314,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       onLongPress
     };
   }
-  var Image10, View26, LinearGradient, FadeOverlay, triggerHapticFeedback, HapticFeedbackTypes, getRootNavigationRef, Navigation, ForLaterModalModule;
+  var Image10, View27, LinearGradient, FadeOverlay, triggerHapticFeedback, HapticFeedbackTypes, getRootNavigationRef, Navigation, ForLaterModalModule;
   var init_shared2 = __esm({
     "src/plugins/betteryoubar/patches/shared.tsx"() {
       "use strict";
@@ -21731,8 +23325,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_metro();
       init_common();
       init_wrappers();
-      init_storage10();
-      ({ Image: Image10, View: View26 } = ReactNative);
+      init_storage11();
+      ({ Image: Image10, View: View27 } = ReactNative);
       LinearGradient = findByName("LinearGradient");
       FadeOverlay = ({ color: color2 }) => /* @__PURE__ */ jsx(LinearGradient, {
         pointerEvents: "none",
@@ -21769,13 +23363,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     var BellAsset = findAssetId2("BellIcon");
     var npPatched = false;
     var fakeNameplate = false;
-    patches34.push(after("type", ThemedYouBarModule.ThemedYouBar, (_2, res) => {
+    patches34.push(after18("type", ThemedYouBarModule.ThemedYouBar, (_2, res) => {
       var kids = res?.props?.children;
       if (!kids) return res;
       var nameplate = kids[1]?.type;
       if (nameplate && !npPatched) {
         npPatched = true;
-        patches34.push(after("type", nameplate, (_args, npRes) => {
+        patches34.push(after18("type", nameplate, (_args, npRes) => {
           var rowKids = npRes?.props?.children;
           if (!Array.isArray(rowKids)) return npRes;
           var btnParentIndex = rowKids.findIndex((k) => {
@@ -21872,10 +23466,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_betteryoubar();
       init_common();
-      init_storage10();
+      init_storage11();
       init_shared2();
     }
   });
@@ -21888,7 +23482,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     var SettingsAsset = findAssetId2("SettingsIcon");
     var BellAsset = findAssetId2("BellIcon");
     if (YouBarNameplate) {
-      patches34.push(after("type", YouBarNameplate, (_args, res) => {
+      patches34.push(after18("type", YouBarNameplate, (_args, res) => {
         var mode = betteryoubarSettings.backgroundMode;
         if (mode === "none" || mode === "custom_image") {
           return null;
@@ -21897,7 +23491,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }));
     }
     if (YouBarBackground) {
-      patches34.push(before("type", YouBarBackground, (args) => {
+      patches34.push(before19("type", YouBarBackground, (args) => {
         var mode = betteryoubarSettings.backgroundMode;
         if (mode === "none" || mode === "custom_image") {
           if (args[0]) {
@@ -21905,14 +23499,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }
       }));
-      patches34.push(after("type", YouBarBackground, (args, res) => {
+      patches34.push(after18("type", YouBarBackground, (args, res) => {
         var mode = betteryoubarSettings.backgroundMode;
         var url2 = betteryoubarSettings.customImageUrl;
         if (mode === "custom_image" && url2 && url2.trim() !== "") {
           var { avatarSize } = args[0] || {};
           var leftOffset = avatarSize ?? 60;
           var bgColor = resolveSemanticColor(semanticColors.MOBILE_FLOATINGBAR_BACKGROUND ?? semanticColors.MOBILE_FLOATINGBAR_BACKGROUND_NAMEPLATE ?? semanticColors.BACKGROUND_TERTIARY);
-          return /* @__PURE__ */ jsxs(View27, {
+          return /* @__PURE__ */ jsxs(View28, {
             style: {
               position: "absolute",
               top: 0,
@@ -21923,7 +23517,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             pointerEvents: "none",
             children: [
               res,
-              /* @__PURE__ */ jsxs(View27, {
+              /* @__PURE__ */ jsxs(View28, {
                 style: {
                   position: "absolute",
                   top: 0,
@@ -21963,7 +23557,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }));
     }
     if (YouBarNotificationsButton) {
-      patches34.push(after("type", YouBarNotificationsButton, (args) => {
+      patches34.push(after18("type", YouBarNotificationsButton, (args) => {
         var mode = betteryoubarSettings.backgroundMode;
         var isCustom = mode === "custom_image";
         var isNone = mode === "none";
@@ -21991,25 +23585,25 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
     return patches34;
   }
-  var Image11, View27;
+  var Image11, View28;
   var init_future = __esm({
     "src/plugins/betteryoubar/patches/future.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_betteryoubar();
       init_color();
       init_common();
-      init_storage10();
+      init_storage11();
       init_shared2();
-      ({ Image: Image11, View: View27 } = ReactNative);
+      ({ Image: Image11, View: View28 } = ReactNative);
     }
   });
 
   // src/plugins/betteryoubar/Settings.tsx
-  function Settings() {
+  function Settings2() {
     var settings3 = useBetterYouBarSettings();
     var GuildStore2 = findByStoreName("GuildStore");
     var guilds = Object.values(GuildStore2?.getGuilds?.() || {});
@@ -22147,12 +23741,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_components();
       import_react20 = __toESM(require_react());
       import_react_native42 = __toESM(require_react_native());
-      init_storage10();
+      init_storage11();
       ({ showSimpleActionSheet: showSimpleActionSheet3 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet3 } = findByProps("openLazy", "hideActionSheet"));
     }
@@ -22185,7 +23779,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         author: [
           Developers.j
         ],
-        settings: Settings,
+        settings: Settings2,
         eagerStart() {
           var UserStore3 = findByStoreName("UserStore");
           var { transitionToGuild } = findByProps("transitionToGuild") || {};
@@ -22220,6 +23814,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|bluetoothaudiofix
+  var p18, after19, before20, instead20;
+  var init_patcher_bluetoothaudiofix = __esm({
+    "whose-code:@api/patcher|bluetoothaudiofix"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p18 = patcherFor("bluetoothaudiofix");
+      after19 = p18.after;
+      before20 = p18.before;
+      instead20 = p18.instead;
+    }
+  });
+
   // src/plugins/bluetoothaudiofix/index.ts
   var bluetoothaudiofix_exports = {};
   __export(bluetoothaudiofix_exports, {
@@ -22231,7 +23839,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_bluetoothaudiofix();
       init_toasts();
       init_common();
       init_plugins3();
@@ -22258,7 +23866,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             return;
           }
           var onUnload = ReactNative.TurboModuleRegistry.get("NativeAudioManagerModule") === null ? ReactNative.TurboModuleRegistry.get("RTNAudioManager") : ReactNative.TurboModuleRegistry.get("NativeAudioManagerModule");
-          patches9.push(instead("setCommunicationModeOn", onUnload, () => {
+          patches9.push(instead20("setCommunicationModeOn", onUnload, () => {
           }));
         },
         stop() {
@@ -22268,9 +23876,23 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // whose-code:@api/patcher|bringbacktenor
+  var p19, after20, before21, instead21;
+  var init_patcher_bringbacktenor = __esm({
+    "whose-code:@api/patcher|bringbacktenor"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p19 = patcherFor("bringbacktenor");
+      after20 = p19.after;
+      before21 = p19.before;
+      instead21 = p19.instead;
+    }
+  });
+
   // src/plugins/bringbacktenor/storage.ts
   var GridQualities, useTenorGifSearchSettings, tenorgifSettings;
-  var init_storage11 = __esm({
+  var init_storage12 = __esm({
     "src/plugins/bringbacktenor/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -22316,7 +23938,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     });
   }
   var import_react_native44, labels;
-  var init_settings10 = __esm({
+  var init_settings11 = __esm({
     "src/plugins/bringbacktenor/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -22324,7 +23946,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_jsxRuntime();
       init_components();
       import_react_native44 = __toESM(require_react_native());
-      init_storage11();
+      init_storage12();
       labels = {
         gif: {
           label: "GIF",
@@ -22442,8 +24064,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
     })();
   }
-  function makeThenable(p) {
-    return p;
+  function makeThenable(p53) {
+    return p53;
   }
   var TENOR_KEY, MAX_PAGES, patches10, lastSearchController, lastTrendingController, bringbacktenor_default;
   var init_bringbacktenor = __esm({
@@ -22452,14 +24074,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_bringbacktenor();
       init_storage();
       init_metro();
       init_wrappers();
       init_plugins3();
       init_Developers();
-      init_settings10();
-      init_storage11();
+      init_settings11();
+      init_storage12();
       TENOR_KEY = "3Z0688EVWYKH";
       MAX_PAGES = 5;
       patches10 = [];
@@ -22484,14 +24106,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }
             var ProviderConfig = findByProps("getProviderForAPIRequest");
             if (ProviderConfig) {
-              patches10.push(instead("getProviderForAPIRequest", ProviderConfig, () => "tenor"));
+              patches10.push(instead21("getProviderForAPIRequest", ProviderConfig, () => "tenor"));
             }
             var GifProvider = findByFilePathLazy("modules/gif_picker/GifProvider.tsx");
-            patches10.push(instead("getSearchPlaceholder", GifProvider, (_args, orig) => {
+            patches10.push(instead21("getSearchPlaceholder", GifProvider, (_args, orig) => {
               var placeholder = orig();
               return typeof placeholder === "string" ? placeholder.replace(/klipy/gi, "Tenor") : placeholder;
             }));
-            patches10.push(instead("get", httpModule.HTTP, (args, orig) => {
+            patches10.push(instead21("get", httpModule.HTTP, (args, orig) => {
               var opts = args[0];
               if (!opts?.url || typeof opts.url !== "string") return orig(...args);
               var url2 = opts.url.toLowerCase();
@@ -22587,9 +24209,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           lastSearchController = null;
           lastTrendingController?.abort();
           lastTrendingController = null;
-          for (var p of patches10) {
+          for (var p53 of patches10) {
             try {
-              p();
+              p53();
             } catch (e) {
               console.warn("[TenorGifSearch] failed to unpatch", e);
             }
@@ -22597,6 +24219,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           patches10.length = 0;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|bypassuploadlimit
+  var p20, after21, before22, instead22;
+  var init_patcher_bypassuploadlimit = __esm({
+    "whose-code:@api/patcher|bypassuploadlimit"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p20 = patcherFor("bypassuploadlimit");
+      after21 = p20.after;
+      before22 = p20.before;
+      instead22 = p20.instead;
     }
   });
 
@@ -22638,6 +24274,87 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_async_to_generator();
       init_logger();
       CATBOX_API = "https://catbox.moe/user/api.php";
+    }
+  });
+
+  // src/plugins/bypassuploadlimit/api/gdrive.ts
+  function ask(script, body) {
+    return _async_to_generator(function* () {
+      var res = yield fetch(script.trim(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain"
+        },
+        body: JSON.stringify(body)
+      });
+      var text = yield res.text();
+      var json2;
+      try {
+        json2 = JSON.parse(text);
+      } catch (unused) {
+        throw new Error(/accounts\.google|sign in/i.test(text) ? 'set "Who has access" to Anyone and deploy again' : `Google answered with an error (${res.status})`);
+      }
+      if (json2.error) throw new Error(json2.error);
+      return json2;
+    })();
+  }
+  function putFile(url2, uri, type) {
+    return new Promise((resolve, reject) => {
+      var xhr = new XMLHttpRequest();
+      xhr.open("PUT", url2);
+      xhr.setRequestHeader("Content-Type", type);
+      xhr.onload = () => {
+        if (xhr.status !== 200 && xhr.status !== 201) return reject(new Error(/storageQuota/i.test(xhr.responseText) ? "your Google Drive is full" : `Drive said ${xhr.status}`));
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      xhr.onerror = xhr.ontimeout = () => reject(new Error("the connection was lost"));
+      xhr.send({
+        uri
+      });
+    });
+  }
+  function checkDrive(script) {
+    return _async_to_generator(function* () {
+      if (!isDriveScript(script)) throw new Error("that isn't a Web app URL (it should end in /exec)");
+      return (yield ask(script, {
+        action: "check"
+      })).folder;
+    })();
+  }
+  function uploadToDrive(file, script) {
+    return _async_to_generator(function* () {
+      if (!isDriveScript(script)) throw new Error("add your Google Drive link in the plugin's settings first");
+      var uri = file?.item?.originalUri ?? file?.uri ?? file?.fileUri ?? file?.path ?? file?.sourceURL;
+      if (!uri) throw new Error("couldn't find the file");
+      var type = file.mimeType ?? "application/octet-stream";
+      var { uploadUrl } = yield ask(script, {
+        action: "start",
+        name: file.filename ?? "upload",
+        type
+      });
+      if (!/^https:\/\/www\.googleapis\.com\//.test(uploadUrl ?? "")) throw new Error("Google gave no upload address");
+      var { id } = yield putFile(uploadUrl, uri, type);
+      var { link } = yield ask(script, {
+        action: "finish",
+        id
+      });
+      logger.info("[Uploader/Drive] Uploaded");
+      return link;
+    })();
+  }
+  var isDriveScript;
+  var init_gdrive = __esm({
+    "src/plugins/bypassuploadlimit/api/gdrive.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      init_logger();
+      isDriveScript = (url2) => /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(url2.trim());
     }
   });
 
@@ -22789,6 +24506,84 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
   });
 
+  // src/plugins/bypassuploadlimit/lib/realfile.ts
+  function withRealFile(file) {
+    return _async_to_generator(function* () {
+      var uri = uriOf(file);
+      if (import_react_native45.Platform.OS !== "ios" || !uri || uri.startsWith("file://") || uri.startsWith("/") || !isVideoFile(file)) return file;
+      var media = import_react_native45.NativeModules.MediaManager;
+      var isMov = !/\.(mp4|m4v)$/i.test(file?.filename ?? file?.item?.filename ?? "");
+      var size = (v2, fallback) => Number.isFinite(v2) && v2 > 0 ? Math.round(v2) : fallback;
+      var problems = [];
+      var encodingConfig = {
+        bitrateFloor: 3e5,
+        createHDR: false,
+        frameRate: 30,
+        keyFrameIntervalSeconds: 2,
+        rotationDegrees: 0,
+        skipVideoTranscode: true,
+        targetBitrate: 12e6,
+        targetWidth: size(file?.item?.width, 1920),
+        targetHeight: size(file?.item?.height, 1080),
+        useHEVC: false,
+        hevcIsSupported: false,
+        useTranscodedVideoForMovSources: false,
+        transmuxLivePhotos: true,
+        progressUpdateGranularity: 10
+      };
+      var ways = [
+        [
+          "compressVideo",
+          {
+            encodingConfig,
+            isMov,
+            skipVideoTranscode: true
+          }
+        ],
+        [
+          "convertToVideoFilePath",
+          {}
+        ]
+      ];
+      for (var [name, options] of ways) {
+        if (typeof media?.[name] !== "function") continue;
+        try {
+          var path = asPath(yield media[name](uri, options));
+          if (path) return {
+            filename: file.filename,
+            mimeType: file.mimeType,
+            item: {
+              ...file.item,
+              originalUri: path
+            }
+          };
+          problems.push("no file came back");
+        } catch (e) {
+          problems.push(String(e?.message ?? e).slice(0, 80));
+        }
+      }
+      throw new Error(`couldn't get the video from Photos (${problems.join("; ") || "not supported"})`);
+    })();
+  }
+  var import_react_native45, uriOf, isVideoFile, asPath;
+  var init_realfile = __esm({
+    "src/plugins/bypassuploadlimit/lib/realfile.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      import_react_native45 = __toESM(require_react_native());
+      uriOf = (file) => file?.item?.originalUri ?? file?.uri ?? file?.fileUri ?? file?.path ?? file?.sourceURL;
+      isVideoFile = (file) => /^video\//i.test(file?.mimeType ?? file?.item?.mimeType ?? "") || /\.(mov|qt|mp4|m4v)$/i.test(file?.filename ?? file?.item?.filename ?? "");
+      asPath = (r) => {
+        var p53 = typeof r === "string" ? r : r?.path ?? r?.uri;
+        if (typeof p53 !== "string" || !p53) return null;
+        if (p53.startsWith("/")) return `file://${p53}`;
+        return p53.startsWith("file://") ? p53 : null;
+      };
+    }
+  });
+
   // src/plugins/bypassuploadlimit/lib/utils.ts
   function formatBytes(bytes, decimals = 2) {
     if (bytes === 0) return "0 Bytes";
@@ -22814,7 +24609,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
 
   // src/plugins/bypassuploadlimit/storage.ts
   var useUploaderSettings, uploaderSettings;
-  var init_storage12 = __esm({
+  var init_storage13 = __esm({
     "src/plugins/bypassuploadlimit/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -22831,7 +24626,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ziplineUserToken: "",
         ziplineFileNameFormat: "date",
         ziplineDuration: "never",
-        ziplineDomain: ""
+        ziplineDomain: "",
+        driveScript: ""
       }));
     }
   });
@@ -22867,7 +24663,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var file = this;
         var size = file?.preCompressionSize ?? 0;
         var readableSize = formatBytes(size);
-        var { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain } = uploaderSettings;
+        var { alwaysUpload, useHyperlink, selectedHost, userHash, uploadAction, litterboxDuration, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain, driveScript } = uploaderSettings;
         var useHost = selectedHost;
         var CATBOX_LIMIT = 200 * 1024 * 1024;
         if (useHost === "catbox" && size > CATBOX_LIMIT) {
@@ -22885,24 +24681,28 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var DISCORD_LIMIT = 8 * 1024 * 1024;
         var shouldUpload = alwaysUpload || size > DISCORD_LIMIT;
         if (!shouldUpload) return original.apply(this, args);
-        var hostLabel = useHost.charAt(0).toUpperCase() + useHost.slice(1);
+        var hostLabel = useHost === "gdrive" ? "Google Drive" : useHost.charAt(0).toUpperCase() + useHost.slice(1);
         showToast(`Uploading ${readableSize} to ${hostLabel}...`, findAssetId2("UploadIcon"));
         var channelId = file?.channelId ?? "";
         var link = null;
         var uploadError = null;
         try {
+          var source = yield withRealFile(file);
           switch (useHost) {
             case "catbox":
-              link = yield uploadToCatbox(file, userHash);
+              link = yield uploadToCatbox(source, userHash);
               break;
             case "litterbox":
-              link = yield uploadToLitterbox(file, `${litterboxDuration}h`);
+              link = yield uploadToLitterbox(source, `${litterboxDuration}h`);
               break;
             case "uguu":
-              link = yield uploadToUguu(file);
+              link = yield uploadToUguu(source);
+              break;
+            case "gdrive":
+              link = yield uploadToDrive(source, driveScript);
               break;
             case "zipline":
-              link = yield uploadToZipline(file, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
+              link = yield uploadToZipline(source, ziplineServerURL, ziplineUserToken, ziplineDuration, ziplineFileNameFormat, ziplineDomain);
               break;
           }
         } catch (err) {
@@ -22993,7 +24793,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       return true;
     };
     var sendMessagePatch = patchSendMessage();
-    var limitPatch = instead("maxFileSize", FileUtils, () => Number.MAX_SAFE_INTEGER);
+    var limitPatch = instead22("maxFileSize", FileUtils, () => Number.MAX_SAFE_INTEGER);
     return [
       unpatch6,
       sendMessagePatch,
@@ -23024,19 +24824,21 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_bypassuploadlimit();
       init_toasts();
       init_logger();
       init_metro();
       init_common();
       init_wrappers();
       init_catbox();
+      init_gdrive();
       init_litterbox();
       init_uguu();
       init_zipline();
+      init_realfile();
       init_utils2();
-      init_storage12();
+      init_storage13();
       getChatInputRef = null;
       CloudUpload2 = findByProps("CloudUpload")?.CloudUpload;
       MessageSender = findByProps("sendMessage");
@@ -23050,7 +24852,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function labelOf(options, value) {
     return options.find((o) => o.value === value)?.label ?? value;
   }
-  function openPicker(key, title, options, current, onSelect) {
+  function openPicker(key, title, options, current2, onSelect) {
     showSimpleActionSheet4({
       key,
       header: {
@@ -23058,7 +24860,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       },
       options: options.map(({ label, value }) => ({
         label,
-        isMarked: current === value,
+        isMarked: current2 === value,
         onPress: () => {
           onSelect(value);
           hideActionSheet4();
@@ -23090,7 +24892,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     ]);
     if (!serverURL || domains === null && !loading) return null;
     if (loading) {
-      return /* @__PURE__ */ jsx(import_react_native45.Text, {
+      return /* @__PURE__ */ jsx(import_react_native46.Text, {
         style: {
           padding: 12,
           opacity: 0.5,
@@ -23102,7 +24904,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     if (!domains || domains.length === 0) {
       return /* @__PURE__ */ jsxs(Fragment, {
         children: [
-          /* @__PURE__ */ jsx(import_react_native45.Text, {
+          /* @__PURE__ */ jsx(import_react_native46.Text, {
             style: {
               paddingHorizontal: 12,
               paddingBottom: 8,
@@ -23158,7 +24960,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function UploaderSettings() {
     var settings3 = useUploaderSettings();
     var { updateSettings } = settings3;
-    return /* @__PURE__ */ jsx(import_react_native45.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native46.ScrollView, {
       style: {
         flex: 1
       },
@@ -23202,6 +25004,29 @@ ${pendingInsertLink}` : pendingInsertLink;
                 onPress: () => openPicker("FileHostSelect", "File Host", FILE_HOSTS, settings3.selectedHost, (v2) => updateSettings({
                   selectedHost: v2
                 }))
+              })
+            ]
+          }),
+          settings3.selectedHost === "gdrive" && /* @__PURE__ */ jsxs(TableRowGroup, {
+            title: "Google Drive",
+            children: [
+              /* @__PURE__ */ jsx(Card4, {
+                children: /* @__PURE__ */ jsx(SettingsTextInput, {
+                  placeholder: "Web app URL (ends in /exec)",
+                  value: settings3.driveScript,
+                  onChange: (v2) => updateSettings({
+                    driveScript: v2.trim()
+                  }),
+                  isClearable: true
+                })
+              }),
+              /* @__PURE__ */ jsx(TableRow, {
+                label: "Check connection",
+                subLabel: "How to set it up: github.com/napatc1/MobileVencord, google-drive folder",
+                onPress: () => {
+                  showToast("Checking...");
+                  checkDrive(settings3.driveScript).then((folder) => showToast(`Works! Files go to "${folder}"`), (e) => showToast(`Didn't work: ${e?.message ?? e}`));
+                }
               })
             ]
           }),
@@ -23293,20 +25118,22 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react21, import_react_native45, Card4, showSimpleActionSheet4, hideActionSheet4, UPLOAD_ACTIONS, FILE_HOSTS, LITTERBOX_DURATIONS, ZIPLINE_DURATIONS, ZIPLINE_FILENAMES;
-  var init_settings11 = __esm({
+  var import_react21, import_react_native46, Card4, showSimpleActionSheet4, hideActionSheet4, UPLOAD_ACTIONS, FILE_HOSTS, LITTERBOX_DURATIONS, ZIPLINE_DURATIONS, ZIPLINE_FILENAMES;
+  var init_settings12 = __esm({
     "src/plugins/bypassuploadlimit/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
+      init_toasts();
       init_SettingsTextInput();
       init_metro();
       init_components();
       import_react21 = __toESM(require_react());
-      import_react_native45 = __toESM(require_react_native());
+      import_react_native46 = __toESM(require_react_native());
+      init_gdrive();
       init_zipline();
-      init_storage12();
+      init_storage13();
       ({ Card: Card4 } = findByProps("Card"));
       ({ showSimpleActionSheet: showSimpleActionSheet4 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet4 } = findByProps("openLazy", "hideActionSheet"));
@@ -23329,6 +25156,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         }
       ];
       FILE_HOSTS = [
+        {
+          label: "Google Drive",
+          subLabel: "Your own Drive, uses your storage",
+          value: "gdrive"
+        },
         {
           label: "Catbox",
           subLabel: "Files are stored permanently, max 200MB",
@@ -23429,11 +25261,11 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_plugins3();
       init_Developers();
       init_upload2();
-      init_settings11();
+      init_settings12();
       patches11 = [];
       bypassuploadlimit_default = definePlugin({
         name: "BypassUploadLimit",
-        description: "Bypass Discord's file size limit by uploading to Catbox, Litterbox or Zipline",
+        description: "Bypass Discord's file size limit by uploading to Google Drive, Catbox, Litterbox or Zipline",
         author: [
           Contributors.LampDelivery,
           Developers.SerStars
@@ -23452,9 +25284,23 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|chatboxavatar
+  var p21, after22, before23, instead23;
+  var init_patcher_chatboxavatar = __esm({
+    "whose-code:@api/patcher|chatboxavatar"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p21 = patcherFor("chatboxavatar");
+      after22 = p21.after;
+      before23 = p21.before;
+      instead23 = p21.instead;
+    }
+  });
+
   // src/plugins/chatboxavatar/storage.ts
   var useChatboxAvatarSettings, chatboxAvatarSettings;
-  var init_storage13 = __esm({
+  var init_storage14 = __esm({
     "src/plugins/chatboxavatar/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -23567,7 +25413,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     });
   }
   var import_react22;
-  var init_settings12 = __esm({
+  var init_settings13 = __esm({
     "src/plugins/chatboxavatar/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -23575,7 +25421,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_components();
       import_react22 = __toESM(require_react());
-      init_storage13();
+      init_storage14();
     }
   });
 
@@ -23603,10 +25449,9 @@ ${pendingInsertLink}` : pendingInsertLink;
     ]);
     var animated = (0, import_react23.useRef)(avatarCollapse).current;
     import_react23.default.useEffect(() => {
-      var interval = setInterval(() => {
-        setTextState(hasText);
-      }, 100);
-      return () => clearInterval(interval);
+      textListeners.add(setTextState);
+      setTextState(hasText);
+      return () => void textListeners.delete(setTextState);
     }, []);
     (0, import_react23.useEffect)(() => {
       var shouldCollapse = settings3.collapseWhileTyping && textState;
@@ -23690,7 +25535,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         justifyContent: "center",
         overflow: settings3.collapseWhileTyping ? "hidden" : "visible"
       },
-      children: /* @__PURE__ */ jsx(Pressable3, {
+      children: /* @__PURE__ */ jsx(Pressable4, {
         onPress: handlePress,
         onLongPress: handleLongPress,
         children: Avatar2 && /* @__PURE__ */ jsx(Avatar2, {
@@ -23703,7 +25548,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, sendBtnRef, Pressable3, View28, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches5, chatboxavatar_default;
+  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, textListeners, wrapped, sendBtnRef, Pressable4, View29, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches6, chatboxavatar_default;
   var init_chatboxavatar = __esm({
     "src/plugins/chatboxavatar/index.tsx"() {
       "use strict";
@@ -23711,27 +25556,29 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_chatboxavatar();
       init_metro();
       init_common();
       init_stores();
       init_plugins3();
       init_Developers();
       import_react23 = __toESM(require_react());
-      init_settings12();
-      init_storage13();
+      init_settings13();
+      init_storage14();
       Flux2 = findByProps("useStateFromStores");
       ChatInputActions2 = findByTypeDisplayName("ChatInputActions");
       ChatInputSendButton2 = findByTypeDisplayName("ChatInputSendButton");
       hasText = false;
-      ({ Pressable: Pressable3, View: View28, Animated } = ReactNative);
+      textListeners = /* @__PURE__ */ new Set();
+      wrapped = /* @__PURE__ */ new WeakSet();
+      ({ Pressable: Pressable4, View: View29, Animated } = ReactNative);
       avatarCollapse = new Animated.Value(0);
       Avatar2 = findByPropsLazy("default", "AvatarSizes", "getStatusSize")?.default;
       SelfPresenceStore = findByStoreName("SelfPresenceStore");
       showUserProfileActionSheet4 = findByNameLazy("showUserProfileActionSheet");
       ProfileNavigation = findByPropsLazy("getRootNavigationRef");
       showYouAccountActionSheetByProp = findByPropsLazy("showYouAccountActionSheet");
-      unpatches5 = [];
+      unpatches6 = [];
       chatboxavatar_default = definePlugin({
         name: "ChatboxAvatar",
         description: "Adds your avatar to the chatbox.",
@@ -23745,18 +25592,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         start() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches5.push(after("render", ChatInputSendButton2.type, (args, ret) => {
+            unpatches6.push(after22("render", ChatInputSendButton2.type, (args, ret) => {
               setImmediate(() => {
                 setImmediate(() => {
-                  if (args?.[1]?.current) {
+                  if (args?.[1]?.current && !wrapped.has(args[1].current)) {
+                    wrapped.add(args[1].current);
                     sendBtnRef = args[1].current;
                     var origSetHasText = sendBtnRef?.setHasText;
-                    unpatches5.push(() => {
+                    unpatches6.push(() => {
                       if (sendBtnRef && origSetHasText) sendBtnRef.setHasText = origSetHasText;
                     });
                     if (sendBtnRef) {
                       sendBtnRef.setHasText = (hasText_) => {
                         hasText = hasText_;
+                        textListeners.forEach((l) => l(hasText_));
                         if (origSetHasText) return origSetHasText.call(sendBtnRef, hasText_);
                       };
                     }
@@ -23769,8 +25618,8 @@ ${pendingInsertLink}` : pendingInsertLink;
         eagerStart() {
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
-            unpatches5.push(after("render", ChatInputActions2.type, (args, ret) => {
-              return /* @__PURE__ */ import_react23.default.createElement(View28, {
+            unpatches6.push(after22("render", ChatInputActions2.type, (args, ret) => {
+              return /* @__PURE__ */ import_react23.default.createElement(View29, {
                 style: {
                   flexDirection: "row",
                   alignItems: "center"
@@ -23780,27 +25629,27 @@ ${pendingInsertLink}` : pendingInsertLink;
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches5) unpatch6?.();
-          unpatches5.length = 0;
+          for (var unpatch6 of unpatches6) unpatch6?.();
+          unpatches6.length = 0;
         }
       });
     }
   });
 
   // src/api/native/modules/bubble.ts
-  var import_react_native46, bubble_default;
+  var import_react_native47, bubble_default;
   var init_bubble = __esm({
     "src/api/native/modules/bubble.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      import_react_native46 = __toESM(require_react_native());
+      import_react_native47 = __toESM(require_react_native());
       init_bridge();
       bubble_default = {
         hookBubbles: () => callBridgeMethod("bubbles.hook"),
         unhookBubbles: () => callBridgeMethod("bubbles.unhook"),
         configure: (avatarRadius, bubbleRadius, bubbleColor) => {
-          var processedColor = typeof bubbleColor === "string" && bubbleColor.trim().length > 0 ? Number((0, import_react_native46.processColor)(bubbleColor)) : void 0;
+          var processedColor = typeof bubbleColor === "string" && bubbleColor.trim().length > 0 ? Number((0, import_react_native47.processColor)(bubbleColor)) : void 0;
           return callBridgeMethod("bubbles.configure", avatarRadius, bubbleRadius, processedColor);
         }
       };
@@ -23808,7 +25657,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/api/ui/components/SliderRow.tsx
-  var import_react_native47, SliderRow, styles;
+  var import_react_native48, SliderRow, styles;
   var init_SliderRow = __esm({
     "src/api/ui/components/SliderRow.tsx"() {
       "use strict";
@@ -23816,12 +25665,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native47 = __toESM(require_react_native());
+      import_react_native48 = __toESM(require_react_native());
       init_color();
       SliderRow = ({ label, value, onChange, minimumValue = 0, maximumValue = 100, suffix = "px" }) => {
-        return /* @__PURE__ */ jsxs(import_react_native47.View, {
+        return /* @__PURE__ */ jsxs(import_react_native48.View, {
           children: [
-            /* @__PURE__ */ jsxs(import_react_native47.View, {
+            /* @__PURE__ */ jsxs(import_react_native48.View, {
               style: styles.labelRow,
               children: [
                 /* @__PURE__ */ jsx(Text, {
@@ -23851,7 +25700,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           ]
         });
       };
-      styles = import_react_native47.StyleSheet.create({
+      styles = import_react_native48.StyleSheet.create({
         labelRow: {
           flexDirection: "row",
           justifyContent: "space-between",
@@ -23863,7 +25712,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/chatbubbles/storage.ts
   var useChatBubblesSettings, chatBubblesSettings;
-  var init_storage14 = __esm({
+  var init_storage15 = __esm({
     "src/plugins/chatbubbles/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -23878,8 +25727,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/chatbubbles/settings.tsx
-  var import_react_native48, useStyles6, settings_default4;
-  var init_settings13 = __esm({
+  var import_react_native49, useStyles6, settings_default4;
+  var init_settings14 = __esm({
     "src/plugins/chatbubbles/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -23889,8 +25738,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_SliderRow();
       init_styles();
       init_components();
-      import_react_native48 = __toESM(require_react_native());
-      init_storage14();
+      import_react_native49 = __toESM(require_react_native());
+      init_storage15();
       useStyles6 = createStyles({
         container: {
           paddingVertical: 24,
@@ -23916,7 +25765,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       settings_default4 = (() => {
         var styles5 = useStyles6();
         var { avatarRadius, bubbleChatRadius, bubbleChatColor, updateSettings } = useChatBubblesSettings();
-        return /* @__PURE__ */ jsx(import_react_native48.ScrollView, {
+        return /* @__PURE__ */ jsx(import_react_native49.ScrollView, {
           children: /* @__PURE__ */ jsx(Stack, {
             style: styles5.container,
             spacing: 24,
@@ -23979,8 +25828,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_plugins3();
       init_Developers();
-      init_settings13();
-      init_storage14();
+      init_settings14();
+      init_storage15();
       chatbubbles_default = definePlugin({
         name: "ChatBubbles",
         description: "Adds customizable chat bubbles to the chat, similar to Flowercord",
@@ -24037,6 +25886,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|cleanurls
+  var p22, after23, before24, instead24;
+  var init_patcher_cleanurls = __esm({
+    "whose-code:@api/patcher|cleanurls"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p22 = patcherFor("cleanurls");
+      after23 = p22.after;
+      before24 = p22.before;
+      instead24 = p22.instead;
+    }
+  });
+
   // src/plugins/cleanurls/rulesStore.ts
   var listUrl, useRulesStore;
   var init_rulesStore = __esm({
@@ -24049,11 +25912,11 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_middleware();
       listUrl = "https://rules2.clearurls.xyz/data.minify.json";
-      useRulesStore = create2()(persist((set, get) => ({
+      useRulesStore = create2()(persist((set2, get) => ({
         rules: null,
         lastModified: null,
         _hasHydrated: false,
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         }),
         update: () => _async_to_generator(function* () {
@@ -24069,7 +25932,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             if (!res.ok) return;
             var rules = yield res.json();
             var newLastModified = res.headers.get("last-modified");
-            set({
+            set2({
               rules,
               lastModified: newLastModified
             });
@@ -24093,7 +25956,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/cleanurls/storage.ts
   var useCleanUrlsSettings, cleanUrlsSettings;
-  var init_storage15 = __esm({
+  var init_storage16 = __esm({
     "src/plugins/cleanurls/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -24175,7 +26038,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_rulesStore();
-      init_storage15();
+      init_storage16();
     }
   });
 
@@ -24201,12 +26064,12 @@ ${pendingInsertLink}` : pendingInsertLink;
     try {
       var Messages3 = findByProps("sendMessage", "editMessage", "startEditMessage");
       if (Messages3?.sendMessage) {
-        patches34.push(before("sendMessage", Messages3, (args) => {
+        patches34.push(before24("sendMessage", Messages3, (args) => {
           handleMessage(args[1]);
         }));
       }
       if (Messages3?.editMessage) {
-        patches34.push(before("editMessage", Messages3, (args) => {
+        patches34.push(before24("editMessage", Messages3, (args) => {
           handleMessage(args[2]);
         }));
       }
@@ -24220,7 +26083,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_cleanurls();
       init_wrappers();
       init_rules();
       HTTP_REGEX_MULTI = /https?:\/\/[^\s<>]+[^<.,:;"')\]\s]/g;
@@ -24236,7 +26099,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         url2.openURL("https://gitlab.com/ClearURLs/Rules");
       }
     };
-    return /* @__PURE__ */ jsxs(import_react_native49.View, {
+    return /* @__PURE__ */ jsxs(import_react_native50.View, {
       children: [
         /* @__PURE__ */ jsx(Stack, {
           style: {
@@ -24266,7 +26129,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             ]
           })
         }),
-        /* @__PURE__ */ jsx(import_react_native49.View, {
+        /* @__PURE__ */ jsx(import_react_native50.View, {
           style: {
             marginHorizontal: 16,
             marginTop: 12
@@ -24279,8 +26142,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react24, import_react_native49;
-  var init_settings14 = __esm({
+  var import_react24, import_react_native50;
+  var init_settings15 = __esm({
     "src/plugins/cleanurls/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -24289,8 +26152,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_components();
       import_react24 = __toESM(require_react());
-      import_react_native49 = __toESM(require_react_native());
-      init_storage15();
+      import_react_native50 = __toESM(require_react_native());
+      init_storage16();
     }
   });
 
@@ -24312,8 +26175,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_Developers();
       init_patcher2();
       init_rulesStore();
-      init_settings14();
-      init_storage15();
+      init_settings15();
+      init_storage16();
       patches12 = [];
       cleanurls_default = definePlugin({
         name: "CleanURLs",
@@ -24348,6 +26211,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           return CleanUrlsSettings();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|clipboardgifsend
+  var p23, after24, before25, instead25;
+  var init_patcher_clipboardgifsend = __esm({
+    "whose-code:@api/patcher|clipboardgifsend"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p23 = patcherFor("clipboardgifsend");
+      after24 = p23.after;
+      before25 = p23.before;
+      instead25 = p23.instead;
     }
   });
 
@@ -24387,7 +26264,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_clipboardgifsend();
       init_toasts();
       init_metro();
       init_common();
@@ -24406,9 +26283,9 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "clipboardgifsend",
         version: "1.0.0",
         start() {
-          patches13.push(before("trackSelectGIF", GifAnalytics, () => {
+          patches13.push(before25("trackSelectGIF", GifAnalytics, () => {
             selectionExpiresAt = Date.now() + 500;
-          }), instead("sendMessage", MessageActions3, (args, original) => {
+          }), instead25("sendMessage", MessageActions3, (args, original) => {
             if (!selectionExpiresAt || Date.now() > selectionExpiresAt) {
               selectionExpiresAt = 0;
               return original(...args);
@@ -24438,22 +26315,37 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|dashless
+  var p24, after25, before26, instead26;
+  var init_patcher_dashless = __esm({
+    "whose-code:@api/patcher|dashless"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p24 = patcherFor("dashless");
+      after25 = p24.after;
+      before26 = p24.before;
+      instead26 = p24.instead;
+    }
+  });
+
   // src/plugins/dashless/index.ts
   var dashless_exports = {};
   __export(dashless_exports, {
-    default: () => dashless_default
+    default: () => dashless_default,
+    traverseAndModify: () => traverseAndModify
   });
-  var View31, patches14, dashless_default, traverseAndModify;
+  var View32, patches14, dashless_default, looksLikeName, traverseAndModify;
   var init_dashless = __esm({
     "src/plugins/dashless/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_dashless();
       init_wrappers();
       init_plugins3();
       init_Developers();
-      ({ View: View31 } = findByProps("View", "Text"));
+      ({ View: View32 } = findByProps("View", "Text"));
       patches14 = [];
       dashless_default = definePlugin({
         name: "Dashless",
@@ -24464,8 +26356,9 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "dashless",
         version: "1.0.0",
         eagerStart() {
-          patches14.push(after("render", View31.prototype || View31, (_2, res) => {
-            return traverseAndModify(res);
+          patches14.push(after25("render", View32.prototype || View32, (_2, res) => {
+            var next = traverseAndModify(res);
+            return next === res ? void 0 : next;
           }));
         },
         stop() {
@@ -24473,30 +26366,49 @@ ${pendingInsertLink}` : pendingInsertLink;
           patches14.length = 0;
         }
       });
-      traverseAndModify = (node) => {
-        if (typeof node === "string") {
-          return node.replace(/-/g, " ");
-        }
+      looksLikeName = (s) => s.length <= 100 && s.includes("-") && !/[\s/:.@]/.test(s) && !/^[\d-]+$/.test(s);
+      traverseAndModify = (node, depth = 0) => {
+        if (typeof node === "string") return looksLikeName(node) ? node.replace(/-/g, " ") : node;
+        if (node === null || typeof node !== "object" || depth > 4) return node;
         if (Array.isArray(node)) {
-          return node.map(traverseAndModify);
+          var copy = null;
+          for (var i = 0; i < node.length; i++) {
+            var next = traverseAndModify(node[i], depth);
+            if (next !== node[i]) (copy ??= node.slice())[i] = next;
+          }
+          return copy ?? node;
         }
-        if (node?.props?.children) {
-          return {
-            ...node,
-            props: {
-              ...node.props,
-              children: traverseAndModify(node.props.children)
-            }
-          };
-        }
-        return node;
+        var children = node.props?.children;
+        if (!children) return node;
+        var next1 = traverseAndModify(children, depth + 1);
+        return next1 === children ? node : {
+          ...node,
+          props: {
+            ...node.props,
+            children: next1
+          }
+        };
       };
+    }
+  });
+
+  // whose-code:@api/patcher|declutter
+  var p25, after26, before27, instead27;
+  var init_patcher_declutter = __esm({
+    "whose-code:@api/patcher|declutter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p25 = patcherFor("declutter");
+      after26 = p25.after;
+      before27 = p25.before;
+      instead27 = p25.instead;
     }
   });
 
   // src/plugins/declutter/storage.ts
   var useDeclutterSettings, declutterSettings;
-  var init_storage16 = __esm({
+  var init_storage17 = __esm({
     "src/plugins/declutter/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -24526,7 +26438,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/declutter/surfaces.ts
-  function installClutterSurfaces(guildActions, activity, settings3, instead4) {
+  function installClutterSurfaces(guildActions, activity, settings3, instead56) {
     var targets = [
       [
         guildActions,
@@ -24546,23 +26458,23 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
     var patches34 = [];
     try {
-      patches34.push(instead4("default", guildActions, (args, original) => {
+      patches34.push(instead56("default", guildActions, (args, original) => {
         var rows = original(...args);
         if (!settings3().hideServerBoostGoal) return rows;
         if (!Array.isArray(rows)) throw new Error("Declutter: unexpected guild action rows");
         return rows.includes(BOOST_GOAL_ROW) ? rows.filter((row) => row !== BOOST_GOAL_ROW) : rows;
       }));
-      patches34.push(instead4("type", activity.default, (args, original) => {
+      patches34.push(instead56("type", activity.default, (args, original) => {
         var tree = original(...args);
         return settings3().hideDmActivityCards ? null : tree;
       }));
-      patches34.push(instead4("getMessagesItemHappeningNowHeight", activity, (args, original) => {
+      patches34.push(instead56("getMessagesItemHappeningNowHeight", activity, (args, original) => {
         var height = original(...args);
         return settings3().hideDmActivityCards ? 0 : height;
       }));
       return patches34;
     } catch (error) {
-      for (var undo of patches34.reverse()) undo();
+      for (var undo2 of patches34.reverse()) undo2();
       throw error;
     }
   }
@@ -24593,31 +26505,31 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
     return output;
   }
-  function installProfileAndPaymentSurfaces(find3, settings3, instead4, preview) {
+  function installProfileAndPaymentSurfaces(find3, settings3, instead56, preview) {
     var targets = [];
-    var add = (module, key5, flag2, memo = false) => {
+    var add2 = (module, key5, flag2, memo2 = false) => {
       targets.push([
-        memo ? module?.[key5] : module,
-        memo ? "type" : key5,
+        memo2 ? module?.[key5] : module,
+        memo2 ? "type" : key5,
         flag2
       ]);
     };
-    add(find3.byName("CutoutableAvatarDecoration", false), "default", "hideAvatarDecorations");
-    add(find3.byProps("useAvatarDecoration", "getAvatarDecoration"), "useAvatarDecoration", "hideAvatarDecorations");
-    add(find3.byName("Nameplate", false), "default", "hideNameplates");
-    add(find3.byTypeName("YouBarNameplate", false), "default", "hideNameplates", true);
-    add(find3.byProps("useNameplate"), "useNameplate", "hideNameplates");
-    add(find3.byProps("usePreloadProfileEffect"), "default", "hideProfileEffects");
-    add(find3.byName("ProfileFrame", false), "default", "hideProfileFrames");
-    add(find3.byName("useProfileFrame", false), "default", "hideProfileFrames");
+    add2(find3.byName("CutoutableAvatarDecoration", false), "default", "hideAvatarDecorations");
+    add2(find3.byProps("useAvatarDecoration", "getAvatarDecoration"), "useAvatarDecoration", "hideAvatarDecorations");
+    add2(find3.byName("Nameplate", false), "default", "hideNameplates");
+    add2(find3.byTypeName("YouBarNameplate", false), "default", "hideNameplates", true);
+    add2(find3.byProps("useNameplate"), "useNameplate", "hideNameplates");
+    add2(find3.byProps("usePreloadProfileEffect"), "default", "hideProfileEffects");
+    add2(find3.byName("ProfileFrame", false), "default", "hideProfileFrames");
+    add2(find3.byName("useProfileFrame", false), "default", "hideProfileFrames");
     for (var key of [
       "default",
       "GuildTagBadge",
       "BaseGuildTagChiplet"
     ]) {
-      add(find3.byProps("GuildTagBadge", "BaseGuildTagChiplet"), key, "hideGuildTags", true);
+      add2(find3.byProps("GuildTagBadge", "BaseGuildTagChiplet"), key, "hideGuildTags", true);
     }
-    add(find3.byName("useDisplayNameStyles", false), "default", "hideDisplayNameStyles");
+    add2(find3.byName("useDisplayNameStyles", false), "default", "hideDisplayNameStyles");
     var individualPreview = find3.byProps("IndividualProductPreview");
     var productPreviews = [
       [
@@ -24685,7 +26597,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     var patches34 = [];
     try {
       var _loop2 = function(target22, key32, flag2) {
-        patches34.push(instead4(key32, target22, (args, original) => {
+        patches34.push(instead56(key32, target22, (args, original) => {
           var isPreview = preview.useIsPreview();
           var result = original(...args);
           return !isPreview && settings3()[flag2] ? null : result;
@@ -24698,8 +26610,8 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (typeof primaryInfo?.default !== "function" || typeof youBar?.useIsYouBarGuildTagEnabled !== "function") {
           throw new Error("Declutter: required guild tag surfaces are unavailable");
         }
-        patches34.push(instead4("default", primaryInfo, (args, original) => removeElements(original(...args), (element) => typeof element.type === "function" && element.type.name === "GuildTag")));
-        patches34.push(instead4("useIsYouBarGuildTagEnabled", youBar, (args, original) => {
+        patches34.push(instead56("default", primaryInfo, (args, original) => removeElements(original(...args), (element) => typeof element.type === "function" && element.type.name === "GuildTag")));
+        patches34.push(instead56("useIsYouBarGuildTagEnabled", youBar, (args, original) => {
           original(...args);
           return false;
         }));
@@ -24710,16 +26622,16 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (typeof dock?.type !== "function" || typeof hooks?.useIsMobileQuestDockRendered !== "function" || typeof hooks?.useMobileQuestDockHeight !== "function" || typeof hooks?.useIsMobileQuestDockRenderedBase !== "function") {
           throw new Error("Declutter: quest dock surfaces are unavailable");
         }
-        patches34.push(instead4("type", dock, () => null));
-        patches34.push(instead4("useIsMobileQuestDockRendered", hooks, (args, original) => {
+        patches34.push(instead56("type", dock, () => null));
+        patches34.push(instead56("useIsMobileQuestDockRendered", hooks, (args, original) => {
           original(...args);
           return false;
         }));
-        patches34.push(instead4("useIsMobileQuestDockRenderedBase", hooks, (args, original) => {
+        patches34.push(instead56("useIsMobileQuestDockRenderedBase", hooks, (args, original) => {
           original(...args);
           return false;
         }));
-        patches34.push(instead4("useMobileQuestDockHeight", hooks, (args, original) => {
+        patches34.push(instead56("useMobileQuestDockHeight", hooks, (args, original) => {
           original(...args);
           return 0;
         }));
@@ -24729,13 +26641,13 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (hiddenUserEntries.size) {
         var userArea = find3.byProps("useHasSettingsBadge")?.default;
         if (typeof userArea?.type !== "function") throw new Error("Declutter: user area surface is unavailable");
-        patches34.push(instead4("type", userArea, (args, original) => removeElements(original(...args), (element) => element.key !== null && hiddenUserEntries.has(String(element.key)))));
+        patches34.push(instead56("type", userArea, (args, original) => removeElements(original(...args), (element) => element.key !== null && hiddenUserEntries.has(String(element.key)))));
       }
       for (var [target1, key2] of previewTargets) {
-        patches34.push(instead4(key2, target1, (args, original) => preview.wrap(original, args[0])));
+        patches34.push(instead56(key2, target1, (args, original) => preview.wrap(original, args[0])));
       }
       for (var [target2, key3, flag] of targets) _loop2(target2, key3, flag);
-      patches34.push(instead4("default", messages, (args, original) => {
+      patches34.push(instead56("default", messages, (args, original) => {
         var result = original(...args);
         if (!result) return result;
         var state3 = settings3();
@@ -24783,11 +26695,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         "toSettingListItems",
         "getScoredSettingListSearchResultItems"
       ]) {
-        patches34.push(instead4(key4, lists, (args, original) => filterPaymentRows(original(...args), settings3())));
+        patches34.push(instead56(key4, lists, (args, original) => filterPaymentRows(original(...args), settings3())));
       }
       return patches34;
     } catch (error) {
-      for (var undo of patches34.reverse()) undo();
+      for (var undo2 of patches34.reverse()) undo2();
       throw error;
     }
   }
@@ -24880,7 +26792,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/declutter/settings.tsx
   function DeclutterSettings() {
     var settings3 = useDeclutterSettings();
-    return /* @__PURE__ */ jsx(import_react_native50.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native51.ScrollView, {
       style: {
         flex: 1
       },
@@ -24968,8 +26880,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react26, import_react_native50;
-  var init_settings15 = __esm({
+  var import_react26, import_react_native51;
+  var init_settings16 = __esm({
     "src/plugins/declutter/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -24980,8 +26892,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_toasts();
       init_components();
       import_react26 = __toESM(require_react());
-      import_react_native50 = __toESM(require_react_native());
-      init_storage16();
+      import_react_native51 = __toESM(require_react_native());
+      init_storage17();
       init_surfaces();
     }
   });
@@ -24995,7 +26907,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     return render(props);
   }
   function stop() {
-    for (var unpatch6 of unpatches6.splice(0).reverse()) {
+    for (var unpatch6 of unpatches7.splice(0).reverse()) {
       try {
         unpatch6();
       } catch (error) {
@@ -25003,20 +26915,20 @@ ${pendingInsertLink}` : pendingInsertLink;
       }
     }
   }
-  var import_react27, CosmeticPreviewContext, previewScope, unpatches6, declutter_default;
+  var import_react27, CosmeticPreviewContext, previewScope, unpatches7, declutter_default;
   var init_declutter = __esm({
     "src/plugins/declutter/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_declutter();
       init_logger();
       init_metro();
       init_plugins3();
       init_Developers();
       import_react27 = __toESM(require_react());
-      init_settings15();
-      init_storage16();
+      init_settings16();
+      init_storage17();
       init_surfaces();
       CosmeticPreviewContext = import_react27.default.createContext(false);
       previewScope = {
@@ -25028,7 +26940,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           props
         }))
       };
-      unpatches6 = [];
+      unpatches7 = [];
       declutter_default = definePlugin({
         name: "Declutter",
         description: "Hide server boost goals, DM activity cards, profile cosmetics and payment settings",
@@ -25042,12 +26954,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           stop();
           try {
             var settings3 = () => useDeclutterSettings.getState();
-            unpatches6.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead));
-            unpatches6.push(...installProfileAndPaymentSurfaces({
+            unpatches7.push(...installClutterSurfaces(findByName("useGuildActionRows", false), findByProps("getMessagesItemHappeningNowHeight"), settings3, instead27));
+            unpatches7.push(...installProfileAndPaymentSurfaces({
               byName: findByName,
               byTypeName: findByTypeName,
               byProps: findByProps
-            }, settings3, instead, previewScope));
+            }, settings3, instead27, previewScope));
           } catch (error) {
             stop();
             throw error;
@@ -25056,6 +26968,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         stop,
         settings: DeclutterSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|decor
+  var p26, after27, before28, instead28;
+  var init_patcher_decor = __esm({
+    "whose-code:@api/patcher|decor"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p26 = patcherFor("decor");
+      after27 = p26.after;
+      before28 = p26.before;
+      instead28 = p26.instead;
     }
   });
 
@@ -25102,7 +27028,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_middleware();
       init_subscribeToFluxDispatcher();
-      useAuthorizationStore2 = create2()(persist((set, get) => ({
+      useAuthorizationStore2 = create2()(persist((set2, get) => ({
         token: null,
         tokens: {},
         _hasHydrated: false,
@@ -25110,14 +27036,14 @@ ${pendingInsertLink}` : pendingInsertLink;
           var user = UserStore?.getCurrentUser?.();
           if (!user?.id) return;
           var { tokens: tokens2 } = get();
-          set({
+          set2({
             token: tokens2[user.id] ?? null
           });
         },
         setToken: (token) => {
           var user = UserStore?.getCurrentUser?.();
           if (!user?.id) return;
-          set((state2) => ({
+          set2((state2) => ({
             token,
             tokens: {
               ...state2.tokens,
@@ -25128,11 +27054,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         isAuthorized: () => {
           return !!get().token;
         },
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -25276,12 +27202,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_esm();
       init_api2();
       init_subscribeToFluxDispatcher();
-      useUsersDecorationsStore = create2((set, get) => ({
+      useUsersDecorationsStore = create2((set2, get) => ({
         usersDecorations: /* @__PURE__ */ new Map(),
         fetchQueue: /* @__PURE__ */ new Set(),
         bulkFetch: (0, import_lodash.debounce)(() => _async_to_generator(function* () {
           var { fetchQueue, usersDecorations } = get();
-          set({
+          set2({
             fetchQueue: /* @__PURE__ */ new Set()
           });
           var fetchIds = Array.from(fetchQueue);
@@ -25294,7 +27220,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           for (var fetchedId of fetchIds) {
             if (!newUsersDecorations.has(fetchedId)) newUsersDecorations.set(fetchedId, null);
           }
-          set({
+          set2({
             usersDecorations: newUsersDecorations
           });
         })()),
@@ -25302,7 +27228,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             var { usersDecorations, fetchQueue, bulkFetch } = get();
             if (!force && usersDecorations.has(userId)) return;
-            set({
+            set2({
               fetchQueue: new Set(fetchQueue).add(userId)
             });
             bulkFetch();
@@ -25316,7 +27242,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             for (var userId of userIds) {
               if (!usersDecorations.has(userId)) newFetchQueue.add(userId);
             }
-            set({
+            set2({
               fetchQueue: newFetchQueue
             });
             bulkFetch();
@@ -25332,12 +27258,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           var { usersDecorations } = get();
           var newUsersDecorations = new Map(usersDecorations);
           newUsersDecorations.set(userId, decoration);
-          set({
+          set2({
             usersDecorations: newUsersDecorations
           });
         },
         clear() {
-          set({
+          set2({
             usersDecorations: /* @__PURE__ */ new Map(),
             fetchQueue: /* @__PURE__ */ new Set()
           });
@@ -25399,14 +27325,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_discordifyDecoration();
       init_subscribeToFluxDispatcher();
       init_UsersDecorationsStore();
-      useCurrentUserDecorationsStore = create2(subscribeWithSelector((set, get) => ({
+      useCurrentUserDecorationsStore = create2(subscribeWithSelector((set2, get) => ({
         decorations: [],
         selectedDecoration: null,
         fetched: false,
         fetch: () => _async_to_generator(function* () {
           var decorations = yield getUserDecorations();
           var selected = yield getUserDecoration();
-          set({
+          set2({
             decorations,
             selectedDecoration: selected,
             fetched: true
@@ -25414,7 +27340,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         })(),
         create: (newDecoration) => _async_to_generator(function* () {
           var decoration = yield setUserDecoration(newDecoration);
-          set({
+          set2({
             decorations: [
               ...get().decorations,
               decoration
@@ -25429,14 +27355,14 @@ ${pendingInsertLink}` : pendingInsertLink;
             decorations: decorations.filter((d) => d.hash !== hash)
           };
           if (selectedDecoration?.hash === hash) newState.selectedDecoration = null;
-          set(newState);
+          set2(newState);
         })(),
         select: (decoration) => _async_to_generator(function* () {
-          set({
+          set2({
             selectedDecoration: decoration
           });
         })(),
-        clear: () => set({
+        clear: () => set2({
           decorations: [],
           selectedDecoration: null,
           fetched: false
@@ -25529,9 +27455,9 @@ ${pendingInsertLink}` : pendingInsertLink;
     var styles5 = useStyles7();
     var selectedDecoration = useCurrentUserDecorationsStore((s) => s.selectedDecoration);
     var decoration = pendingAvatarDecoration ?? (selectedDecoration ? discordifyDecoration_default(selectedDecoration) : null);
-    return /* @__PURE__ */ jsx(import_react_native51.View, {
+    return /* @__PURE__ */ jsx(import_react_native52.View, {
       style: styles5.container,
-      children: /* @__PURE__ */ jsxs(import_react_native51.View, {
+      children: /* @__PURE__ */ jsxs(import_react_native52.View, {
         style: styles5.avatarContainer,
         children: [
           /* @__PURE__ */ jsx(Avatar, {
@@ -25545,7 +27471,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               ]
             }
           }),
-          decoration && /* @__PURE__ */ jsx(import_react_native51.Image, {
+          decoration && /* @__PURE__ */ jsx(import_react_native52.Image, {
             source: {
               uri: /^(file|content|ph):\/\//.test(decoration.asset) ? decoration.asset : `${CDN_URL}/${decoration.asset}.png`
             },
@@ -25559,7 +27485,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native51, useStyles7;
+  var import_react_native52, useStyles7;
   var init_AvatarDecorationPreviews = __esm({
     "src/plugins/decor/ui/components/AvatarDecorationPreviews.tsx"() {
       "use strict";
@@ -25573,7 +27499,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_constants3();
       init_CurrentUserDecorationsStore();
       init_discordifyDecoration();
-      import_react_native51 = __toESM(require_react_native());
+      import_react_native52 = __toESM(require_react_native());
       useStyles7 = createStyles((_2) => ({
         avatarContainer: {
           display: "flex",
@@ -25612,16 +27538,16 @@ ${pendingInsertLink}` : pendingInsertLink;
     var createDecoration = useCurrentUserDecorationsStore((state2) => state2.create);
     var styles5 = useStyles8();
     var isDisabled = !asset || !alt.trim() || asset.type !== "image/png" || !!error;
-    return /* @__PURE__ */ jsxs(import_react_native52.View, {
+    return /* @__PURE__ */ jsxs(import_react_native53.View, {
       style: styles5.root,
       children: [
-        /* @__PURE__ */ jsx(import_react_native52.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native53.ScrollView, {
           contentContainerStyle: {
             flexGrow: 1
           },
           keyboardShouldPersistTaps: "handled",
           automaticallyAdjustKeyboardInsets: ReactNative.Platform.OS === "ios",
-          children: /* @__PURE__ */ jsxs(import_react_native52.View, {
+          children: /* @__PURE__ */ jsxs(import_react_native53.View, {
             style: styles5.content,
             children: [
               /* @__PURE__ */ jsx(AvatarDecorationPreviews, {
@@ -25645,7 +27571,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                       icon: /* @__PURE__ */ jsx(TableRow.Icon, {
                         source: findAssetId2(asset ? "ic_image_text_channel" : "ic_image")
                       }),
-                      trailing: asset ? /* @__PURE__ */ jsx(import_react_native52.Pressable, {
+                      trailing: asset ? /* @__PURE__ */ jsx(import_react_native53.Pressable, {
                         onPress: () => setAsset(null),
                         hitSlop: 8,
                         style: {
@@ -25691,7 +27617,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             ]
           })
         }),
-        /* @__PURE__ */ jsx(import_react_native52.View, {
+        /* @__PURE__ */ jsx(import_react_native53.View, {
           style: [
             styles5.footer,
             {
@@ -25731,7 +27657,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native52, launchImageLibrary, useSafeAreaInsets2, useNavigation, Parser, useStyles8;
+  var import_react_native53, launchImageLibrary, useSafeAreaInsets2, useNavigation, Parser, useStyles8;
   var init_CreateDecoration = __esm({
     "src/plugins/decor/ui/pages/CreateDecoration.tsx"() {
       "use strict";
@@ -25739,14 +27665,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
       init_metro();
       init_common();
       init_components();
-      import_react_native52 = __toESM(require_react_native());
+      import_react_native53 = __toESM(require_react_native());
       init_constants3();
       init_CurrentUserDecorationsStore();
       init_readFileAsBase64();
@@ -25789,7 +27715,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_metro();
@@ -25855,12 +27781,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       onPress: onPress ? (...args) => hapticFeedbackWrapper(onPress, ...args) : void 0,
       onLongPress: onLongPress ? (...args) => hapticFeedbackWrapper(onLongPress, ...args) : void 0,
       disabled,
-      children: /* @__PURE__ */ jsx(View34, {
+      children: /* @__PURE__ */ jsx(View35, {
         style: [
           styles5.container,
           selected ? styles5.selected : null
         ],
-        children: /* @__PURE__ */ jsx(View34, {
+        children: /* @__PURE__ */ jsx(View35, {
           style: [
             styles5.inner,
             (disabled || lookDisabled) && styles5.disabled
@@ -25870,7 +27796,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var View34, TouchableOpacity2, triggerHapticFeedback2, HapticFeedbackTypes2, useStyles9, hapticFeedbackWrapper;
+  var View35, TouchableOpacity2, triggerHapticFeedback2, HapticFeedbackTypes2, useStyles9, hapticFeedbackWrapper;
   var init_Card = __esm({
     "src/plugins/decor/ui/components/Card.tsx"() {
       "use strict";
@@ -25881,7 +27807,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_styles();
       init_metro();
       init_common();
-      ({ View: View34, TouchableOpacity: TouchableOpacity2 } = ReactNative);
+      ({ View: View35, TouchableOpacity: TouchableOpacity2 } = ReactNative);
       ({ triggerHapticFeedback: triggerHapticFeedback2, HapticFeedbackTypes: HapticFeedbackTypes2 } = findByProps("triggerHapticFeedback"));
       useStyles9 = createStyles((_2) => ({
         container: {
@@ -25955,14 +27881,14 @@ ${pendingInsertLink}` : pendingInsertLink;
     var select = useCurrentUserDecorationsStore((state2) => state2.select);
     var navigation2 = NavigationNative.useNavigation();
     var styles5 = useStyles10();
-    return /* @__PURE__ */ jsxs(View35, {
+    return /* @__PURE__ */ jsxs(View36, {
       children: [
-        /* @__PURE__ */ jsxs(View35, {
+        /* @__PURE__ */ jsxs(View36, {
           children: [
             /* @__PURE__ */ jsx(FormTitle, {
               title: preset.name
             }),
-            preset.description && /* @__PURE__ */ jsx(Text4, {
+            preset.description && /* @__PURE__ */ jsx(Text5, {
               style: [
                 TextStyleSheet2["text-sm/medium"],
                 {
@@ -25985,7 +27911,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               navigation2.pop();
             }
           }),
-          ItemSeparatorComponent: () => /* @__PURE__ */ jsx(View35, {
+          ItemSeparatorComponent: () => /* @__PURE__ */ jsx(View36, {
             style: {
               width: 4
             }
@@ -25999,14 +27925,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var FormTitle, View35, FlatList2, Image14, TextStyleSheet2, Text4, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils2, defaultAvatars;
+  var FormTitle, View36, FlatList2, Image14, TextStyleSheet2, Text5, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils2, defaultAvatars;
   var init_Preset = __esm({
     "src/plugins/decor/ui/components/Preset.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_metro();
@@ -26015,8 +27941,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_CurrentUserDecorationsStore();
       init_DecorationCard();
       ({ FormTitle } = Forms);
-      ({ View: View35, FlatList: FlatList2, Image: Image14 } = ReactNative);
-      ({ TextStyleSheet: TextStyleSheet2, Text: Text4 } = findByProps("TextStyleSheet"));
+      ({ View: View36, FlatList: FlatList2, Image: Image14 } = ReactNative);
+      ({ TextStyleSheet: TextStyleSheet2, Text: Text5 } = findByProps("TextStyleSheet"));
       ({ default: SummarizedIconRow, OverflowCircle } = findByName("SummarizedIconRow", false));
       ({ type: Avatar3 } = findByProps("AvatarSizes"));
       useStyles10 = createStyles((_2) => ({
@@ -26050,14 +27976,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       renderItem: ({ item }) => /* @__PURE__ */ jsx(Preset, {
         preset: item
       }),
-      ListFooterComponent: () => /* @__PURE__ */ jsx(import_react_native53.View, {
+      ListFooterComponent: () => /* @__PURE__ */ jsx(import_react_native54.View, {
         style: {
           height: 18
         }
       })
     });
   }
-  var import_react_native53, FlatList3;
+  var import_react_native54, FlatList3;
   var init_Presets = __esm({
     "src/plugins/decor/ui/pages/Presets.tsx"() {
       "use strict";
@@ -26065,7 +27991,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_common();
-      import_react_native53 = __toESM(require_react_native());
+      import_react_native54 = __toESM(require_react_native());
       init_api2();
       init_Preset();
       ({ FlatList: FlatList3 } = ReactNative);
@@ -26095,14 +28021,14 @@ ${pendingInsertLink}` : pendingInsertLink;
     var isDisabled = !isAuthorized() || loading === null;
     var personalDecorations = decorations.filter((d) => d.presetId === null || d.presetId === void 0);
     var hasPendingDecoration = decorations.some((d) => d.reviewed === false);
-    var decorPreset = presets && selectedDecoration ? presets.find((p) => p.id === selectedDecoration.presetId) : null;
+    var decorPreset = presets && selectedDecoration ? presets.find((p53) => p53.id === selectedDecoration.presetId) : null;
     var loadingTrailing = loading ? () => /* @__PURE__ */ jsx(ActivityIndicator2, {
       size: "small"
     }) : loading === null ? () => /* @__PURE__ */ jsx(TableRow.Icon, {
       source: findAssetId2("ic_warning_24px"),
       variant: "danger"
     }) : void 0;
-    return /* @__PURE__ */ jsxs(View37, {
+    return /* @__PURE__ */ jsxs(View38, {
       style: {
         gap: 24
       },
@@ -26110,14 +28036,14 @@ ${pendingInsertLink}` : pendingInsertLink;
         /* @__PURE__ */ jsx(AvatarDecorationPreviews, {
           pendingAvatarDecoration: selectedDecoration ? discordifyDecoration_default(selectedDecoration) : null
         }),
-        selectedDecoration && /* @__PURE__ */ jsxs(View37, {
+        selectedDecoration && /* @__PURE__ */ jsxs(View38, {
           style: styles5.selectedMetaContainer,
           children: [
-            /* @__PURE__ */ jsx(Text5, {
+            /* @__PURE__ */ jsx(Text6, {
               style: TextStyleSheet3["text-lg/semibold"],
               children: selectedDecoration.alt
             }),
-            decorPreset && /* @__PURE__ */ jsxs(Text5, {
+            decorPreset && /* @__PURE__ */ jsxs(Text6, {
               style: [
                 TextStyleSheet3.eyebrow,
                 styles5.presetLabel
@@ -26128,11 +28054,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 " Preset"
               ]
             }),
-            /* @__PURE__ */ jsxs(Text5, {
+            /* @__PURE__ */ jsxs(Text6, {
               style: TextStyleSheet3["text-md/normal"],
               children: [
                 "Created by ",
-                /* @__PURE__ */ jsx(Pressable5, {
+                /* @__PURE__ */ jsx(Pressable6, {
                   onPress: () => UserStore.getUser(selectedDecoration.authorId) ? showUserProfile({
                     userId: selectedDecoration.authorId
                   }) : UserUtils3.getUser(selectedDecoration.authorId).then(() => showUserProfile({
@@ -26157,7 +28083,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }),
               disabled: isDisabled,
               onPress: () => selectDecoration(isSelected ? null : decoration),
-              trailing: isSelected ? () => /* @__PURE__ */ jsx(Text5, {
+              trailing: isSelected ? () => /* @__PURE__ */ jsx(Text6, {
                 style: [
                   TextStyleSheet3["text-sm/normal"],
                   {
@@ -26180,7 +28106,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }),
               disabled: isDisabled || !selectedDecoration,
               onPress: () => selectDecoration(null),
-              trailing: !selectedDecoration ? () => /* @__PURE__ */ jsx(Text5, {
+              trailing: !selectedDecoration ? () => /* @__PURE__ */ jsx(Text6, {
                 style: [
                   TextStyleSheet3["text-sm/normal"],
                   {
@@ -26223,14 +28149,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var View37, ActivityIndicator2, Pressable5, TextStyleSheet3, Text5, Parser2, showUserProfile, UserUtils3, useStyles11;
+  var View38, ActivityIndicator2, Pressable6, TextStyleSheet3, Text6, Parser2, showUserProfile, UserUtils3, useStyles11;
   var init_DecorationPicker = __esm({
     "src/plugins/decor/ui/components/DecorationPicker.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_metro();
@@ -26244,8 +28170,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_CreateDecoration();
       init_Presets();
       init_AvatarDecorationPreviews();
-      ({ View: View37, ActivityIndicator: ActivityIndicator2, Pressable: Pressable5 } = ReactNative);
-      ({ TextStyleSheet: TextStyleSheet3, Text: Text5 } = findByProps("TextStyleSheet"));
+      ({ View: View38, ActivityIndicator: ActivityIndicator2, Pressable: Pressable6 } = ReactNative);
+      ({ TextStyleSheet: TextStyleSheet3, Text: Text6 } = findByProps("TextStyleSheet"));
       Parser2 = findByProps("parse", "parseToAST");
       ({ showUserProfile } = findByProps("showUserProfile"));
       UserUtils3 = findByProps("getUser", "fetchCurrentUser");
@@ -26274,10 +28200,10 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/decor/ui/pages/Settings.tsx
-  function Settings2() {
+  function Settings3() {
     var isAuthorized = useAuthorizationStore2((state2) => !!state2.token);
     var setToken = useAuthorizationStore2((state2) => state2.setToken);
-    return /* @__PURE__ */ jsxs(import_react_native54.ScrollView, {
+    return /* @__PURE__ */ jsxs(import_react_native55.ScrollView, {
       style: {
         flex: 1
       },
@@ -26326,16 +28252,16 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native54;
+  var import_react_native55;
   var init_Settings2 = __esm({
     "src/plugins/decor/ui/pages/Settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
-      import_react_native54 = __toESM(require_react_native());
+      import_react_native55 = __toESM(require_react_native());
       init_AuthorizationStore2();
       init_showAuthorizationModal();
       init_DecorationPicker();
@@ -26354,7 +28280,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_decor();
       init_metro();
       init_common();
       init_stores();
@@ -26383,7 +28309,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             patches15.push(unsubscribe);
             patches15.push(...subscriptions);
             patches15.push(...subscriptions2);
-            patches15.push(after("getUser", UserStore, (_2, user) => {
+            patches15.push(after27("getUser", UserStore, (_2, user) => {
               var store = useUsersDecorationsStore.getState();
               if (user && store.has(user.id)) {
                 var decoration = store.get(user.id);
@@ -26398,7 +28324,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 user.avatarDecorationData = user.avatarDecoration;
               }
             }));
-            patches15.push(instead("getAvatarDecorationURL", ImageResolver2, (args, orig) => {
+            patches15.push(instead28("getAvatarDecorationURL", ImageResolver2, (args, orig) => {
               var [{ avatarDecoration, canAnimate }] = args;
               if (avatarDecoration?.skuId === SKU_ID) {
                 var parts = avatarDecoration.asset.split("_");
@@ -26411,7 +28337,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }
             }));
             if (AvatarDecorationUtils) {
-              patches15.push(after("isAnimatedAvatarDecoration", AvatarDecorationUtils, ([avatarDecoration]) => {
+              patches15.push(after27("isAnimatedAvatarDecoration", AvatarDecorationUtils, ([avatarDecoration]) => {
                 if (ReactNative.Platform.OS === "ios" && avatarDecoration?.asset?.startsWith("file://")) return true;
               }));
             }
@@ -26423,53 +28349,8 @@ ${pendingInsertLink}` : pendingInsertLink;
           useUsersDecorationsStore.getState().clear();
           useCurrentUserDecorationsStore.getState().clear();
         },
-        settings: Settings2
+        settings: Settings3
       });
-    }
-  });
-
-  // src/api/flux/index.ts
-  var flux_exports = {};
-  __export(flux_exports, {
-    dispatcher: () => dispatcher,
-    injectFluxInterceptor: () => injectFluxInterceptor,
-    intercept: () => intercept
-  });
-  function injectFluxInterceptor() {
-    var cb = (payload) => {
-      for (var intercept2 of intercepts) {
-        var res = intercept2(payload);
-        if (res == null) {
-          continue;
-        } else if (!res) {
-          payload[blockedSym] = true;
-        } else if (typeof res === "object") {
-          Object.assign(payload, res);
-          payload[modifiedSym] = true;
-        }
-      }
-      return blockedSym in payload;
-    };
-    (dispatcher._interceptors ??= []).unshift(cb);
-    return () => dispatcher._interceptors &&= dispatcher._interceptors.filter((v2) => v2 !== cb);
-  }
-  function intercept(cb) {
-    intercepts.push(cb);
-    return () => {
-      intercepts = intercepts.filter((i) => i !== cb);
-    };
-  }
-  var blockedSym, modifiedSym, dispatcher, intercepts;
-  var init_flux = __esm({
-    "src/api/flux/index.ts"() {
-      "use strict";
-      init_asyncIteratorSymbol();
-      init_promiseAllSettled();
-      init_common();
-      blockedSym = /* @__PURE__ */ Symbol.for("rain.flux.blocked");
-      modifiedSym = /* @__PURE__ */ Symbol.for("rain.flux.modified");
-      dispatcher = FluxDispatcher;
-      intercepts = [];
     }
   });
 
@@ -26492,7 +28373,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(react_exports, {
     jsx: () => jsx_exports
   });
-  var init_react2 = __esm({
+  var init_react3 = __esm({
     "src/api/react/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -26516,12 +28397,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_debug();
       init_flux();
       init_native();
       init_patcher();
-      init_react2();
+      init_react3();
     }
   });
 
@@ -26620,6 +28501,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|expressionutils
+  var p27, after28, before29, instead29;
+  var init_patcher_expressionutils = __esm({
+    "whose-code:@api/patcher|expressionutils"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p27 = patcherFor("expressionutils");
+      after28 = p27.after;
+      before29 = p27.before;
+      instead29 = p27.instead;
+    }
+  });
+
   // src/plugins/expressionutils/modules.ts
   var Surrogates, LazyActionSheet2, MediaModalUtils, Emojis, BottomSheetFlatList, GuildIcon, GuildIconSizes, downloadMediaAsset;
   var init_modules3 = __esm({
@@ -26646,7 +28541,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     useExpressionUtilsSettings: () => useExpressionUtilsSettings
   });
   var useExpressionUtilsSettings, expressionUtilsSettings;
-  var init_storage17 = __esm({
+  var init_storage18 = __esm({
     "src/plugins/expressionutils/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -26772,12 +28667,12 @@ ${pendingInsertLink}` : pendingInsertLink;
     var guildsRaw = GuildStore?.getGuilds?.() ?? {};
     var guilds = Object.values(guildsRaw).filter((guild) => PermissionsStore?.can(permission, guild)).sort((a, b3) => a.name?.localeCompare?.(b3.name));
     return /* @__PURE__ */ jsx(ActionSheet, {
-      children: /* @__PURE__ */ jsxs(import_react_native55.ScrollView, {
+      children: /* @__PURE__ */ jsxs(import_react_native56.ScrollView, {
         contentContainerStyle: {
           gap: 0
         },
         children: [
-          /* @__PURE__ */ jsxs(import_react_native55.View, {
+          /* @__PURE__ */ jsxs(import_react_native56.View, {
             style: {
               flexDirection: "row",
               alignItems: "center",
@@ -26809,7 +28704,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               })
             ]
           }),
-          /* @__PURE__ */ jsx(import_react_native55.View, {
+          /* @__PURE__ */ jsx(import_react_native56.View, {
             style: {
               paddingHorizontal: 16,
               paddingBottom: 8
@@ -26821,7 +28716,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               placeholder: "Emoji name"
             })
           }),
-          guilds.length === 0 ? /* @__PURE__ */ jsx(import_react_native55.View, {
+          guilds.length === 0 ? /* @__PURE__ */ jsx(import_react_native56.View, {
             style: {
               padding: 16
             },
@@ -26845,7 +28740,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       emoji
     });
   }
-  var import_react29, import_react_native55, ActionSheetCloseButton, TableRowGroup4;
+  var import_react29, import_react_native56, ActionSheetCloseButton, TableRowGroup4;
   var init_AddToServerActionSheet = __esm({
     "src/plugins/expressionutils/ui/sheets/AddToServerActionSheet.tsx"() {
       "use strict";
@@ -26858,7 +28753,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react29 = __toESM(require_react());
-      import_react_native55 = __toESM(require_react_native());
+      import_react_native56 = __toESM(require_react_native());
       init_AddToServerRow();
       ({ ActionSheetCloseButton } = findByProps("ActionSheetCloseButton"));
       ({ TableRowGroup: TableRowGroup4 } = findByProps("TableRow"));
@@ -26965,14 +28860,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_common();
       init_components();
       init_modules3();
-      init_storage17();
+      init_storage18();
       init_AddToServerActionSheet();
     }
   });
 
   // src/plugins/expressionutils/patchMessageEmojiActionSheet.ts
   function patchSheet2(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after28(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src) return;
       var emoji = {
@@ -26994,7 +28889,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       }
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      var unpatchView = after("type", view, (_2, component) => {
+      var unpatchView = after28("type", view, (_2, component) => {
         var isButton = (c2) => c2?.type?.name === "Button";
         var buttonsContainer = findInReactTree(component, (c2) => Array.isArray(c2) && c2.some(isButton));
         if (buttonsContainer) {
@@ -27025,21 +28920,21 @@ ${pendingInsertLink}` : pendingInsertLink;
     if (!LazyActionSheet8) return () => {
     };
     var patches34 = [];
-    var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+    var unpatchLazy = before29("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
       if (![
         "MessageEmojiActionSheet",
         "MessageCustomEmojiActionSheet"
       ].includes(name)) return;
       unpatchLazy();
       lazySheet.then((module) => {
-        patches34.push(after("default", module, (_2, res) => {
+        patches34.push(after28("default", module, (_2, res) => {
           patches34.push(patchSheet2("type", res, true));
         }));
       });
     });
     return () => {
       unpatchLazy();
-      patches34.forEach((p) => p?.());
+      patches34.forEach((p53) => p53?.());
     };
   }
   var init_patchMessageEmojiActionSheet = __esm({
@@ -27047,7 +28942,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_expressionutils();
       init_findInReactTree();
       init_metro();
       init_common();
@@ -27127,7 +29022,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     });
   }
   var import_react30, settings_default5;
-  var init_settings16 = __esm({
+  var init_settings17 = __esm({
     "src/plugins/expressionutils/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -27135,14 +29030,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_components();
       import_react30 = __toESM(require_react());
-      init_storage17();
+      init_storage18();
       settings_default5 = ExpressionUtilsSettings;
     }
   });
 
   // src/plugins/expressionutils/stickerutils.ts
   function patchStickerActionSheet() {
-    return instead("type", StickerDetailSheet, (componentArgs, original) => {
+    return instead29("type", StickerDetailSheet, (componentArgs, original) => {
       var res = original(...componentArgs);
       var props = componentArgs?.[0] ?? {};
       var sticker = props.sticker ?? props.renderableSticker?.sticker ?? props.renderableSticker;
@@ -27154,7 +29049,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var url2 = `https://discord.com/stickers/${stickerId}.png`;
       var favoritedStickers = UserSettingsProtoStore.frecencyWithoutFetchingLatest?.favoriteStickers?.stickerIds;
       var isFavorited = !!favoritedStickers?.find((s) => s === stickerId);
-      var settings3 = (init_storage17(), __toCommonJS(storage_exports)).useExpressionUtilsSettings.getState();
+      var settings3 = (init_storage18(), __toCommonJS(storage_exports)).useExpressionUtilsSettings.getState();
       var isInStickerGuild = sticker.guild_id ? GuildStore.getGuild(sticker.guild_id) !== void 0 : true;
       var buttons = [
         settings3.showFavoriteButton && isInStickerGuild && {
@@ -27224,7 +29119,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_expressionutils();
       init_toasts();
       init_metro();
       init_common();
@@ -27244,7 +29139,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(expressionutils_exports, {
     default: () => expressionutils_default
   });
-  var unpatches7, expressionutils_default;
+  var unpatches8, expressionutils_default;
   var init_expressionutils = __esm({
     "src/plugins/expressionutils/index.ts"() {
       "use strict";
@@ -27256,9 +29151,9 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_plugins3();
       init_Developers();
       init_patchMessageEmojiActionSheet();
-      init_settings16();
+      init_settings17();
       init_stickerutils();
-      unpatches7 = [];
+      unpatches8 = [];
       expressionutils_default = definePlugin({
         name: "ExpressionUtils",
         description: "Manage emojis and stickers with ease. Adds context menu options to emojis and stickers.",
@@ -27273,20 +29168,34 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             try {
               var unpatch6 = patchMessageEmojiActionSheet();
-              unpatches7.push(unpatch6);
+              unpatches8.push(unpatch6);
               var stickerUnpatch = patchStickerActionSheet();
-              unpatches7.push(stickerUnpatch);
+              unpatches8.push(stickerUnpatch);
             } catch (e) {
               console.error("[ExpressionUtils] Plugin initialization error:", e);
             }
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches7) unpatch6();
-          unpatches7.length = 0;
+          for (var unpatch6 of unpatches8) unpatch6();
+          unpatches8.length = 0;
         },
         settings: settings_default5
       });
+    }
+  });
+
+  // whose-code:@api/patcher|fakenitro
+  var p28, after29, before30, instead30;
+  var init_patcher_fakenitro = __esm({
+    "whose-code:@api/patcher|fakenitro"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p28 = patcherFor("fakenitro");
+      after29 = p28.after;
+      before30 = p28.before;
+      instead30 = p28.instead;
     }
   });
 
@@ -27306,7 +29215,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function getPatches() {
     return [
-      after("getOfficialAlternateIcons", iconConstants, (_2, ret) => {
+      after29("getOfficialAlternateIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27315,7 +29224,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getLimitedAlternateIcons", iconConstants, (_2, ret) => {
+      after29("getLimitedAlternateIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27324,7 +29233,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getIcons", iconConstants, (_2, ret) => {
+      after29("getIcons", iconConstants, (_2, ret) => {
         return ret.map((icon) => {
           icon = ensureIconName(icon);
           return {
@@ -27333,14 +29242,14 @@ ${pendingInsertLink}` : pendingInsertLink;
           };
         });
       }),
-      after("getIconById", iconConstants, (_2, ret) => {
+      after29("getIconById", iconConstants, (_2, ret) => {
         if (ret) {
           ret = ensureIconName(ret);
           ret.isPremium = false;
         }
         return ret;
       }),
-      after("getDefaultIcon", iconConstants, (_2, ret) => {
+      after29("getDefaultIcon", iconConstants, (_2, ret) => {
         if (ret) {
           ret = ensureIconName(ret);
           ret.isPremium = false;
@@ -27355,7 +29264,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       iconConstants = findByProps("getOfficialAlternateIcons", "getLimitedAlternateIcons");
     }
@@ -27368,12 +29277,12 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function getPatches2() {
     return [
-      instead("getEmojiUnavailableReason", emojiUtils, (args, origFunc) => {
+      instead30("getEmojiUnavailableReason", emojiUtils, (args, origFunc) => {
         if (getCurrentUser?.().premiumType !== null) return origFunc(...args);
         if (BYPASSABLE.includes(args[0]?.intention)) return null;
         return origFunc(...args);
       }),
-      after("getEmojiUnavailableReasons", emojiUtils, (args) => {
+      after29("getEmojiUnavailableReasons", emojiUtils, (args) => {
         if (getCurrentUser?.().premiumType !== null) return;
         if (BYPASSABLE.includes(args[0]?.intention)) {
           return {
@@ -27385,13 +29294,13 @@ ${pendingInsertLink}` : pendingInsertLink;
         }
         return;
       }),
-      after("isEmojiPremiumLocked", emojiUtils, (args, result) => {
+      after29("isEmojiPremiumLocked", emojiUtils, (args, result) => {
         if (getCurrentUser?.().premiumType !== null) return;
         if (result === true && BYPASSABLE.includes(args[0]?.intention)) return false;
         return;
       }),
       // sticker patch credits: https://github.com/aliernfrog/vd-plugins/blob/master/plugins/FreeStickers/src/patches/nitro.ts
-      instead(nitroInfo.canUseCustomStickersEverywhere ? "canUseCustomStickersEverywhere" : "canUseStickersEverywhere", nitroInfo, (args, orig) => {
+      instead30(nitroInfo.canUseCustomStickersEverywhere ? "canUseCustomStickersEverywhere" : "canUseStickersEverywhere", nitroInfo, (args, orig) => {
         return patchNitro(orig, args);
       })
     ];
@@ -27402,7 +29311,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       init_stores();
       nitroInfo = findByProps("canUseEmojisEverywhere");
@@ -27419,7 +29328,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function getPatches3() {
     var canUse = findByProps("canUseClientThemes");
     return [
-      instead("canUseClientThemes", canUse, () => true)
+      instead30("canUseClientThemes", canUse, () => true)
     ];
   }
   var init_nitroThemes = __esm({
@@ -27427,19 +29336,19 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
     }
   });
 
   // src/plugins/fakenitro/patches/removeGetNitroButton.ts
   function patchSheet3(funcName, sheetModule, once) {
-    var unpatch6 = after(funcName, sheetModule, (args, res) => {
+    var unpatch6 = after29(funcName, sheetModule, (args, res) => {
       var emojiNode = args[0]?.emojiNode;
       if (!emojiNode?.src) return;
       var view = res?.props?.children?.props?.children;
       if (!view) return;
-      var unpatchView = after("type", view, (_2, component) => {
+      var unpatchView = after29("type", view, (_2, component) => {
         var isButton = (c2) => c2?.type?.name === "Button";
         var isGetNitro = (c2) => typeof c2?.props?.text === "string" && c2.props.text.toLowerCase().includes("nitro") || typeof c2?.props?.children === "string" && c2.props.children.toLowerCase().includes("nitro");
         var buttonsContainer = findInReactTree(component, (c2) => Array.isArray(c2) && c2.some(isButton));
@@ -27472,21 +29381,21 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (!LazyActionSheet8) return () => {
         };
         var patches34 = [];
-        var unpatchLazy = before("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
+        var unpatchLazy = before30("openLazy", LazyActionSheet8, ([lazySheet, name]) => {
           if (![
             "MessageEmojiActionSheet",
             "MessageCustomEmojiActionSheet"
           ].includes(name)) return;
           unpatchLazy();
           lazySheet.then((module) => {
-            patches34.push(after("default", module, (_2, res) => {
+            patches34.push(after29("default", module, (_2, res) => {
               patches34.push(patchSheet3("type", res, true));
             }));
           });
         });
         return () => {
           unpatchLazy();
-          patches34.forEach((p) => p?.());
+          patches34.forEach((p53) => p53?.());
         };
       })()
     ];
@@ -27496,7 +29405,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_findInReactTree();
       init_metro();
     }
@@ -27504,7 +29413,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/fakenitro/storage.ts
   var useFakeNitroSettings, fakenitroSettings;
-  var init_storage18 = __esm({
+  var init_storage19 = __esm({
     "src/plugins/fakenitro/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -27512,7 +29421,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_storage();
       init_esm();
       init_middleware();
-      useFakeNitroSettings = create2()(persist((set) => ({
+      useFakeNitroSettings = create2()(persist((set2) => ({
         emojiSize: 48,
         hyperLink: true,
         stickerHyperLink: true,
@@ -27524,11 +29433,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         hidePremiumRestoreSubscription: false,
         hideQuests: false,
         _hasHydrated: false,
-        updateSettings: (newSettings) => set((state2) => ({
+        updateSettings: (newSettings) => set2((state2) => ({
           ...state2,
           ...newSettings
         })),
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -27587,7 +29496,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_stores();
-      init_storage18();
+      init_storage19();
       ({ getCustomEmojiById: getCustomEmojiById2 } = EmojiStore);
       ({ getGuildId } = SelectedGuildStore);
       hasEmotesRegex = /<a?:(\w+):(\d+)>/i;
@@ -27597,11 +29506,11 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/fakenitro/patches/sendMessage.ts
   function getPatches5() {
     var patches34 = [
-      before("sendMessage", messageModule, (args) => {
+      before30("sendMessage", messageModule, (args) => {
         if (getCurrentUser2?.().premiumType === null) modifyIfNeeded(args[1]);
       }),
       // inspired by https://github.com/aliernfrog/vd-plugins/blob/3ee3eac528cd2ef7222d444516d4b4c3e80b6c6f/plugins/FreeStickers/src/patches/message.ts
-      instead("sendStickers", messageModule, (args, origFunc) => {
+      instead30("sendStickers", messageModule, (args, origFunc) => {
         if (getCurrentUser2?.().premiumType !== null) return origFunc(...args);
         var sticker = getStickerById2(args[1]);
         logger.log(sticker);
@@ -27617,7 +29526,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     ];
     if (uploadModule?.uploadLocalFiles !== void 0) {
-      patches34.push(before("uploadLocalFiles", uploadModule, (args) => {
+      patches34.push(before30("uploadLocalFiles", uploadModule, (args) => {
         if (getCurrentUser2?.().premiumType === null) modifyIfNeeded(args[0].parsedMessage);
       }));
     }
@@ -27629,11 +29538,11 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_logger();
       init_metro();
       init_stores();
-      init_storage18();
+      init_storage19();
       init_utils3();
       messageModule = findByProps("sendMessage", "receiveMessage");
       uploadModule = findByProps("uploadLocalFiles");
@@ -27645,8 +29554,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/fakenitro/patches/stickerSendability.ts
   function getPatches6() {
     return [
-      instead("getStickerSendability", stickerUtils, () => SENDABLE),
-      instead("isSendableSticker", stickerUtils, () => true)
+      instead30("getStickerSendability", stickerUtils, () => SENDABLE),
+      instead30("isSendableSticker", stickerUtils, () => true)
     ];
   }
   var stickerUtils, SENDABLE;
@@ -27655,7 +29564,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       stickerUtils = findByProps("getStickerSendability", "isSendableSticker");
       SENDABLE = stickerUtils.StickerSendability?.SENDABLE ?? 0;
@@ -27670,8 +29579,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   function getPatches7() {
     if (!PremiumUtils) return [];
     return [
-      instead("canUseHighVideoUploadQuality", PremiumUtils, (args, orig) => patchPremium(orig, args)),
-      instead("canStreamQuality", PremiumUtils, (args, orig) => patchPremium(orig, args))
+      instead30("canUseHighVideoUploadQuality", PremiumUtils, (args, orig) => patchPremium(orig, args)),
+      instead30("canStreamQuality", PremiumUtils, (args, orig) => patchPremium(orig, args))
     ];
   }
   var PremiumUtils, getCurrentUser3;
@@ -27680,7 +29589,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_fakenitro();
       init_metro();
       init_stores();
       PremiumUtils = findByProps("canUseHighVideoUploadQuality", "canStreamQuality");
@@ -27689,8 +29598,8 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/fakenitro/settings.tsx
-  var import_react_native56, TableSwitchRow4, TableRadioGroup3, TableRadioRow3, TableRowGroup5, Stack4, sizeOptions, previewUri, settings_default6;
-  var init_settings17 = __esm({
+  var import_react_native57, TableSwitchRow4, TableRadioGroup3, TableRadioRow3, TableRowGroup5, Stack4, sizeOptions, previewUri, settings_default6;
+  var init_settings18 = __esm({
     "src/plugins/fakenitro/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -27698,8 +29607,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_metro();
       init_common();
-      import_react_native56 = __toESM(require_react_native());
-      init_storage18();
+      import_react_native57 = __toESM(require_react_native());
+      init_storage19();
       ({ TableSwitchRow: TableSwitchRow4, TableRadioGroup: TableRadioGroup3, TableRadioRow: TableRadioRow3, TableRowGroup: TableRowGroup5 } = findByProps("TableRow"));
       ({ Stack: Stack4 } = findByProps("Stack"));
       sizeOptions = {
@@ -27714,7 +29623,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       settings_default6 = (() => {
         var settings3 = useFakeNitroSettings();
         var { updateSettings } = settings3;
-        return /* @__PURE__ */ jsx(import_react_native56.ScrollView, {
+        return /* @__PURE__ */ jsx(import_react_native57.ScrollView, {
           style: {
             flex: 1
           },
@@ -27800,7 +29709,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_sendMessage();
       init_stickerSendability();
       init_streamQuality();
-      init_settings17();
+      init_settings18();
       patches16 = [];
       fakenitro_default = definePlugin({
         name: "FakeNitro",
@@ -27830,6 +29739,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         },
         settings: settings_default6
       });
+    }
+  });
+
+  // whose-code:@api/patcher|favouriteanything
+  var p29, after30, before31, instead31;
+  var init_patcher_favouriteanything = __esm({
+    "whose-code:@api/patcher|favouriteanything"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p29 = patcherFor("favouriteanything");
+      after30 = p29.after;
+      before31 = p29.before;
+      instead31 = p29.instead;
     }
   });
 
@@ -27872,7 +29795,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     try {
       var favModule = findByProps("addFavoriteGIF");
       if (!favModule) return;
-      unpatchAddFavorite = after("addFavoriteGIF", favModule, (args) => {
+      unpatchAddFavorite = after30("addFavoriteGIF", favModule, (args) => {
         try {
           var data2 = args[0];
           if (!data2 || typeof data2 !== "object") return;
@@ -27939,7 +29862,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_favouriteanything();
       init_logger();
       init_metro();
       init_wrappers();
@@ -27974,7 +29897,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         version: "1.0.0",
         start() {
           try {
-            unpatchGIFFavButton = instead("type", GIFFavButton, (args, original) => {
+            unpatchGIFFavButton = instead31("type", GIFFavButton, (args, original) => {
               try {
                 var props = args?.[0] ?? {};
                 if (props?.source && !props.source.isGIFV) {
@@ -28007,6 +29930,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|filesizeonpicker
+  var p30, after31, before32, instead32;
+  var init_patcher_filesizeonpicker = __esm({
+    "whose-code:@api/patcher|filesizeonpicker"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p30 = patcherFor("filesizeonpicker");
+      after31 = p30.after;
+      before32 = p30.before;
+      instead32 = p30.instead;
     }
   });
 
@@ -28085,17 +30022,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       url2
     ]);
     if (loading) {
-      return /* @__PURE__ */ jsx(import_react_native57.Text, {
+      return /* @__PURE__ */ jsx(import_react_native58.Text, {
         style,
         children: "..."
       });
     }
-    return /* @__PURE__ */ jsx(import_react_native57.Text, {
+    return /* @__PURE__ */ jsx(import_react_native58.Text, {
       style,
       children: size
     });
   }
-  var import_react32, import_react_native57, sizeCache;
+  var import_react32, import_react_native58, sizeCache;
   var init_SizeTag = __esm({
     "src/plugins/filesizeonpicker/SizeTag.tsx"() {
       "use strict";
@@ -28105,7 +30042,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_modules();
       import_react32 = __toESM(require_react());
-      import_react_native57 = __toESM(require_react_native());
+      import_react_native58 = __toESM(require_react_native());
       init_utils4();
       sizeCache = {};
     }
@@ -28116,20 +30053,20 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(filesizeonpicker_exports, {
     default: () => filesizeonpicker_default
   });
-  var import_react_native58, unpatch2, filesizeonpicker_default;
+  var import_react_native59, unpatch2, filesizeonpicker_default;
   var init_filesizeonpicker = __esm({
     "src/plugins/filesizeonpicker/index.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_filesizeonpicker();
       init_utils();
       init_metro();
       init_common();
       init_plugins3();
       init_Developers();
-      import_react_native58 = __toESM(require_react_native());
+      import_react_native59 = __toESM(require_react_native());
       init_SizeTag();
       filesizeonpicker_default = definePlugin({
         name: "FileSizeOnPicker",
@@ -28141,7 +30078,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "filesizeonpicker",
         version: "1.0.0",
         start() {
-          var styles5 = import_react_native58.StyleSheet.create({
+          var styles5 = import_react_native59.StyleSheet.create({
             sizeTagWrapper: {
               position: "relative"
             },
@@ -28162,10 +30099,10 @@ ${pendingInsertLink}` : pendingInsertLink;
             }
           });
           var PressableModule = findByDisplayName("Pressable", false) ?? findByDisplayName("Pressable");
-          var Pressable9 = PressableModule?.default ?? PressableModule;
-          if (!Pressable9) return;
-          var target = Pressable9.type ? Pressable9 : Pressable9.default ?? Pressable9;
-          unpatch2 = before("type", target, (args) => {
+          var Pressable11 = PressableModule?.default ?? PressableModule;
+          if (!Pressable11) return;
+          var target = Pressable11.type ? Pressable11 : Pressable11.default ?? Pressable11;
+          unpatch2 = before32("type", target, (args) => {
             if (!args || !args[0]) return;
             var [props] = args;
             if (!props) return;
@@ -28185,11 +30122,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 } else {
                   return;
                 }
-                props.children = /* @__PURE__ */ jsxs(import_react_native58.View, {
+                props.children = /* @__PURE__ */ jsxs(import_react_native59.View, {
                   style: styles5.sizeTagWrapper,
                   children: [
                     props.originalChildren,
-                    /* @__PURE__ */ jsx(import_react_native58.View, {
+                    /* @__PURE__ */ jsx(import_react_native59.View, {
                       style: styles5.sizeTag,
                       children: /* @__PURE__ */ jsx(SizeTag, {
                         url: fileUrl,
@@ -28210,9 +30147,23 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|globalbadges
+  var p31, after32, before33, instead33;
+  var init_patcher_globalbadges = __esm({
+    "whose-code:@api/patcher|globalbadges"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p31 = patcherFor("globalbadges");
+      after32 = p31.after;
+      before33 = p31.before;
+      instead33 = p31.instead;
+    }
+  });
+
   // src/plugins/globalbadges/storage.ts
   var useCustomBadgesSettings, customBadgesSettings;
-  var init_storage19 = __esm({
+  var init_storage20 = __esm({
     "src/plugins/globalbadges/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -28250,7 +30201,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         [key]: value
       });
     };
-    return /* @__PURE__ */ jsx(import_react_native59.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native60.ScrollView, {
       children: /* @__PURE__ */ jsxs(Stack, {
         style: {
           paddingVertical: 24,
@@ -28381,16 +30332,16 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native59;
-  var init_settings18 = __esm({
+  var import_react_native60;
+  var init_settings19 = __esm({
     "src/plugins/globalbadges/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native59 = __toESM(require_react_native());
-      init_storage19();
+      import_react_native60 = __toESM(require_react_native());
+      init_storage20();
     }
   });
 
@@ -28464,7 +30415,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_storage19();
+      init_storage20();
       GlobalBadges = {};
       serviceMap = {
         badgevault: "BadgeVault",
@@ -28504,13 +30455,13 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_globalbadges();
       init_jsx();
       init_metro();
       init_plugins3();
       init_Developers();
-      init_settings18();
-      init_storage19();
+      init_settings19();
+      init_storage20();
       init_utils5();
       useBadgesModule2 = findByNameLazy("useBadges", false);
       REFRESH_INTERVAL = 1e3 * 60 * 30;
@@ -28548,7 +30499,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }
             });
-            patches17.push(after("default", useBadgesModule2, ([user], result) => {
+            patches17.push(after32("default", useBadgesModule2, ([user], result) => {
               if (!user) return;
               var { userId } = user;
               var badges = GlobalBadges[userId];
@@ -28589,9 +30540,23 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|hideblockedandignoredmessages
+  var p32, after33, before34, instead34;
+  var init_patcher_hideblockedandignoredmessages = __esm({
+    "whose-code:@api/patcher|hideblockedandignoredmessages"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p32 = patcherFor("hideblockedandignoredmessages");
+      after33 = p32.after;
+      before34 = p32.before;
+      instead34 = p32.instead;
+    }
+  });
+
   // src/plugins/hideblockedandignoredmessages/storage.ts
   var useHideBlockedAndIgnoredMessagesSettings, hideblockedandignoredmessagesSettings;
-  var init_storage20 = __esm({
+  var init_storage21 = __esm({
     "src/plugins/hideblockedandignoredmessages/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -28608,7 +30573,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/hideblockedandignoredmessages/patches/hidemessages.ts
   function getPatches8() {
     return [
-      before("dispatch", FluxDispatcher, ([event]) => {
+      before34("dispatch", FluxDispatcher, ([event]) => {
         if (event.type === "LOAD_MESSAGES_SUCCESS") {
           event.messages = event.messages.filter((msg) => !filterReplies(msg));
         }
@@ -28618,7 +30583,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
         }
       }),
-      before("generate", RowManager3.prototype, ([data2]) => {
+      before34("generate", RowManager3.prototype, ([data2]) => {
         if (filterReplies(data2.message)) {
           data2.renderContentOnly = true;
           data2.message.content = null;
@@ -28640,10 +30605,10 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_hideblockedandignoredmessages();
       init_metro();
       init_common();
-      init_storage20();
+      init_storage21();
       RowManager3 = findByName("RowManager");
       ({ isBlocked, isIgnored } = findByProps("isBlocked", "isIgnored"));
       isFilteredUser = (id) => {
@@ -28663,9 +30628,9 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/hideblockedandignoredmessages/settings.tsx
-  function Settings3() {
+  function Settings4() {
     var settings3 = useHideBlockedAndIgnoredMessagesSettings();
-    return /* @__PURE__ */ jsx(import_react_native60.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native61.ScrollView, {
       style: {
         flex: 1
       },
@@ -28675,7 +30640,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           paddingHorizontal: 12
         },
         spacing: 24,
-        children: /* @__PURE__ */ jsx(import_react_native60.View, {
+        children: /* @__PURE__ */ jsx(import_react_native61.View, {
           children: /* @__PURE__ */ jsxs(TableRowGroup, {
             title: "HideBlockedAndIgnoredMessages",
             children: [
@@ -28707,16 +30672,16 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native60;
-  var init_settings19 = __esm({
+  var import_react_native61;
+  var init_settings20 = __esm({
     "src/plugins/hideblockedandignoredmessages/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native60 = __toESM(require_react_native());
-      init_storage20();
+      import_react_native61 = __toESM(require_react_native());
+      init_storage21();
     }
   });
 
@@ -28734,7 +30699,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_plugins3();
       init_Developers();
       init_hidemessages();
-      init_settings19();
+      init_settings20();
       patches18 = [];
       hideblockedandignoredmessages_default = definePlugin({
         name: "HideBlockedAndIgnoredMessages",
@@ -28753,8 +30718,22 @@ ${pendingInsertLink}` : pendingInsertLink;
           for (var unpatch6 of patches18) unpatch6();
           patches18.length = 0;
         },
-        settings: Settings3
+        settings: Settings4
       });
+    }
+  });
+
+  // whose-code:@api/patcher|hidecallbuttons
+  var p33, after34, before35, instead35;
+  var init_patcher_hidecallbuttons = __esm({
+    "whose-code:@api/patcher|hidecallbuttons"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p33 = patcherFor("hidecallbuttons");
+      after34 = p33.after;
+      before35 = p33.before;
+      instead35 = p33.instead;
     }
   });
 
@@ -28810,7 +30789,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/hidecallbuttons/storage.ts
   var useHideCallButtonsSettings, hidecallbuttonsSettings;
-  var init_storage21 = __esm({
+  var init_storage22 = __esm({
     "src/plugins/hidecallbuttons/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -28828,15 +30807,15 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/hidecallbuttons/settings.tsx
   var TableRow2, TableSwitchRow5, TableRowGroup6, Stack5, settings_default7;
-  var init_settings20 = __esm({
+  var init_settings21 = __esm({
     "src/plugins/hidecallbuttons/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
-      init_storage21();
+      init_storage22();
       ({ TableRow: TableRow2, TableSwitchRow: TableSwitchRow5, TableRowGroup: TableRowGroup6 } = findByProps("TableRow"));
       ({ Stack: Stack5 } = findByProps("Stack"));
       settings_default7 = (() => {
@@ -28941,16 +30920,16 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_hidecallbuttons();
       init_storage();
       init_lib();
       init_cyrb64();
       init_metro();
       init_plugins3();
       init_Developers();
-      init_settings20();
-      init_storage21();
+      init_settings21();
+      init_storage22();
       patches19 = [];
       find = (filter) => {
         return metro_exports.findExports(metro_exports.factories.createSimpleFilter(filter, cyrb64Hash(new Error().stack)));
@@ -28980,7 +30959,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             var PrivateChannelButtons = find((x2) => x2?.type?.name === "PrivateChannelButtons");
             var VideoButton = findByName("VideoButton", false);
             if (UserProfileActions !== void 0) {
-              patches19.push(after("default", UserProfileActions, (_2, component) => {
+              patches19.push(after34("default", UserProfileActions, (_2, component) => {
                 if (!hidecallbuttonsSettings.upHideVideoButton && !hidecallbuttonsSettings.upHideVoiceButton) return;
                 var buttons = component?.props?.children?.props?.children[1]?.props?.children;
                 if (buttons === void 0) buttons = component?.props?.children[1]?.props?.children;
@@ -29003,17 +30982,17 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }));
             }
-            patches19.push(after("default", SimplifiedUserProfileContactButtons, (_2, component) => {
+            patches19.push(after34("default", SimplifiedUserProfileContactButtons, (_2, component) => {
               var buttons = component?.props?.children;
               if (buttons === void 0) return;
               if (hidecallbuttonsSettings.upHideVoiceButton) delete buttons[1];
               if (hidecallbuttonsSettings.upHideVideoButton) delete buttons[2];
             }));
-            patches19.push(instead("default", VideoButton, (args, orig) => {
+            patches19.push(instead35("default", VideoButton, (args, orig) => {
               if (hidecallbuttonsSettings.hideVCVideoButton) return;
               return orig.apply(this, args);
             }));
-            patches19.push(after("type", PrivateChannelButtons, (_2, component) => {
+            patches19.push(after34("type", PrivateChannelButtons, (_2, component) => {
               if (!hidecallbuttonsSettings.dmHideCallButton && !hidecallbuttonsSettings.dmHideVideoButton) return;
               var buttons = component?.props?.children;
               if (buttons === void 0) return;
@@ -29041,7 +31020,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/jumptotop/storage.ts
   var useJumpToTopSettings, jumpToTopSettings;
-  var init_storage22 = __esm({
+  var init_storage23 = __esm({
     "src/plugins/jumptotop/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -29056,7 +31035,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/jumptotop/components/settings.tsx
-  function Settings4() {
+  function Settings5() {
     var settings3 = useJumpToTopSettings();
     return /* @__PURE__ */ jsx(Stack, {
       style: {
@@ -29095,14 +31074,28 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var init_settings21 = __esm({
+  var init_settings22 = __esm({
     "src/plugins/jumptotop/components/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      init_storage22();
+      init_storage23();
+    }
+  });
+
+  // whose-code:@api/patcher|jumptotop
+  var p34, after35, before36, instead36;
+  var init_patcher_jumptotop = __esm({
+    "whose-code:@api/patcher|jumptotop"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p34 = patcherFor("jumptotop");
+      after35 = p34.after;
+      before36 = p34.before;
+      instead36 = p34.instead;
     }
   });
 
@@ -29200,19 +31193,19 @@ ${pendingInsertLink}` : pendingInsertLink;
   }
   function patchActionSheets() {
     var patches34 = [];
-    patches34.push(after("default", ForumPostLongPressActionSheet, ([{ thread }], ret) => {
+    patches34.push(after35("default", ForumPostLongPressActionSheet, ([{ thread }], ret) => {
       if (!jumpToTopSettings.actionSheets || ret[SYM_PATCHED]) return;
       var actions = findActionGroups(ret);
       if (!actions) return;
       actions.unshift(buildJumpToTopRow(() => jumpToTopOfForum(thread.guild_id, thread.id)));
       ret[SYM_PATCHED] = true;
     }));
-    patches34.push(after("default", ChannelLongPressActionSheet, (_2, ret) => {
+    patches34.push(after35("default", ChannelLongPressActionSheet, (_2, ret) => {
       if (!jumpToTopSettings.actionSheets || ret?.[SYM_PATCHED]) return;
       var channel = ret?.props?.channel;
       if (!channel) return;
       if (!allowedChannelTypes.includes(channel.type)) return;
-      patches34.push(after("type", ret, (_3, component) => {
+      patches34.push(after35("type", ret, (_3, component) => {
         var actions = findActionGroups(component);
         if (!actions) return;
         actions.unshift(buildJumpToTopRow(() => jumpToTopOfDifferentChannel(channel.guild_id ?? "@me", channel.id)));
@@ -29230,13 +31223,13 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_jumptotop();
       init_utils();
       init_metro();
       init_components();
       init_UpsideDown();
-      init_storage22();
+      init_storage23();
       init_utils6();
       ForumPostLongPressActionSheet = findByName("ForumPostLongPressActionSheet", false);
       ChannelLongPressActionSheet = findByName("ChannelLongPressActionSheet", false);
@@ -29307,7 +31300,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
       init_utils6();
       init_UpsideDown();
@@ -29320,7 +31313,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/jumptotop/patches/jumptopresent.tsx
   function patchJumpToPresent() {
-    return after("default", JumpToPresentModule, ([{ channelId }], original) => {
+    return after35("default", JumpToPresentModule, ([{ channelId }], original) => {
       if (original == null || original[SYM_PATCHED2]) return;
       var JumpToPresentButton = original.props?.children;
       if (!isJumpToPresentButton(JumpToPresentButton)) return;
@@ -29371,14 +31364,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_jumptotop();
       init_metro();
       init_common();
       init_stores();
       init_JumpToTopButton();
       init_OldButtons();
-      init_storage22();
+      init_storage23();
       init_utils6();
       JumpToPresentModule = findByName("JumpToPresentButton", false);
       Design = findByProps("Stack", "Button", "Text");
@@ -29401,7 +31394,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_plugins3();
       init_Developers();
-      init_settings21();
+      init_settings22();
       init_actionsheets();
       init_jumptopresent();
       patches20 = [];
@@ -29413,7 +31406,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         ],
         id: "jumptotop",
         version: "1.0.0",
-        settings: Settings4,
+        settings: Settings5,
         start() {
           patches20.push(patchJumpToPresent());
           patches20.push(patchActionSheets());
@@ -29425,6 +31418,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           patches20 = [];
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|messagelogger
+  var p35, after36, before37, instead37;
+  var init_patcher_messagelogger = __esm({
+    "whose-code:@api/patcher|messagelogger"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p35 = patcherFor("messagelogger");
+      after36 = p35.after;
+      before37 = p35.before;
+      instead37 = p35.instead;
     }
   });
 
@@ -29532,7 +31539,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/messagelogger/storage.ts
   var useMessageLoggerSettings, messageLoggerSettings;
-  var init_storage23 = __esm({
+  var init_storage24 = __esm({
     "src/plugins/messagelogger/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -29571,7 +31578,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/messagelogger/settings.tsx
   function MessageLoggerSettings() {
     var settings3 = useMessageLoggerSettings();
-    return /* @__PURE__ */ jsx(import_react_native61.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native62.ScrollView, {
       style: {
         flex: 1
       },
@@ -29837,20 +31844,20 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react33, import_react_native61, Card6;
-  var init_settings22 = __esm({
+  var import_react33, import_react_native62, Card6;
+  var init_settings23 = __esm({
     "src/plugins/messagelogger/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_SettingsTextInput();
       init_metro();
       init_components();
       import_react33 = __toESM(require_react());
-      import_react_native61 = __toESM(require_react_native());
-      init_storage23();
+      import_react_native62 = __toESM(require_react_native());
+      init_storage24();
       ({ Card: Card6 } = findByProps("Card"));
     }
   });
@@ -29906,7 +31913,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var moment = findByProps("utc", "unix", "duration");
       if (!FluxDispatcher2 || !moment) return () => {
       };
-      return before("dispatch", FluxDispatcher2, (args) => {
+      return before37("dispatch", FluxDispatcher2, (args) => {
         try {
           var event = args[0];
           if (!event || event.type !== "MESSAGE_DELETE") return args;
@@ -29984,7 +31991,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var emojiRegex2 = /https:\/\/cdn\.discordapp\.com\/emojis\/\d+\.\w+/g;
       if (!FluxDispatcher2 || !MessageStore) return () => {
       };
-      return before("dispatch", FluxDispatcher2, (args) => {
+      return before37("dispatch", FluxDispatcher2, (args) => {
         try {
           var event = args[0];
           if (!event || event.type !== "MESSAGE_UPDATE" || !event.message) return args;
@@ -30027,7 +32034,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!RowManager6) return () => {
       };
       var EDIT_HISTORY_SEPARATOR = "`[ EDITED ]`";
-      return before("generate", RowManager6.prototype, (args) => {
+      return before37("generate", RowManager6.prototype, (args) => {
         try {
           var data2 = args[0];
           if (!data2?.message) return args;
@@ -30104,7 +32111,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       var MessageActions5 = findByProps("deleteMessage");
       if (!MessageActions5) return () => {
       };
-      return before("deleteMessage", MessageActions5, (args) => {
+      return before37("deleteMessage", MessageActions5, (args) => {
         try {
           var [, messageId] = args;
           if (messageId) selfDeletedMessages.add(messageId);
@@ -30125,15 +32132,15 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_messagelogger();
       init_toasts();
       init_metro();
       init_stores();
       init_plugins3();
       init_Developers();
       init_database();
-      init_settings22();
-      init_storage23();
+      init_settings23();
+      init_storage24();
       patches21 = [];
       selfDeletedMessages = /* @__PURE__ */ new Set();
       deleteable = [];
@@ -30171,6 +32178,21 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|moreconfirm
+  var p36, after37, before38, instead38, patcher_moreconfirm_default;
+  var init_patcher_moreconfirm = __esm({
+    "whose-code:@api/patcher|moreconfirm"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p36 = patcherFor("moreconfirm");
+      after37 = p36.after;
+      before38 = p36.before;
+      instead38 = p36.instead;
+      patcher_moreconfirm_default = p36;
+    }
+  });
+
   // src/plugins/moreconfirm/index.ts
   var moreconfirm_exports = {};
   __export(moreconfirm_exports, {
@@ -30182,7 +32204,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_moreconfirm();
       init_logger();
       init_stores();
       init_wrappers();
@@ -30203,7 +32225,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "moreconfirm",
         version: "1.0.0",
         start() {
-          patches22.push(patcher_default.instead("handleStartCall", callManager, (args, orig) => {
+          patches22.push(patcher_moreconfirm_default.instead("handleStartCall", callManager, (args, orig) => {
             var [{ rawRecipients: [{ username, discriminator }, multiple] }, isVideo2] = args;
             var action = isVideo2 ? "video call" : "call";
             dialog.show({
@@ -30221,7 +32243,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }
             });
           }));
-          patches22.push(patcher_default.instead("addRelationship", relationshipManager, (args, orig) => {
+          patches22.push(patcher_moreconfirm_default.instead("addRelationship", relationshipManager, (args, orig) => {
             if (typeof args[0] !== "object" || !args[0].userId) return orig.apply(this, args);
             var { username, discriminator } = UserStore.getUser(args[0].userId);
             var hideASInterval = setInterval(() => actionSheetManager.hideActionSheet(), 100);
@@ -30257,7 +32279,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/moyai/storage.ts
   var useMoyaiSettings, moyaiSettings;
-  var init_storage24 = __esm({
+  var init_storage25 = __esm({
     "src/plugins/moyai/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -30272,7 +32294,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/moyai/settings.tsx
   function MoyaiSettings() {
     var settings3 = useMoyaiSettings();
-    return /* @__PURE__ */ jsx(import_react_native62.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native63.ScrollView, {
       style: {
         flex: 1
       },
@@ -30297,16 +32319,16 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native62, TableSwitchRow6, TableRowGroup7, Stack7;
-  var init_settings23 = __esm({
+  var import_react_native63, TableSwitchRow6, TableRowGroup7, Stack7;
+  var init_settings24 = __esm({
     "src/plugins/moyai/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
       init_metro();
-      import_react_native62 = __toESM(require_react_native());
-      init_storage24();
+      import_react_native63 = __toESM(require_react_native());
+      init_storage25();
       ({ TableSwitchRow: TableSwitchRow6, TableRowGroup: TableRowGroup7 } = findByProps("TableRow"));
       ({ Stack: Stack7 } = findByProps("Stack"));
     }
@@ -30361,8 +32383,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_stores();
       init_plugins3();
       init_Developers();
-      init_settings23();
-      init_storage24();
+      init_settings24();
+      init_storage25();
       ({ DCDSoundManager } = ReactNative.NativeModules);
       THUD_URL = "https://raw.githubusercontent.com/Metastruct/garrysmod-chatsounds/master/sound/chatsounds/autoadd/memes/overused%20thud.ogg";
       SOUND_ID = 6969;
@@ -30401,7 +32423,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/multiscrobbler/storage.ts
   var DEFAULT_SETTINGS, useMultiScrobblerSettings, multiScrobblerSettings, currentSettings, pluginState, debugInfo;
-  var init_storage25 = __esm({
+  var init_storage26 = __esm({
     "src/plugins/multiscrobbler/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -30473,7 +32495,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_storage25();
+      init_storage26();
       Constants = {
         DEFAULT_APP_NAME: "Music",
         DEFAULT_TIME_INTERVAL: 5,
@@ -30591,7 +32613,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_logger();
       import_react34 = __toESM(require_react());
-      init_storage25();
+      init_storage26();
       log = (...args) => logger.verbose("[Scrobbler Debug]", ...args);
       logError = (...args) => logger.error("[Scrobbler Debug] Error:", ...args);
     }
@@ -30610,7 +32632,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_define_property();
       init_logger();
       init_constants4();
-      init_storage25();
+      init_storage26();
       init_debug3();
       BaseService = /* @__PURE__ */ (function() {
         "use strict";
@@ -30746,7 +32768,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_inherits();
       init_logger();
       init_constants4();
-      init_storage25();
+      init_storage26();
       init_BaseService();
       LastFmService = /* @__PURE__ */ (function(BaseService2) {
         "use strict";
@@ -30894,7 +32916,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_inherits();
       init_logger();
       init_constants4();
-      init_storage25();
+      init_storage26();
       init_BaseService();
       LibreFmService = /* @__PURE__ */ (function(BaseService2) {
         "use strict";
@@ -31046,7 +33068,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_inherits();
       init_logger();
       init_constants4();
-      init_storage25();
+      init_storage26();
       init_BaseService();
       ListenBrainzService = /* @__PURE__ */ (function(BaseService2) {
         "use strict";
@@ -31230,7 +33252,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_create_class();
       init_define_property();
       init_logger();
-      init_storage25();
+      init_storage26();
       init_LastFmService();
       init_LibreFmService();
       init_ListenBrainzService();
@@ -31383,7 +33405,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_constants4();
       init_manager();
       init_modules4();
-      init_storage25();
+      init_storage26();
     }
   });
 
@@ -31432,7 +33454,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_constants4();
       init_modules4();
       init_ServiceFactory();
-      init_storage25();
+      init_storage26();
       init_activity();
       init_debug3();
       init_time();
@@ -31822,7 +33844,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/multiscrobbler/ui/pages/pages/components/TableComponents.tsx
-  var ScrollView33, Card7, TableRowGroup8, TableSwitchRow7, TableCheckboxRow2, TableRadioRow4, TableRadioGroup4, Stack8, TableRow3, TextInput3;
+  var ScrollView34, Card7, TableRowGroup8, TableSwitchRow7, TableCheckboxRow2, TableRadioRow4, TableRadioGroup4, Stack8, TableRow3, TextInput3;
   var init_TableComponents = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/components/TableComponents.tsx"() {
       "use strict";
@@ -31830,7 +33852,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_SliderRow();
       init_metro();
-      ({ ScrollView: ScrollView33 } = findByProps("ScrollView"));
+      ({ ScrollView: ScrollView34 } = findByProps("ScrollView"));
       ({ Card: Card7, TableRowGroup: TableRowGroup8, TableSwitchRow: TableSwitchRow7, TableCheckboxRow: TableCheckboxRow2, TableRadioRow: TableRadioRow4, TableRadioGroup: TableRadioGroup4, Stack: Stack8, TableRow: TableRow3 } = findByProps("Card", "TableSwitchRow", "TableCheckboxRow", "TableRowGroup", "Stack", "TableRow", "TableRadioRow", "TableRadioGroup"));
       ({ TextInput: TextInput3 } = findByProps("TextInput"));
     }
@@ -31840,7 +33862,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function DisplaySettingsPage() {
     var settings3 = useMultiScrobblerSettings();
     var isLibreFm = settings3.service === "librefm";
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -31912,7 +33934,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_jsxRuntime();
       init_constants4();
-      init_storage25();
+      init_storage26();
       init_Settings3();
       init_TableComponents();
     }
@@ -31958,7 +33980,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       showToast("App removed from ignore list", findAssetId2("Check"));
       triggerImmediateUpdate();
     };
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32041,11 +34063,11 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_common();
       init_modules4();
-      init_storage25();
+      init_storage26();
       init_activity();
       init_Settings3();
       init_TableComponents();
@@ -32067,7 +34089,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32112,7 +34134,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Create a Last.fm API key at last.fm/api/account/create",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native63.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
+                  import_react_native64.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://www.last.fm/api/account/create", findAssetId2("XIcon"));
                   });
                 }
@@ -32123,17 +34145,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native63;
+  var import_react_native64;
   var init_LastFmSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/LastFmSettingsPage.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
-      import_react_native63 = __toESM(require_react_native());
-      init_storage25();
+      import_react_native64 = __toESM(require_react_native());
+      init_storage26();
       init_Settings3();
       init_TableComponents();
     }
@@ -32154,7 +34176,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32199,7 +34221,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Create a Last.fm API key (compatible with Libre.fm)",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native64.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
+                  import_react_native65.Linking.openURL("https://www.last.fm/api/account/create").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://www.last.fm/api/account/create", findAssetId2("XIcon"));
                   });
                 }
@@ -32210,17 +34232,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native64;
+  var import_react_native65;
   var init_LibreFmSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/LibreFmSettingsPage.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
-      import_react_native64 = __toESM(require_react_native());
-      init_storage25();
+      import_react_native65 = __toESM(require_react_native());
+      init_storage26();
       init_Settings3();
       init_TableComponents();
     }
@@ -32241,7 +34263,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32286,7 +34308,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 subLabel: "Get your ListenBrainz user token at listenbrainz.org/settings/",
                 trailing: /* @__PURE__ */ jsx(TableRow3.Arrow, {}),
                 onPress: () => {
-                  import_react_native65.Linking.openURL("https://listenbrainz.org/settings/").catch(() => {
+                  import_react_native66.Linking.openURL("https://listenbrainz.org/settings/").catch(() => {
                     showToast("Failed to open web browser. Please visit: https://listenbrainz.org/settings/", findAssetId2("XIcon"));
                   });
                 }
@@ -32297,17 +34319,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native65;
+  var import_react_native66;
   var init_ListenBrainzSettingsPage = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/ListenBrainzSettingsPage.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
-      import_react_native65 = __toESM(require_react_native());
-      init_storage25();
+      import_react_native66 = __toESM(require_react_native());
+      init_storage26();
       init_Settings3();
       init_TableComponents();
     }
@@ -32316,7 +34338,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/multiscrobbler/ui/pages/pages/LoggingSettingsPage.tsx
   function LoggingSettingsPage() {
     var settings3 = useMultiScrobblerSettings();
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32377,7 +34399,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_storage25();
+      init_storage26();
       init_Settings3();
       init_TableComponents();
     }
@@ -32516,9 +34538,9 @@ ${pendingInsertLink}` : pendingInsertLink;
         progress: 0
       };
       if (previewTrack.nowPlaying) {
-        var current = currentProgress * previewTrack.duration;
+        var current2 = currentProgress * previewTrack.duration;
         return {
-          current,
+          current: current2,
           total: previewTrack.duration,
           progress: currentProgress
         };
@@ -32657,7 +34679,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_logger();
       init_common();
-      init_storage25();
+      init_storage26();
       styles2 = ReactNative.StyleSheet.create({
         container: {
           backgroundColor: "#1e1f22",
@@ -32814,7 +34836,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!settings3.listeningTo) return;
       setStorage("showTimestamp", !settings3.showTimestamp);
     };
-    return /* @__PURE__ */ jsxs(ScrollView33, {
+    return /* @__PURE__ */ jsxs(ScrollView34, {
       style: {
         flex: 1
       },
@@ -32877,7 +34899,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_storage25();
+      init_storage26();
       init_Settings3();
       init_RPCPreview();
       init_TableComponents();
@@ -32885,7 +34907,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/multiscrobbler/ui/pages/Settings.tsx
-  function Settings5() {
+  function Settings6() {
     var settings3 = useMultiScrobblerSettings();
     var navigation2 = NavigationNative.useNavigation();
     var currentService = settings3.service || "lastfm";
@@ -32906,7 +34928,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return "\u2753 Unknown";
       }
     };
-    return /* @__PURE__ */ jsx(ScrollView33, {
+    return /* @__PURE__ */ jsx(ScrollView34, {
       style: {
         flex: 1
       },
@@ -33017,7 +35039,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_create_class();
       init_jsxRuntime();
       init_common();
-      init_storage25();
+      init_storage26();
       init_TableComponents();
       init_DisplaySettingsPage();
       init_IgnoreListSettingsPage();
@@ -33189,7 +35211,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_Developers();
       init_manager();
       init_ServiceFactory();
-      init_storage25();
+      init_storage26();
       init_Settings3();
       connectionAttempts = 0;
       MAX_CONNECTION_ATTEMPTS = 3;
@@ -33212,14 +35234,28 @@ ${pendingInsertLink}` : pendingInsertLink;
           pluginState.pluginStopped = true;
           stop2();
         },
-        settings: Settings5
+        settings: Settings6
       });
+    }
+  });
+
+  // whose-code:@api/patcher|pastelize
+  var p37, after38, before39, instead39;
+  var init_patcher_pastelize = __esm({
+    "whose-code:@api/patcher|pastelize"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p37 = patcherFor("pastelize");
+      after38 = p37.after;
+      before39 = p37.before;
+      instead39 = p37.instead;
     }
   });
 
   // src/plugins/pastelize/storage.ts
   var usePastelizeSettings, pastelizeSettings;
-  var init_storage26 = __esm({
+  var init_storage27 = __esm({
     "src/plugins/pastelize/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -33235,7 +35271,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/pastelize/settings.tsx
   function PastelizeSettings() {
     var settings3 = usePastelizeSettings();
-    return /* @__PURE__ */ jsx(import_react_native66.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native67.ScrollView, {
       style: {
         flex: 1
       },
@@ -33275,17 +35311,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native66;
-  var init_settings24 = __esm({
+  var import_react_native67;
+  var init_settings25 = __esm({
     "src/plugins/pastelize/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
-      import_react_native66 = __toESM(require_react_native());
-      init_storage26();
+      import_react_native67 = __toESM(require_react_native());
+      init_storage27();
     }
   });
 
@@ -33360,14 +35396,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_pastelize();
       init_metro();
       init_stores();
       init_wrappers();
       init_plugins3();
       init_Developers();
-      init_settings24();
-      init_storage26();
+      init_settings25();
+      init_storage27();
       init_util2();
       RowManager4 = findByName("RowManager");
       ColorUtils = findByProps("int2hex", "hex2int");
@@ -33382,7 +35418,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "pastelize",
         version: "1.0.0",
         start() {
-          patches23.push(after("generate", RowManager4.prototype, ([row], { message }) => {
+          patches23.push(after38("generate", RowManager4.prototype, ([row], { message }) => {
             if (row.rowType !== 1) return;
             message.shouldShowRoleOnName = true;
             processMessage(message, row.message);
@@ -33397,6 +35433,20 @@ ${pendingInsertLink}` : pendingInsertLink;
         },
         settings: PastelizeSettings
       });
+    }
+  });
+
+  // whose-code:@api/patcher|permissionviewer
+  var p38, after39, before40, instead40;
+  var init_patcher_permissionviewer = __esm({
+    "whose-code:@api/patcher|permissionviewer"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p38 = patcherFor("permissionviewer");
+      after39 = p38.after;
+      before40 = p38.before;
+      instead40 = p38.instead;
     }
   });
 
@@ -33549,7 +35599,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/permissionviewer/components/SheetHeader.tsx
   function SheetHeader({ title, titleColor, left, onClose }) {
-    return /* @__PURE__ */ jsxs(import_react_native67.View, {
+    return /* @__PURE__ */ jsxs(import_react_native68.View, {
       style: {
         flexDirection: "row",
         alignItems: "center",
@@ -33575,7 +35625,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react_native67, ActionSheetCloseButton2;
+  var import_react_native68, ActionSheetCloseButton2;
   var init_SheetHeader = __esm({
     "src/plugins/permissionviewer/components/SheetHeader.tsx"() {
       "use strict";
@@ -33585,15 +35635,15 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_lazy();
       init_metro();
       init_components();
-      import_react_native67 = __toESM(require_react_native());
+      import_react_native68 = __toESM(require_react_native());
       ActionSheetCloseButton2 = proxyLazy(() => findByPropsLazy("ActionSheetCloseButton").ActionSheetCloseButton);
     }
   });
 
   // src/plugins/permissionviewer/components/ChannelPermissionPage.tsx
   function getPermsFromOverwrite(ow) {
-    var allowed = OVERWRITE_PERMISSIONS.filter((p) => hasBits(ow.allow, PERMISSIONS[p]));
-    var denied = OVERWRITE_PERMISSIONS.filter((p) => hasBits(ow.deny, PERMISSIONS[p]));
+    var allowed = OVERWRITE_PERMISSIONS.filter((p53) => hasBits(ow.allow, PERMISSIONS[p53]));
+    var denied = OVERWRITE_PERMISSIONS.filter((p53) => hasBits(ow.deny, PERMISSIONS[p53]));
     return {
       allowed,
       denied
@@ -33610,7 +35660,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             title: channel.name,
             onClose: () => hideSheet("permissionviewer-channel-" + channelId)
           }),
-          /* @__PURE__ */ jsx(import_react_native68.View, {
+          /* @__PURE__ */ jsx(import_react_native69.View, {
             style: {
               padding: 16,
               alignItems: "center"
@@ -33635,12 +35685,12 @@ ${pendingInsertLink}` : pendingInsertLink;
           title: `#${channel.name}`,
           onClose: () => hideSheet("permissionviewer-channel-" + channelId)
         }),
-        /* @__PURE__ */ jsxs(import_react_native68.ScrollView, {
+        /* @__PURE__ */ jsxs(import_react_native69.ScrollView, {
           style: {
             flex: 1
           },
           children: [
-            roleOverwrites.length === 0 && memberOverwrites.length === 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            roleOverwrites.length === 0 && memberOverwrites.length === 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               style: {
                 padding: 16,
                 alignItems: "center"
@@ -33660,7 +35710,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            roleOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            roleOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               children: [
                 /* @__PURE__ */ jsxs(Text, {
                   variant: "text-sm/bold",
@@ -33683,7 +35733,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   var name = role?.name ?? "Unknown role";
                   var color2 = roleColorHex(role);
                   var { allowed, denied } = getPermsFromOverwrite(ow);
-                  return /* @__PURE__ */ jsxs(import_react_native68.View, {
+                  return /* @__PURE__ */ jsxs(import_react_native69.View, {
                     style: {
                       paddingHorizontal: 16,
                       paddingVertical: 10,
@@ -33698,13 +35748,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                         } : {},
                         children: name
                       }),
-                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -33718,17 +35768,17 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.GREEN_360
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
-                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -33742,9 +35792,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.RED_400
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       allowed.length === 0 && denied.length === 0 && /* @__PURE__ */ jsx(Text, {
                         variant: "text-sm/medium",
@@ -33759,7 +35809,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            memberOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native68.View, {
+            memberOverwrites.length > 0 && /* @__PURE__ */ jsxs(import_react_native69.View, {
               children: [
                 /* @__PURE__ */ jsxs(Text, {
                   variant: "text-sm/bold",
@@ -33784,7 +35834,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   var name = member?.nick ?? user?.globalName ?? user?.username ?? `User ${userId.slice(0, 6)}`;
                   var avatarUrl = user?.getAvatarURL?.(true, 64) ?? `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(userId) >> 22n) % 6n)}.png`;
                   var { allowed, denied } = getPermsFromOverwrite(ow);
-                  return /* @__PURE__ */ jsxs(import_react_native68.Pressable, {
+                  return /* @__PURE__ */ jsxs(import_react_native69.Pressable, {
                     onPress: () => showUserProfile2?.({
                       userId: ow.id
                     }),
@@ -33796,14 +35846,14 @@ ${pendingInsertLink}` : pendingInsertLink;
                       backgroundColor: pressed ? semanticColors.BACKGROUND_MODIFIER_HOVER : "transparent"
                     }),
                     children: [
-                      /* @__PURE__ */ jsxs(import_react_native68.View, {
+                      /* @__PURE__ */ jsxs(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           alignItems: "center",
                           marginBottom: 4
                         },
                         children: [
-                          avatarUrl && /* @__PURE__ */ jsx(import_react_native68.Image, {
+                          avatarUrl && /* @__PURE__ */ jsx(import_react_native69.Image, {
                             source: {
                               uri: avatarUrl
                             },
@@ -33820,13 +35870,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                           })
                         ]
                       }),
-                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      allowed.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: allowed.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: allowed.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.GREEN_360, 0.15),
                             borderRadius: 4,
@@ -33840,17 +35890,17 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.GREEN_360
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
-                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native68.View, {
+                      denied.length > 0 && /* @__PURE__ */ jsx(import_react_native69.View, {
                         style: {
                           flexDirection: "row",
                           flexWrap: "wrap",
                           marginTop: 4
                         },
-                        children: denied.map((p) => /* @__PURE__ */ jsx(import_react_native68.View, {
+                        children: denied.map((p53) => /* @__PURE__ */ jsx(import_react_native69.View, {
                           style: {
                             backgroundColor: hexToRgba(rawColors.RED_400, 0.15),
                             borderRadius: 4,
@@ -33864,9 +35914,9 @@ ${pendingInsertLink}` : pendingInsertLink;
                             style: {
                               color: rawColors.RED_400
                             },
-                            children: formatPermName(p)
+                            children: formatPermName(p53)
                           })
-                        }, p))
+                        }, p53))
                       }),
                       allowed.length === 0 && denied.length === 0 && /* @__PURE__ */ jsx(Text, {
                         variant: "text-sm/medium",
@@ -33881,7 +35931,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                 })
               ]
             }),
-            /* @__PURE__ */ jsx(import_react_native68.View, {
+            /* @__PURE__ */ jsx(import_react_native69.View, {
               style: {
                 height: 80
               }
@@ -33891,7 +35941,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react35, import_react_native68, showUserProfile2;
+  var import_react35, import_react_native69, showUserProfile2;
   var init_ChannelPermissionPage = __esm({
     "src/plugins/permissionviewer/components/ChannelPermissionPage.tsx"() {
       "use strict";
@@ -33904,7 +35954,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react35 = __toESM(require_react());
-      import_react_native68 = __toESM(require_react_native());
+      import_react_native69 = __toESM(require_react_native());
       init_permissions();
       init_SheetHeader();
       showUserProfile2 = findByNameLazy("showUserProfileActionSheet");
@@ -33921,8 +35971,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_permissionviewer();
       init_sheets();
       init_utils();
       init_metro();
@@ -33934,11 +35984,11 @@ ${pendingInsertLink}` : pendingInsertLink;
         if (!ChannelLongPressActionSheet2) return () => {
         };
         var innerUnpatch = null;
-        var outerUnpatch = after("default", ChannelLongPressActionSheet2, (_2, ret) => {
+        var outerUnpatch = after39("default", ChannelLongPressActionSheet2, (_2, ret) => {
           var channel = ret?.props?.channel;
           if (!channel || !channel.guild_id) return;
           if (innerUnpatch) innerUnpatch();
-          innerUnpatch = after("type", ret, (_3, component) => {
+          innerUnpatch = after39("type", ret, (_3, component) => {
             var actions = findActionGroups2(component);
             if (!actions) return;
             actions.push(React2.createElement(ActionSheetRow.Group, {
@@ -33969,9 +36019,9 @@ ${pendingInsertLink}` : pendingInsertLink;
     return /* @__PURE__ */ jsxs(Fragment, {
       children: [
         PERMISSION_CATEGORIES.map((section) => {
-          var sectionPerms = section.permissions.filter((p) => PERMISSIONS[p] != null);
+          var sectionPerms = section.permissions.filter((p53) => PERMISSIONS[p53] != null);
           if (sectionPerms.length === 0) return null;
-          return /* @__PURE__ */ jsx(import_react_native69.View, {
+          return /* @__PURE__ */ jsx(import_react_native70.View, {
             style: {
               marginBottom: 8
             },
@@ -33992,7 +36042,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             })))
           }, section.name);
         }),
-        /* @__PURE__ */ jsx(import_react_native69.View, {
+        /* @__PURE__ */ jsx(import_react_native70.View, {
           style: {
             height: 80
           }
@@ -34000,7 +36050,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react36, import_react_native69, TableCheckboxRow3;
+  var import_react36, import_react_native70, TableCheckboxRow3;
   var init_PermissionSections = __esm({
     "src/plugins/permissionviewer/components/PermissionSections.tsx"() {
       "use strict";
@@ -34010,7 +36060,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_color();
       init_components();
       import_react36 = __toESM(require_react());
-      import_react_native69 = __toESM(require_react_native());
+      import_react_native70 = __toESM(require_react_native());
       init_permissions();
       TableCheckboxRow3 = TableCheckboxRow ?? null;
     }
@@ -34023,7 +36073,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       children: [
         /* @__PURE__ */ jsx(SheetHeader, {
           title: "Roles",
-          left: /* @__PURE__ */ jsx(import_react_native70.View, {
+          left: /* @__PURE__ */ jsx(import_react_native71.View, {
             style: {
               width: 40
             }
@@ -34085,7 +36135,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }),
           onClose: () => hideSheet("permissionviewer-role-" + role.id)
         }),
-        /* @__PURE__ */ jsx(import_react_native70.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native71.ScrollView, {
           children: /* @__PURE__ */ jsx(PermissionSections, {
             hasPerm: (flagName) => {
               var flag = PERMISSIONS[flagName];
@@ -34096,7 +36146,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react37, import_react_native70, shieldIcons;
+  var import_react37, import_react_native71, shieldIcons;
   var init_RolesPage = __esm({
     "src/plugins/permissionviewer/components/RolesPage.tsx"() {
       "use strict";
@@ -34110,7 +36160,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react37 = __toESM(require_react());
-      import_react_native70 = __toESM(require_react_native());
+      import_react_native71 = __toESM(require_react_native());
       init_permissions();
       init_PermissionSections();
       init_SheetHeader();
@@ -34125,7 +36175,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_permissionviewer();
       init_sheets();
       init_metro();
       init_common();
@@ -34135,7 +36185,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       patchServer_default = (() => {
         if (!GuildActionSheetProgress) return () => {
         };
-        return after("default", GuildActionSheetProgress, (args, ret) => {
+        return after39("default", GuildActionSheetProgress, (args, ret) => {
           var guild = args[0]?.guild;
           if (!guild) return;
           return React2.createElement(React2.Fragment, null, ret, React2.createElement(TableRowGroup, null, React2.createElement(TableRow, {
@@ -34180,14 +36230,14 @@ ${pendingInsertLink}` : pendingInsertLink;
       children: [
         /* @__PURE__ */ jsx(SheetHeader, {
           title: void 0,
-          left: /* @__PURE__ */ jsxs(import_react_native71.View, {
+          left: /* @__PURE__ */ jsxs(import_react_native72.View, {
             style: {
               flexDirection: "row",
               alignItems: "center",
               flex: 1
             },
             children: [
-              avatarUrl && /* @__PURE__ */ jsx(import_react_native71.Image, {
+              avatarUrl && /* @__PURE__ */ jsx(import_react_native72.Image, {
                 source: {
                   uri: avatarUrl
                 },
@@ -34206,7 +36256,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }),
           onClose: () => hideSheet("permviewer-user-" + userId)
         }),
-        roles.length > 0 && /* @__PURE__ */ jsxs(import_react_native71.View, {
+        roles.length > 0 && /* @__PURE__ */ jsxs(import_react_native72.View, {
           style: {
             paddingHorizontal: 16,
             paddingVertical: 8
@@ -34222,14 +36272,14 @@ ${pendingInsertLink}` : pendingInsertLink;
               },
               children: "Roles"
             }),
-            /* @__PURE__ */ jsx(import_react_native71.View, {
+            /* @__PURE__ */ jsx(import_react_native72.View, {
               style: {
                 flexDirection: "row",
                 flexWrap: "wrap"
               },
               children: roles.map((role) => {
                 var color2 = roleColorHex(role);
-                return /* @__PURE__ */ jsxs(import_react_native71.View, {
+                return /* @__PURE__ */ jsxs(import_react_native72.View, {
                   style: {
                     flexDirection: "row",
                     alignItems: "center",
@@ -34241,7 +36291,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                     marginBottom: 4
                   },
                   children: [
-                    color2 && /* @__PURE__ */ jsx(import_react_native71.View, {
+                    color2 && /* @__PURE__ */ jsx(import_react_native72.View, {
                       style: {
                         width: 8,
                         height: 8,
@@ -34263,7 +36313,7 @@ ${pendingInsertLink}` : pendingInsertLink;
             })
           ]
         }),
-        /* @__PURE__ */ jsx(import_react_native71.ScrollView, {
+        /* @__PURE__ */ jsx(import_react_native72.ScrollView, {
           style: {
             flex: 1
           },
@@ -34274,7 +36324,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var import_react38, import_react_native71;
+  var import_react38, import_react_native72;
   var init_UserPermissionPage = __esm({
     "src/plugins/permissionviewer/components/UserPermissionPage.tsx"() {
       "use strict";
@@ -34286,7 +36336,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_components();
       init_stores();
       import_react38 = __toESM(require_react());
-      import_react_native71 = __toESM(require_react_native());
+      import_react_native72 = __toESM(require_react_native());
       init_permissions();
       init_PermissionSections();
       init_SheetHeader();
@@ -34313,19 +36363,19 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var NAMES, patchUserProfile_default;
+  var NAMES2, patchUserProfile_default;
   var init_patchUserProfile = __esm({
     "src/plugins/permissionviewer/patches/patchUserProfile.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_permissionviewer();
       init_sheets();
       init_utils();
       init_metro();
       init_modules2();
       init_UserPermissionPage();
-      NAMES = [
+      NAMES2 = [
         "UserProfileOverflowMenu",
         "BotUserProfileOverflowMenu"
       ];
@@ -34333,19 +36383,19 @@ ${pendingInsertLink}` : pendingInsertLink;
         var _loop2 = function(name2) {
           var mod = findByName(name2, false);
           if (mod) {
-            unpatches9.push(after("default", mod, patchFn));
+            unpatches10.push(after39("default", mod, patchFn));
           } else {
             var nameFilter = (exports) => exports?.name === name2 || exports?.default?.name === name2 ? exports : void 0;
-            var cancel = waitFor(nameFilter, (exports) => {
-              unpatches9.push(after("default", exports, patchFn));
+            var cancel2 = waitFor(nameFilter, (exports) => {
+              unpatches10.push(after39("default", exports, patchFn));
             });
-            unpatches9.push(cancel);
+            unpatches10.push(cancel2);
           }
         };
-        var unpatches9 = [];
-        for (var name of NAMES) _loop2(name);
+        var unpatches10 = [];
+        for (var name of NAMES2) _loop2(name);
         return () => {
-          for (var fn of unpatches9) fn();
+          for (var fn of unpatches10) fn();
         };
       });
     }
@@ -34476,7 +36526,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_types();
       init_modules();
       init_logger();
@@ -34533,6 +36583,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|picturelinks
+  var p39, after40, before41, instead41;
+  var init_patcher_picturelinks = __esm({
+    "whose-code:@api/patcher|picturelinks"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p39 = patcherFor("picturelinks");
+      after40 = p39.after;
+      before41 = p39.before;
+      instead41 = p39.instead;
+    }
+  });
+
   // src/plugins/picturelinks/patches/picturelinks.ts
   function getImageSize(uri) {
     return new Promise((resolve, reject) => {
@@ -34574,7 +36638,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     })();
   }
   function unpatchAvatar() {
-    return after("render", HeaderAvatar, ([{ user, style, guildId }], res) => {
+    return after40("render", HeaderAvatar, ([{ user, style, guildId }], res) => {
       var ext = "png";
       if (typeof user.guildMemberAvatars?.[guildId] === "string") {
         if (user.guildMemberAvatars?.[guildId].includes("a_")) {
@@ -34586,7 +36650,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!image) return res;
       var url2 = typeof image === "number" ? `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(user.id) >> 22n) % 6}.png` : image?.replace(".webp", ".png");
       delete res.props.style;
-      return React.createElement(Pressable7, {
+      return React.createElement(Pressable8, {
         onPress: ({ nativeEvent }) => guildSpecific ? openModal(guildSpecific, nativeEvent) : openModal(url2, nativeEvent),
         onLongPress: ({ nativeEvent }) => openModal(url2, nativeEvent),
         style
@@ -34594,27 +36658,27 @@ ${pendingInsertLink}` : pendingInsertLink;
     });
   }
   function unpatchBanner() {
-    return after("default", ProfileBanner, ([bannerHeight], res) => {
+    return after40("default", ProfileBanner, ([bannerHeight], res) => {
       var bannerSource = bannerHeight?.bannerSource;
       if (typeof bannerSource?.uri !== "string" || !res) return res;
       var url2 = `${bannerSource.uri.split("?")[0]}?size=4096`;
-      return React.createElement(Pressable7, {
+      return React.createElement(Pressable8, {
         onPress: ({ nativeEvent }) => openModal(url2, nativeEvent)
       }, res);
     });
   }
-  var Pressable7, ProfileBanner, HeaderAvatar, openMediaModal, hideActionSheet7, getChannelId, getGuildId2;
+  var Pressable8, ProfileBanner, HeaderAvatar, openMediaModal, hideActionSheet7, getChannelId, getGuildId2;
   var init_picturelinks = __esm({
     "src/plugins/picturelinks/patches/picturelinks.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_picturelinks();
       init_metro();
       init_common();
       init_stores();
-      ({ Pressable: Pressable7 } = findByProps("Button", "Text", "View"));
+      ({ Pressable: Pressable8 } = findByProps("Button", "Text", "View"));
       ProfileBanner = findByName("ProfileBanner", false);
       HeaderAvatar = findByFilePath("modules/profile_customization/native/HeaderAvatar.tsx").default;
       ({ openMediaModal } = findByProps("openMediaModal"));
@@ -34660,6 +36724,20 @@ ${pendingInsertLink}` : pendingInsertLink;
     }
   });
 
+  // whose-code:@api/patcher|platformindicators
+  var p40, after41, before42, instead42;
+  var init_patcher_platformindicators = __esm({
+    "whose-code:@api/patcher|platformindicators"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p40 = patcherFor("platformindicators");
+      after41 = p40.after;
+      before42 = p40.before;
+      instead42 = p40.instead;
+    }
+  });
+
   // src/plugins/platformindicators/PresenceUpdatedContainer.tsx
   var import_react39, PresenceUpdatedContainer, PresenceUpdatedContainer_default;
   var init_PresenceUpdatedContainer = __esm({
@@ -34671,8 +36749,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       import_react39 = __toESM(require_react());
       PresenceUpdatedContainer = ({ children }) => {
         var [counter, setCounter] = (0, import_react39.useState)(0);
+        var shown = (0, import_react39.useRef)([]);
+        shown.current = import_react39.default.Children.toArray(children).map((c2) => c2?.props?.userId).filter(Boolean);
         (0, import_react39.useEffect)(() => {
-          var presenceUpdate = () => {
+          var presenceUpdate = (e) => {
+            var ids = shown.current;
+            if (ids.length && Array.isArray(e?.updates) && !e.updates.some((u) => ids.includes(u?.user?.id))) return;
             setCounter((prevCounter) => prevCounter + 1);
           };
           FluxDispatcher.subscribe("PRESENCE_UPDATES", presenceUpdate);
@@ -34692,7 +36774,7 @@ ${pendingInsertLink}` : pendingInsertLink;
 
   // src/plugins/platformindicators/storage.ts
   var usePlatformIndicatorSettings, platformIndicatorSettings;
-  var init_storage27 = __esm({
+  var init_storage28 = __esm({
     "src/plugins/platformindicators/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -34709,7 +36791,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/platformindicators/settings.tsx
-  function Settings6() {
+  function Settings7() {
     var settings3 = usePlatformIndicatorSettings();
     return /* @__PURE__ */ jsx(Stack9, {
       style: {
@@ -34760,14 +36842,14 @@ ${pendingInsertLink}` : pendingInsertLink;
     });
   }
   var TableSwitchRow8, TableRowGroup9, Stack9;
-  var init_settings25 = __esm({
+  var init_settings26 = __esm({
     "src/plugins/platformindicators/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
       init_metro();
-      init_storage27();
+      init_storage28();
       ({ TableSwitchRow: TableSwitchRow8, TableRowGroup: TableRowGroup9 } = findByProps("TableSwitchRow"));
       ({ Stack: Stack9 } = findByProps("Stack"));
     }
@@ -34812,7 +36894,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     var iconSize = props.iconSize ?? 16;
     var path = IconPaths[platform];
     if (!Svg || !path) return null;
-    return /* @__PURE__ */ jsx(View46, {
+    return /* @__PURE__ */ jsx(View47, {
       children: /* @__PURE__ */ jsx(Svg, {
         width: iconSize,
         height: iconSize,
@@ -34824,7 +36906,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var View46, Svg, Path, IconPaths;
+  var View47, Svg, Path, IconPaths;
   var init_StatusIcon = __esm({
     "src/plugins/platformindicators/StatusIcon.tsx"() {
       "use strict";
@@ -34833,7 +36915,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_metro();
       init_common();
-      ({ View: View46 } = ReactNative);
+      ({ View: View47 } = ReactNative);
       Svg = findByName("Svg", false)?.default;
       Path = findByName("Svg", false)?.Path;
       IconPaths = {
@@ -34899,7 +36981,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_stores();
       init_colors2();
       init_StatusIcon();
-      init_storage27();
+      init_storage28();
       statusCacheHits = 0;
     }
   });
@@ -34909,7 +36991,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(platformindicators_exports, {
     default: () => platformindicators_default
   });
-  var View47, Text7, unpatches8, platformindicators_default;
+  var View48, Text8, unpatches9, patchedHeaders, platformindicators_default;
   var init_platformindicators = __esm({
     "src/plugins/platformindicators/index.tsx"() {
       "use strict";
@@ -34917,8 +36999,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_platformindicators();
       init_storage();
       init_utils();
       init_metro();
@@ -34926,11 +37008,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_plugins3();
       init_Developers();
       init_PresenceUpdatedContainer();
-      init_settings25();
+      init_settings26();
       init_StatusIcons();
-      init_storage27();
-      ({ View: View47, Text: Text7 } = ReactNative);
-      unpatches8 = [];
+      init_storage28();
+      ({ View: View48, Text: Text8 } = ReactNative);
+      unpatches9 = [];
+      patchedHeaders = /* @__PURE__ */ new WeakSet();
       platformindicators_default = definePlugin({
         name: "PlatformIndicators",
         description: "Shows platform indicators on users",
@@ -34944,10 +37027,13 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             waitForHydration(usePlatformIndicatorSettings);
             var debugLabels = false;
-            unpatches8.push(after("default", findByName("ChannelHeader", false), (args, res) => {
+            unpatches9.push(after41("default", findByName("ChannelHeader", false), (args, res) => {
               if (!platformIndicatorSettings.dmTopBar) return;
               if (!(res.type?.type?.name === "PrivateChannelHeader")) return;
-              after("type", res.type, (args2, res2) => {
+              if (patchedHeaders.has(res.type)) return;
+              patchedHeaders.add(res.type);
+              unpatches9.push(after41("type", res.type, (args2, res2) => {
+                if (!platformIndicatorSettings.dmTopBar) return;
                 if (!res2.props?.children?.props?.children) return;
                 var userId = findInReactTree(res2, (m2) => m2.props?.user?.id)?.props?.user?.id;
                 if (!userId) return;
@@ -34956,11 +37042,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                   if (dmTopBar.props?.children?.props?.children[1]) {
                     if (typeof dmTopBar.props?.children?.props?.children[1]?.type === "function") {
                       var titleThing = dmTopBar.props?.children?.props?.children[1];
-                      var unpatchTV2HdrV2 = after("type", titleThing, (args3, res3) => {
+                      var unpatchTV2HdrV2 = after41("type", titleThing, (args3, res3) => {
                         unpatchTV2HdrV2();
                         if (!findInReactTree(res3, (c2) => c2.key === "DMTabsV2Header-v2")) {
                           res3.props.children[0].props.children.push(/* @__PURE__ */ jsx(PresenceUpdatedContainer_default, {
-                            children: debugLabels ? /* @__PURE__ */ jsx(Text7, {
+                            children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
                               children: "DTV2H-v2"
                             }) : /* @__PURE__ */ jsx(StatusIcons, {
                               userId
@@ -34971,13 +37057,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                     } else {
                       var arrowId = findAssetId2("arrow-right");
                       var container1 = findInReactTree(dmTopBar, (m2) => m2.props?.children[1]?.props?.source === arrowId);
-                      container1?.props?.children?.push(/* @__PURE__ */ jsx(View47, {
+                      container1?.props?.children?.push(/* @__PURE__ */ jsx(View48, {
                         style: {
                           flexDirection: "row",
                           justifyContent: "center",
                           alignContent: "flex-start"
                         },
-                        children: /* @__PURE__ */ jsx(View47, {
+                        children: /* @__PURE__ */ jsx(View48, {
                           style: {
                             flexDirection: "row"
                           }
@@ -34992,16 +37078,16 @@ ${pendingInsertLink}` : pendingInsertLink;
                     userId
                   });
                 }
-              });
+              }));
             }));
             var UserProfileContent = findByTypeName("UserProfileContent");
-            unpatches8.push(after("type", UserProfileContent, (args, res) => {
+            unpatches9.push(after41("type", UserProfileContent, (args, res) => {
               var primaryInfo = findInReactTree(res, (c2) => c2?.type?.name === "PrimaryInfo");
-              after("type", primaryInfo, (args2, res2) => {
+              after41("type", primaryInfo, (args2, res2) => {
                 if (res2?.type?.name === "UserProfilePrimaryInfo") {
-                  after("type", res2, (args3, res3) => {
+                  after41("type", res2, (args3, res3) => {
                     var displayName = findInReactTree(res3, (c2) => c2?.type?.name === "DisplayName");
-                    after("type", displayName, (args4, res4) => {
+                    after41("type", displayName, (args4, res4) => {
                       var userId = args4[0]?.user?.id;
                       if (userId) {
                         res4.props.children.push(/* @__PURE__ */ jsx(PresenceUpdatedContainer_default, {
@@ -35016,7 +37102,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               });
             }));
             var DisplayName2 = findByProps("DisplayName");
-            unpatches8.push(after("DisplayName", DisplayName2, (args, res) => {
+            unpatches9.push(after41("DisplayName", DisplayName2, (args, res) => {
               var user = args[0]?.user;
               if (user === void 0) return;
               if (!res) return;
@@ -35027,7 +37113,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }));
             }));
             var Status2 = findByName("Status", false);
-            unpatches8.push(before("default", Status2, (args) => {
+            unpatches9.push(before42("default", Status2, (args) => {
               if (!args) return;
               if (!args[0]) return;
               if (!platformIndicatorSettings.removeDefaultMobile) return;
@@ -35035,18 +37121,18 @@ ${pendingInsertLink}` : pendingInsertLink;
             }));
             var Rows = findByProps("GuildMemberRow");
             if (Rows?.GuildMemberRow) {
-              unpatches8.push(after("type", Rows.GuildMemberRow, (args, res) => {
+              unpatches9.push(after41("type", Rows.GuildMemberRow, (args, res) => {
                 var user = args[0]?.user;
                 if (!platformIndicatorSettings.userList) return;
                 var statusIconsView = findInReactTree(res, (c2) => c2.key === "GuildMemberRowStatusIconsView");
                 if (!statusIconsView) {
                   var row = findInReactTree(res, (c2) => c2.props?.style?.flexDirection === "row");
                   if (row) {
-                    row.props.children.splice(2, 0, /* @__PURE__ */ jsx(View47, {
+                    row.props.children.splice(2, 0, /* @__PURE__ */ jsx(View48, {
                       style: {
                         flexDirection: "row"
                       },
-                      children: debugLabels ? /* @__PURE__ */ jsx(Text7, {
+                      children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
                         children: "GMRSIV"
                       }) : /* @__PURE__ */ jsx(StatusIcons, {
                         userId: user.id
@@ -35062,18 +37148,18 @@ ${pendingInsertLink}` : pendingInsertLink;
               if (!platformIndicatorSettings.userList) return;
               var modifiedStatusIcons = findInReactTree(res?.props?.label, (c2) => c2.key === "TabsV2MemberListStatusIconsView");
               if (!modifiedStatusIcons) {
-                res.props.label = /* @__PURE__ */ jsxs(View47, {
+                res.props.label = /* @__PURE__ */ jsxs(View48, {
                   style: {
                     flexDirection: "row",
                     alignItems: "center"
                   },
                   children: [
                     res.props.label,
-                    /* @__PURE__ */ jsx(View47, {
+                    /* @__PURE__ */ jsx(View48, {
                       style: {
                         flexDirection: "row"
                       },
-                      children: debugLabels ? /* @__PURE__ */ jsx(Text7, {
+                      children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
                         children: "TV2MLSIV"
                       }) : /* @__PURE__ */ jsx(StatusIcons, {
                         userId: user.id
@@ -35082,7 +37168,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                   ]
                 }, "TabsV2MemberListStatusIconsView");
                 if (!patchedAvatar && res.props.icon?.type) {
-                  unpatches8.push(before("type", res.props.icon.type, (args2) => {
+                  unpatches9.push(before42("type", res.props.icon.type, (args2) => {
                     if (platformIndicatorSettings.removeDefaultMobile) {
                       args2[0].isMobileOnline = false;
                     }
@@ -35091,19 +37177,19 @@ ${pendingInsertLink}` : pendingInsertLink;
                 }
               }
             };
-            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches8.push(after("type", UserRow, rowPatch2)));
+            findByTypeNameAll("UserRow").forEach((UserRow) => unpatches9.push(after41("type", UserRow, rowPatch2)));
             var MessagesItemChannelContent = findByTypeName("MessagesItemChannelContent");
-            unpatches8.push(after("type", MessagesItemChannelContent, (args, res) => {
+            unpatches9.push(after41("type", MessagesItemChannelContent, (args, res) => {
               var channel = args[0]?.channel;
               if (channel?.recipients?.length === 1) {
                 var userId = channel.recipients[0];
                 var textContainer = findInReactTree(res, (m2) => m2.props?.children?.[0]?.props?.variant === "redesign/channel-title/semibold");
                 if (textContainer) {
-                  textContainer.props.children.push(/* @__PURE__ */ jsx(View47, {
+                  textContainer.props.children.push(/* @__PURE__ */ jsx(View48, {
                     style: {
                       flexDirection: "row"
                     },
-                    children: debugLabels ? /* @__PURE__ */ jsx(Text7, {
+                    children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
                       children: "TV2RDMLI"
                     }) : /* @__PURE__ */ jsx(StatusIcons, {
                       userId
@@ -35115,17 +37201,32 @@ ${pendingInsertLink}` : pendingInsertLink;
           })();
         },
         stop() {
-          for (var unpatch6 of unpatches8) unpatch6();
-          unpatches8.length = 0;
+          for (var unpatch6 of unpatches9) unpatch6();
+          unpatches9.length = 0;
+          patchedHeaders = /* @__PURE__ */ new WeakSet();
         },
-        settings: Settings6
+        settings: Settings7
       });
+    }
+  });
+
+  // whose-code:@api/patcher|quickdelete
+  var p41, after42, before43, instead43;
+  var init_patcher_quickdelete = __esm({
+    "whose-code:@api/patcher|quickdelete"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p41 = patcherFor("quickdelete");
+      after42 = p41.after;
+      before43 = p41.before;
+      instead43 = p41.instead;
     }
   });
 
   // src/plugins/quickdelete/storage.ts
   var useQuickDeleteSettings, quickDeleteSettings;
-  var init_storage28 = __esm({
+  var init_storage29 = __esm({
     "src/plugins/quickdelete/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -35142,7 +37243,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function QuickDeleteSettings() {
     var store = useQuickDeleteSettings();
     var { autoConfirmMessage, autoConfirmEmbed } = store;
-    return /* @__PURE__ */ jsx(import_react_native72.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native73.ScrollView, {
       style: {
         flex: 1
       },
@@ -35172,17 +37273,17 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react_native72, settings2;
+  var import_react_native73, settings2;
   var init_Settings4 = __esm({
     "src/plugins/quickdelete/Settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
-      import_react_native72 = __toESM(require_react_native());
-      init_storage28();
+      import_react_native73 = __toESM(require_react_native());
+      init_storage29();
       settings2 = [
         {
           label: "Messages",
@@ -35211,12 +37312,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_quickdelete();
       init_metro();
       init_plugins3();
       init_Developers();
       init_Settings4();
-      init_storage28();
+      init_storage29();
       ({ intl, t: intlMap } = findByProps("intl"));
       KEYS = {
         message: {
@@ -35256,7 +37357,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           }
           var Popup = findByProps("show", "openLazy");
           if (!Popup) return;
-          unpatch3 = instead("show", Popup, (args, fn) => {
+          unpatch3 = instead43("show", Popup, (args, fn) => {
             var popup = args?.[0];
             var title = popup?.title;
             var confirmText = popup?.confirmText;
@@ -35282,6 +37383,20 @@ ${pendingInsertLink}` : pendingInsertLink;
           unpatch3?.();
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|quoter
+  var p42, after43, before44, instead44;
+  var init_patcher_quoter = __esm({
+    "whose-code:@api/patcher|quoter"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p42 = patcherFor("quoter");
+      after43 = p42.after;
+      before44 = p42.before;
+      instead44 = p42.instead;
     }
   });
 
@@ -35716,7 +37831,7 @@ render().catch(error => {
         name: filename
       });
       var controller = typeof AbortController === "function" ? new AbortController() : void 0;
-      var timer2 = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
+      var timer4 = controller ? setTimeout(() => controller.abort(), 6e4) : void 0;
       var response;
       try {
         response = yield fetch(`${getApiBase2()}/channels/${channelId}/messages`, {
@@ -35731,7 +37846,7 @@ render().catch(error => {
         var aborted = error?.name === "AbortError";
         throw aborted ? new Error("Upload timed out.") : error;
       } finally {
-        if (timer2 !== void 0) clearTimeout(timer2);
+        if (timer4 !== void 0) clearTimeout(timer4);
       }
       if (!response.ok) {
         var text = yield response.text().catch(() => "");
@@ -35783,7 +37898,7 @@ render().catch(error => {
 
   // src/plugins/quoter/storage.ts
   var DEFAULT_WATERMARK, useQuoterSettings, quoterSettings;
-  var init_storage29 = __esm({
+  var init_storage30 = __esm({
     "src/plugins/quoter/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -35824,10 +37939,10 @@ render().catch(error => {
     var [watermarkDraft, setWatermarkDraft] = (0, import_react40.useState)(watermark);
     (0, import_react40.useEffect)(() => {
       if (watermarkDraft === watermark) return;
-      var timer2 = setTimeout(() => settings3.updateSettings({
+      var timer4 = setTimeout(() => settings3.updateSettings({
         watermark: watermarkDraft
       }), WATERMARK_DEBOUNCE_MS);
-      return () => clearTimeout(timer2);
+      return () => clearTimeout(timer4);
     }, [
       watermarkDraft
     ]);
@@ -35875,12 +37990,12 @@ render().catch(error => {
         setError(String(parsed.message || "Failed to render quote image."));
       }
     };
-    var previewWidth = Math.max(230, Math.min((import_react_native73.Dimensions.get("window")?.width ?? 360) - 88, 420));
+    var previewWidth = Math.max(230, Math.min((import_react_native74.Dimensions.get("window")?.width ?? 360) - 88, 420));
     var previewHeight = Math.round(previewWidth * (CANVAS_CONFIG.height / CANVAS_CONFIG.width));
     var textNormal = resolveColor(semanticColors.TEXT_NORMAL, "#fff");
     var textMuted = resolveColor(semanticColors.TEXT_MUTED, "#aaa");
     var textDanger = resolveColor(semanticColors.TEXT_DANGER ?? semanticColors.STATUS_DANGER, "#f66");
-    return /* @__PURE__ */ jsxs(import_react_native73.ScrollView, {
+    return /* @__PURE__ */ jsxs(import_react_native74.ScrollView, {
       style: {
         maxHeight: 470
       },
@@ -35889,7 +38004,7 @@ render().catch(error => {
         paddingBottom: 4
       },
       children: [
-        /* @__PURE__ */ jsx(import_react_native73.View, {
+        /* @__PURE__ */ jsx(import_react_native74.View, {
           style: {
             width: previewWidth,
             height: previewHeight,
@@ -35900,7 +38015,7 @@ render().catch(error => {
             justifyContent: "center",
             alignItems: "center"
           },
-          children: dataUrl ? /* @__PURE__ */ jsx(import_react_native73.Image, {
+          children: dataUrl ? /* @__PURE__ */ jsx(import_react_native74.Image, {
             source: {
               uri: dataUrl
             },
@@ -35948,7 +38063,7 @@ render().catch(error => {
           },
           children: error
         }) : null,
-        /* @__PURE__ */ jsxs(import_react_native73.View, {
+        /* @__PURE__ */ jsxs(import_react_native74.View, {
           style: toggleRowStyle,
           children: [
             /* @__PURE__ */ jsx(Text, {
@@ -35958,7 +38073,7 @@ render().catch(error => {
               },
               children: "Grayscale"
             }),
-            /* @__PURE__ */ jsx(import_react_native73.Switch, {
+            /* @__PURE__ */ jsx(import_react_native74.Switch, {
               value: grayscale,
               onValueChange: (value) => settings3.updateSettings({
                 grayscale: value
@@ -35966,7 +38081,7 @@ render().catch(error => {
             })
           ]
         }),
-        /* @__PURE__ */ jsxs(import_react_native73.View, {
+        /* @__PURE__ */ jsxs(import_react_native74.View, {
           style: toggleRowStyle,
           children: [
             /* @__PURE__ */ jsx(Text, {
@@ -35976,7 +38091,7 @@ render().catch(error => {
               },
               children: "Show Watermark"
             }),
-            /* @__PURE__ */ jsx(import_react_native73.Switch, {
+            /* @__PURE__ */ jsx(import_react_native74.Switch, {
               value: showWatermark,
               onValueChange: (value) => settings3.updateSettings({
                 showWatermark: value
@@ -35984,7 +38099,7 @@ render().catch(error => {
             })
           ]
         }),
-        showWatermark ? /* @__PURE__ */ jsx(import_react_native73.TextInput, {
+        showWatermark ? /* @__PURE__ */ jsx(import_react_native74.TextInput, {
           value: watermarkDraft,
           onChangeText: setWatermarkDraft,
           placeholder: "Watermark text (max 32 characters)",
@@ -36046,25 +38161,25 @@ render().catch(error => {
       message
     }));
   }
-  var import_react40, import_react_native73, ALERT_KEY, WATERMARK_DEBOUNCE_MS, toggleRowStyle, cachedWebView;
+  var import_react40, import_react_native74, ALERT_KEY, WATERMARK_DEBOUNCE_MS, toggleRowStyle, cachedWebView;
   var init_QuotePreview = __esm({
     "src/plugins/quoter/components/QuotePreview.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_color();
       init_toasts();
       init_metro();
       init_components();
       import_react40 = __toESM(require_react());
-      import_react_native73 = __toESM(require_react_native());
+      import_react_native74 = __toESM(require_react_native());
       init_quote();
       init_renderer();
       init_send();
-      init_storage29();
+      init_storage30();
       ALERT_KEY = "quoter-create-quote";
       WATERMARK_DEBOUNCE_MS = 500;
       toggleRowStyle = {
@@ -36142,8 +38257,8 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_quoter();
       init_color();
       init_utils();
       init_logger();
@@ -36159,12 +38274,12 @@ render().catch(error => {
           tintColor: semanticColors.INTERACTIVE_NORMAL
         }
       };
-      ActionSheet_default = (() => before("openLazy", LazyActionSheet3, ([component, key, msg]) => {
+      ActionSheet_default = (() => before44("openLazy", LazyActionSheet3, ([component, key, msg]) => {
         var message = msg?.message;
         if (key !== "MessageLongPressActionSheet" || !message?.content) return;
         Promise.resolve(component).then((instance) => {
           if (!instance || typeof instance.default !== "function") return;
-          var unpatch6 = after("default", instance, (_2, sheet) => {
+          var unpatch6 = after43("default", instance, (_2, sheet) => {
             React2.useEffect(() => () => {
               unpatch6();
             }, []);
@@ -36181,9 +38296,9 @@ render().catch(error => {
   });
 
   // src/plugins/quoter/settings/index.tsx
-  function Settings7() {
+  function Settings8() {
     var settings3 = useQuoterSettings();
-    return /* @__PURE__ */ jsx(import_react_native74.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
       style: {
         flex: 1
       },
@@ -36239,17 +38354,17 @@ render().catch(error => {
       })
     });
   }
-  var import_react_native74;
-  var init_settings26 = __esm({
+  var import_react_native75;
+  var init_settings27 = __esm({
     "src/plugins/quoter/settings/index.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components();
-      import_react_native74 = __toESM(require_react_native());
-      init_storage29();
+      import_react_native75 = __toESM(require_react_native());
+      init_storage30();
     }
   });
 
@@ -36267,7 +38382,7 @@ render().catch(error => {
       init_plugins3();
       init_Developers();
       init_ActionSheet();
-      init_settings26();
+      init_settings27();
       patches26 = [];
       quoter_default = definePlugin({
         name: "Quoter",
@@ -36290,7 +38405,7 @@ render().catch(error => {
           }
           patches26.length = 0;
         },
-        settings: Settings7
+        settings: Settings8
       });
     }
   });
@@ -36308,7 +38423,7 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_commands();
+      init_commands2();
       init_toasts();
       init_metro();
       init_plugins3();
@@ -36370,7 +38485,7 @@ render().catch(error => {
 
   // src/plugins/reviewdb/storage.ts
   var useReviewDBSettings, reviewdbSettings;
-  var init_storage30 = __esm({
+  var init_storage31 = __esm({
     "src/plugins/reviewdb/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -36454,7 +38569,7 @@ render().catch(error => {
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_storage30();
+      init_storage31();
       init_constants5();
       init_utils7();
       getReviews = (userId) => _async_to_generator(function* () {
@@ -36536,6 +38651,20 @@ render().catch(error => {
           }
         });
       })();
+    }
+  });
+
+  // whose-code:@api/patcher|reviewdb
+  var p43, after44, before45, instead45;
+  var init_patcher_reviewdb = __esm({
+    "whose-code:@api/patcher|reviewdb"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p43 = patcherFor("reviewdb");
+      after44 = p43.after;
+      before45 = p43.before;
+      instead45 = p43.instead;
     }
   });
 
@@ -36702,7 +38831,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
@@ -36711,7 +38840,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_api4();
       init_redesign2();
       init_utils7();
-      init_storage30();
+      init_storage31();
       useStyles12 = createStyles({
         container: {
           flex: 1,
@@ -36755,12 +38884,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_metro();
       init_common();
-      init_storage30();
+      init_storage31();
       init_api4();
       init_utils7();
       ({ showSimpleActionSheet: showSimpleActionSheet6 } = findByProps("showSimpleActionSheet"));
@@ -36911,7 +39040,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_color();
       init_styles();
       init_toasts();
@@ -36922,7 +39051,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_api4();
       init_showReviewActionSheet();
       init_utils7();
-      init_storage30();
+      init_storage31();
       init_ReviewUsername();
       ({ getCurrentUser: getCurrentUser5 } = UserStore);
       showUserProfileActionSheet5 = findByNameLazy("showUserProfileActionSheet");
@@ -36994,11 +39123,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             if (localVote === isUpvote) {
               if (yield deleteReviewVote(review.id)) {
                 setLocalVote(null);
-                setScore((current) => current - direction);
+                setScore((current2) => current2 - direction);
               }
             } else if (yield voteReview(review.id, isUpvote)) {
               setLocalVote(isUpvote);
-              setScore((current) => current + (localVote === null ? direction : direction * 2));
+              setScore((current2) => current2 + (localVote === null ? direction : direction * 2));
             }
           } catch (err) {
             showToast(err instanceof Error ? err.message : "Failed to vote.", findAssetId2("Small"));
@@ -37176,7 +39305,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_stores();
       init_api4();
       init_utils7();
-      init_storage30();
+      init_storage31();
       init_ReviewInput();
       init_ReviewRow();
       ({ getCurrentUser: getCurrentUser6 } = UserStore);
@@ -37219,12 +39348,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_metro();
       init_ActionSheet2();
       init_ReviewActionSheet();
       ContextMenuPopout = findByProps("ContextMenuPopout");
-      patchContextMenu_default = (() => before("ContextMenuPopout", ContextMenuPopout, (args) => {
+      patchContextMenu_default = (() => before45("ContextMenuPopout", ContextMenuPopout, (args) => {
         var userId = args[0]?.menu?.key;
         if (userId !== void 0 && args[0]?.menu?.items?.length === 3 && userId?.length >= 17) {
           args[0].menu.items.push({
@@ -37247,14 +39376,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_common();
       init_ReviewSection();
       UserProfile = findByTypeName("UserProfile");
       if (UserProfile === void 0) UserProfile = findByTypeName("UserProfileContent");
-      patchProfile_default = (() => after("type", UserProfile, (args, ret) => {
+      patchProfile_default = (() => after44("type", UserProfile, (args, ret) => {
         var profileSections = findInReactTree(ret, (r) => r?.type?.displayName === "View" && // UserProfileBio still exists even when the user has no bio. Yep.
         r?.props?.children.findIndex((i) => i?.type?.name === "UserProfileBio" || i?.type?.name === "UserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = args[0]?.userId;
@@ -37273,12 +39402,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_ReviewSection();
       SegmentedControlPages2 = findByFilePath("design/components/SegmentedControl/native/SegmentedControlPages.native.tsx");
-      patchSegmentedProfile_default = (() => SegmentedControlPages2 !== void 0 ? after("SegmentedControlPages", SegmentedControlPages2, (args, ret) => {
+      patchSegmentedProfile_default = (() => SegmentedControlPages2 !== void 0 ? after44("SegmentedControlPages", SegmentedControlPages2, (args, ret) => {
         var profileSections = findInReactTree(ret?.props?.children[0]?.props?.item?.page?.props?.children, (r) => r?.type?.displayName === "View" && // UserProfileBio still exists even when the user has no bio. Yep.
         r?.props?.children.findIndex((i) => i?.type?.name === "UserProfileBio" || i?.type?.name === "UserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = profileSections?.[profileSections?.length - 1]?.props?.userId;
@@ -37328,14 +39457,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_logger();
       init_metro();
       init_common();
       init_ReviewCard();
       GuildActionSheetProgress2 = findByName("GuildActionSheetProgress", false);
       logger.log(GuildActionSheetProgress2);
-      patchServer_default2 = (() => instead("default", GuildActionSheetProgress2, (args, ret) => {
+      patchServer_default2 = (() => instead45("default", GuildActionSheetProgress2, (args, ret) => {
         var guildId = args[0]?.guild?.id;
         return React2.createElement(ReviewCard, {
           userId: guildId
@@ -37351,12 +39480,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_reviewdb();
       init_utils();
       init_metro();
       init_ReviewSection();
       SimplifiedUserProfileContent = findByTypeName("SimplifiedUserProfileContent");
-      patchSimplifiedProfile_default = (() => SimplifiedUserProfileContent !== void 0 ? after("type", SimplifiedUserProfileContent, (args, ret) => {
+      patchSimplifiedProfile_default = (() => SimplifiedUserProfileContent !== void 0 ? after44("type", SimplifiedUserProfileContent, (args, ret) => {
         var profileSections = findInReactTree(ret, (r) => r?.type?.displayName === "View" && r?.props?.children.findIndex((i) => i?.type?.name === "SimplifiedUserProfileAboutMeCard") !== -1)?.props?.children;
         var userId = args[0]?.user?.id;
         profileSections?.push(React.createElement(ReviewSection, {
@@ -37376,11 +39505,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_logger();
       init_metro();
-      init_storage30();
+      init_storage31();
       init_constants5();
       init_utils7();
       ({ pushModal: pushModal3, popModal: popModal3 } = findByProps("pushModal"));
@@ -37440,10 +39569,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_showAuthModal2();
-      init_storage30();
+      init_storage31();
       ({ TableRow: TableRow5, TableSwitchRow: TableSwitchRow9, TableRowGroup: TableRowGroup12 } = findByProps("TableRow"));
       ({ Stack: Stack10 } = findByProps("Stack"));
       Settings_default = (() => {
@@ -37539,7 +39668,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_patchServer2();
       init_patchSimplifiedProfile();
       init_Settings5();
-      init_storage30();
+      init_storage31();
       patches27 = [];
       admins = [];
       reviewdb_default = definePlugin({
@@ -37572,7 +39701,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/richpresence/storage.ts
   var DEFAULT_APP_ID, defaultActivity, useRichPresenceSettings, richPresenceSettings;
-  var init_storage31 = __esm({
+  var init_storage32 = __esm({
     "src/plugins/richpresence/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -37675,11 +39804,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       }
     });
   }
-  function Settings8() {
+  function Settings9() {
     var state2 = useRichPresenceSettings();
     var profile = state2.profiles?.[state2.selectedProfile];
     if (!profile) {
-      return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
+      return /* @__PURE__ */ jsx(import_react_native76.ScrollView, {
         style: {
           flex: 1
         },
@@ -37744,7 +39873,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         });
       }
     };
-    return /* @__PURE__ */ jsx(import_react_native75.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native76.ScrollView, {
       style: {
         flex: 1
       },
@@ -37952,19 +40081,19 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native75, showSimpleActionSheet7, hideActionSheet10, ACTIVITY_TYPES, InputRow;
+  var import_react_native76, showSimpleActionSheet7, hideActionSheet10, ACTIVITY_TYPES, InputRow;
   var init_Settings6 = __esm({
     "src/plugins/richpresence/Settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_toasts();
       init_metro();
       init_components();
-      import_react_native75 = __toESM(require_react_native());
-      init_storage31();
+      import_react_native76 = __toESM(require_react_native());
+      init_storage32();
       ({ showSimpleActionSheet: showSimpleActionSheet7 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet10 } = findByProps("openLazy", "hideActionSheet"));
       ACTIVITY_TYPES = [
@@ -37991,7 +40120,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ];
       InputRow = ({ label, value, onChange, placeholder, isClearable, isDisabled, keyboardType }) => /* @__PURE__ */ jsx(TableRow, {
         label,
-        subLabel: /* @__PURE__ */ jsx(import_react_native75.View, {
+        subLabel: /* @__PURE__ */ jsx(import_react_native76.View, {
           style: {
             marginTop: 8
           },
@@ -38122,7 +40251,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_plugins3();
       init_Developers();
       init_Settings6();
-      init_storage31();
+      init_storage32();
       init_utils8();
       assetManager = findByProps("getAssetIds", "fetchAssetIds");
       pluginStartSince = Date.now();
@@ -38139,17 +40268,17 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         version: "1.0.0",
         start() {
           var state2 = useRichPresenceSettings.getState();
-          var current = state2.profiles?.[state2.selectedProfile];
-          if (!current) {
+          var current2 = state2.profiles?.[state2.selectedProfile];
+          if (!current2) {
             logger.error("[Rich Presence] Invalid selected profile:", state2.selectedProfile);
             return;
           }
-          sendRequest2(current).catch((e) => logger.error("[Rich Presence] Send failed:", e));
+          sendRequest2(current2).catch((e) => logger.error("[Rich Presence] Send failed:", e));
           unsubscribeSettings2 = useRichPresenceSettings.subscribe(() => {
             var state3 = useRichPresenceSettings.getState();
-            var current2 = state3.profiles?.[state3.selectedProfile];
-            if (current2) {
-              sendRequest2(current2).catch((e) => logger.error("[Rich Presence] Auto-update failed:", e));
+            var current3 = state3.profiles?.[state3.selectedProfile];
+            if (current3) {
+              sendRequest2(current3).catch((e) => logger.error("[Rich Presence] Auto-update failed:", e));
             }
           });
         },
@@ -38158,8 +40287,463 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           unsubscribeSettings2 = null;
           sendRequest2(null);
         },
-        settings: Settings8
+        settings: Settings9
       });
+    }
+  });
+
+  // whose-code:@api/patcher|serverdrawer
+  var p44, after45, before46, instead46;
+  var init_patcher_serverdrawer = __esm({
+    "whose-code:@api/patcher|serverdrawer"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p44 = patcherFor("serverdrawer");
+      after45 = p44.after;
+      before46 = p44.before;
+      instead46 = p44.instead;
+    }
+  });
+
+  // src/plugins/serverdrawer/drag.tsx
+  function createDragMotion({ Gesture, GestureDetector }, longPressMs) {
+    var { timingStandard } = findByProps("timingStandard", "timingFast");
+    function usePreview(width, grid) {
+      var [x2] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(0));
+      var [y2] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(0));
+      var [scale] = (0, import_react41.useState)(() => new import_react_native77.Animated.Value(1));
+      var style = (0, import_react41.useMemo)(() => ({
+        transform: [
+          {
+            translateX: grid ? import_react_native77.Animated.subtract(x2, width / 2) : 0
+          },
+          {
+            translateY: import_react_native77.Animated.subtract(y2, grid ? 48 : 41)
+          },
+          {
+            scale
+          }
+        ]
+      }), [
+        x2,
+        y2,
+        scale,
+        width,
+        grid
+      ]);
+      (0, import_react41.useEffect)(() => () => scale.stopAnimation(), [
+        scale
+      ]);
+      return {
+        x: x2,
+        y: y2,
+        scale,
+        style
+      };
+    }
+    function DragTarget(properties) {
+      var callbacks2 = (0, import_react41.useRef)(properties);
+      callbacks2.current = properties;
+      var { x: x2, y: y2, scale } = properties.preview;
+      var position = (0, import_react41.useRef)(null);
+      if (properties.offset && !position.current) position.current = new import_react_native77.Animated.ValueXY();
+      var offset = position.current;
+      var style = (0, import_react41.useMemo)(() => offset ? {
+        transform: offset.getTranslateTransform()
+      } : void 0, [
+        offset
+      ]);
+      var previousOffset = (0, import_react41.useRef)(properties.offset);
+      (0, import_react41.useEffect)(() => {
+        if (previousOffset.current?.x === properties.offset?.x && previousOffset.current?.y === properties.offset?.y) return;
+        previousOffset.current = properties.offset;
+        if (!offset) return;
+        var animation = import_react_native77.Animated.timing(offset, {
+          duration: timingStandard?.duration ?? 300,
+          toValue: properties.offset ?? {
+            x: 0,
+            y: 0
+          },
+          useNativeDriver: true
+        });
+        animation.start();
+        return () => animation.stop();
+      }, [
+        offset,
+        properties.offset?.x,
+        properties.offset?.y
+      ]);
+      var gesture = (0, import_react41.useMemo)(() => Gesture.Pan().runOnJS(true).activateAfterLongPress(longPressMs).shouldCancelWhenOutside(false).onStart((event) => {
+        x2.setValue(event.absoluteX);
+        y2.setValue(event.absoluteY);
+        scale.stopAnimation();
+        import_react_native77.Animated.timing(scale, {
+          ...timingStandard,
+          toValue: 1.05,
+          useNativeDriver: true
+        }).start();
+        callbacks2.current.onStart({
+          x: event.absoluteX,
+          y: event.absoluteY
+        });
+      }).onUpdate((event) => {
+        x2.setValue(event.absoluteX);
+        y2.setValue(event.absoluteY);
+        callbacks2.current.onMove({
+          x: event.absoluteX,
+          y: event.absoluteY
+        });
+      }).onEnd((event, success) => {
+        if (success) callbacks2.current.onDrop({
+          x: event.absoluteX,
+          y: event.absoluteY
+        });
+      }).onFinalize((_event, success) => {
+        scale.stopAnimation();
+        scale.setValue(1);
+        if (!success) callbacks2.current.onCancel();
+      }), [
+        x2,
+        y2,
+        scale
+      ]);
+      return /* @__PURE__ */ jsx(GestureDetector, {
+        gesture,
+        children: /* @__PURE__ */ jsx(import_react_native77.Animated.View, {
+          collapsable: false,
+          style,
+          children: properties.children
+        })
+      });
+    }
+    return {
+      DragTarget,
+      usePreview
+    };
+  }
+  var import_react41, import_react_native77;
+  var init_drag = __esm({
+    "src/plugins/serverdrawer/drag.tsx"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_jsxRuntime();
+      init_metro();
+      import_react41 = __toESM(require_react());
+      import_react_native77 = __toESM(require_react_native());
+    }
+  });
+
+  // src/plugins/serverdrawer/motion.ts
+  function createDrawerMotion(Gesture) {
+    var panels = findByProps("DEFAULT_PANELS_ANIMATION_CONFIG", "ANDROID_PANELS_ANIMATION_CONFIG");
+    var { SUBTLE_SPRING: subtleSpring } = findByProps("SUBTLE_SPRING", "springStandard");
+    var accessibility = findByStoreName("AccessibilityStore");
+    var config = import_react_native78.Platform.OS === "android" ? panels.ANDROID_PANELS_ANIMATION_CONFIG : panels.DEFAULT_PANELS_ANIMATION_CONFIG;
+    if (!subtleSpring || !config || typeof panels.isTimingConfig !== "function" || typeof Gesture?.Pan !== "function" || typeof accessibility?.useReducedMotion !== "boolean") {
+      throw new Error("ServerDrawer: native panel animations are unavailable");
+    }
+    var animate = (value, next, open, complete) => {
+      var animation = open ? config.nonSwipeSidePanelOpen : config.nonSwipeSidePanelClose;
+      if (accessibility.useReducedMotion) {
+        value.stopAnimation();
+        value.setValue(next);
+        complete?.({
+          finished: true
+        });
+        return;
+      }
+      if (panels.isTimingConfig(animation)) {
+        var easing = typeof animation.easing === "object" ? animation.easing.factory() : animation.easing;
+        import_react_native78.Animated.timing(value, {
+          ...animation,
+          easing,
+          toValue: next,
+          useNativeDriver: true
+        }).start(complete);
+      } else {
+        import_react_native78.Animated.spring(value, {
+          ...animation,
+          toValue: next,
+          useNativeDriver: true
+        }).start(complete);
+      }
+    };
+    var spring = (value, next, velocity = 0) => {
+      value.stopAnimation();
+      if (accessibility.useReducedMotion) value.setValue(next);
+      else import_react_native78.Animated.spring(value, {
+        ...subtleSpring,
+        velocity,
+        toValue: next,
+        useNativeDriver: true
+      }).start();
+    };
+    function useTranslation(next) {
+      var [translate3] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(next));
+      var position = (0, import_react42.useRef)(next);
+      var target = (0, import_react42.useRef)(next);
+      var settle = (value, velocity = 0) => {
+        target.current = value;
+        spring(translate3, value, velocity);
+      };
+      (0, import_react42.useEffect)(() => {
+        var listener = translate3.addListener(({ value }) => {
+          position.current = value;
+        });
+        return () => {
+          translate3.stopAnimation();
+          translate3.removeListener(listener);
+        };
+      }, [
+        translate3
+      ]);
+      (0, import_react42.useEffect)(() => {
+        if (target.current !== next) settle(next);
+      }, [
+        next
+      ]);
+      return {
+        translate: translate3,
+        position,
+        target,
+        settle
+      };
+    }
+    function useDrawerMotion(expanded, minimum, maximum, listAtTop, dragging, onOpen) {
+      var distance = maximum - minimum;
+      var { translate: translate3, position, target, settle } = useTranslation(expanded ? 0 : distance);
+      var origin = (0, import_react42.useRef)(0);
+      var callback = (0, import_react42.useRef)(onOpen);
+      callback.current = onOpen;
+      var gestures = (0, import_react42.useMemo)(() => {
+        var configure = () => {
+          var active3 = false;
+          return Gesture.Pan().runOnJS(true).shouldCancelWhenOutside(false).enabled(!dragging && (!expanded || listAtTop)).activeOffsetY(expanded ? config.touchSlopForPanGesture : -config.touchSlopForPanGesture).failOffsetY(expanded ? -config.touchSlopForPanGesture : config.touchSlopForPanGesture).failOffsetX([
+            -config.touchSlopForPanGesture,
+            config.touchSlopForPanGesture
+          ]).onStart((event) => {
+            active3 = true;
+            translate3.stopAnimation();
+            origin.current = Math.max(0, Math.min(distance, position.current)) - event.translationY;
+          }).onUpdate((event) => {
+            position.current = Math.max(0, Math.min(distance, origin.current + event.translationY));
+            translate3.setValue(position.current);
+          }).onEnd((event, success) => {
+            if (!success) return;
+            var fling = Math.abs(event.velocityY) > config.minFlingVelocityX;
+            var open = fling ? event.velocityY < 0 : position.current < distance / 2;
+            settle(open ? 0 : distance, event.velocityY);
+            callback.current(open);
+          }).onFinalize((_event, success) => {
+            if (active3 && !success) settle(target.current);
+            active3 = false;
+          });
+        };
+        return {
+          gesture: configure(),
+          overlayGesture: configure()
+        };
+      }, [
+        expanded,
+        distance,
+        listAtTop,
+        dragging
+      ]);
+      return {
+        ...gestures,
+        panelStyle: {
+          transform: [
+            {
+              translateY: translate3
+            }
+          ]
+        },
+        compactStyle: {
+          opacity: translate3.interpolate({
+            inputRange: [
+              0,
+              distance
+            ],
+            outputRange: [
+              0,
+              1
+            ],
+            extrapolate: "clamp"
+          })
+        },
+        expandedStyle: {
+          opacity: translate3.interpolate({
+            inputRange: [
+              0,
+              distance
+            ],
+            outputRange: [
+              1,
+              0
+            ],
+            extrapolate: "clamp"
+          })
+        }
+      };
+    }
+    function usePageMotion(view, width, enabled, onView) {
+      var { translate: translate3, position, settle } = useTranslation(view === "servers" ? 0 : -width);
+      var callback = (0, import_react42.useRef)(onView);
+      callback.current = onView;
+      var gesture = (0, import_react42.useMemo)(() => {
+        var active3 = false;
+        var origin = 0;
+        var finish = (next, velocity = 0) => {
+          settle(next, velocity);
+          callback.current(next === 0 ? "servers" : "dms");
+        };
+        var slop = config.touchSlopForPanGesture;
+        return Gesture.Pan().runOnJS(true).shouldCancelWhenOutside(false).enabled(enabled).activeOffsetX([
+          -slop,
+          slop
+        ]).failOffsetY([
+          -slop,
+          slop
+        ]).onStart((event) => {
+          active3 = true;
+          translate3.stopAnimation();
+          origin = Math.max(-width, Math.min(0, position.current)) - event.translationX;
+        }).onUpdate((event) => {
+          position.current = Math.max(-width, Math.min(0, origin + event.translationX));
+          translate3.setValue(position.current);
+        }).onEnd((event, success) => {
+          if (!success) return;
+          var dms = Math.abs(event.velocityX) > config.minFlingVelocityX ? event.velocityX < 0 : position.current <= -width / 2;
+          finish(dms ? -width : 0, event.velocityX);
+        }).onFinalize((_event, success) => {
+          if (active3 && !success) finish(position.current <= -width / 2 ? -width : 0);
+          active3 = false;
+        });
+      }, [
+        enabled,
+        width
+      ]);
+      return {
+        gesture,
+        style: {
+          transform: [
+            {
+              translateX: translate3
+            }
+          ]
+        }
+      };
+    }
+    function useFolderPageMotion(folderId) {
+      var [progress] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(folderId ? 1 : 0));
+      var previous = (0, import_react42.useRef)(folderId);
+      (0, import_react42.useEffect)(() => {
+        if (previous.current === folderId) return;
+        previous.current = folderId;
+        spring(progress, folderId ? 1 : 0);
+        return () => progress.stopAnimation();
+      }, [
+        folderId
+      ]);
+      var interpolate = (outputRange) => progress.interpolate({
+        inputRange: [
+          0,
+          1
+        ],
+        outputRange,
+        extrapolate: "clamp"
+      });
+      return {
+        rootStyle: {
+          opacity: interpolate([
+            1,
+            0
+          ]),
+          transform: [
+            {
+              translateY: interpolate([
+                0,
+                -24
+              ])
+            }
+          ]
+        },
+        folderStyle: {
+          opacity: interpolate([
+            0,
+            1
+          ]),
+          transform: [
+            {
+              translateY: interpolate([
+                24,
+                0
+              ])
+            }
+          ]
+        }
+      };
+    }
+    function useFolderOverlayMotion(folderId) {
+      var [retainedId, setRetainedId] = (0, import_react42.useState)(folderId);
+      var [progress] = (0, import_react42.useState)(() => new import_react_native78.Animated.Value(0));
+      (0, import_react42.useEffect)(() => {
+        var cancelled = false;
+        if (folderId) setRetainedId(folderId);
+        animate(progress, folderId ? 1 : 0, !!folderId, ({ finished }) => {
+          if (finished && !cancelled && !folderId) setRetainedId(void 0);
+        });
+        return () => {
+          cancelled = true;
+          progress.stopAnimation();
+        };
+      }, [
+        folderId
+      ]);
+      return {
+        folderId: folderId ?? retainedId,
+        backdropStyle: {
+          opacity: progress
+        },
+        panelStyle: {
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [
+                  0,
+                  1
+                ],
+                outputRange: [
+                  24,
+                  0
+                ],
+                extrapolate: "clamp"
+              })
+            }
+          ]
+        }
+      };
+    }
+    return {
+      AnimatedView: import_react_native78.Animated.View,
+      AnimatedPressable: import_react_native78.Animated.createAnimatedComponent(import_react_native78.Pressable),
+      useDrawerMotion,
+      usePageMotion,
+      useFolderPageMotion,
+      useFolderOverlayMotion
+    };
+  }
+  var import_react42, import_react_native78;
+  var init_motion = __esm({
+    "src/plugins/serverdrawer/motion.ts"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_metro();
+      import_react42 = __toESM(require_react());
+      import_react_native78 = __toESM(require_react_native());
     }
   });
 
@@ -38186,34 +40770,15 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var columns = grid ? Math.max(3, Math.floor((contentWidth + ITEM_GAP) / (ITEM_WIDTH + ITEM_GAP))) : 1;
     var columnStep = grid ? Math.max(ITEM_WIDTH + ITEM_GAP, (contentWidth - ITEM_WIDTH) / (columns - 1)) : ITEM_WIDTH;
     var previewWidth = grid ? ITEM_WIDTH : Math.max(1, dockSpecs.dockWidth - 20);
-    var previewTransform = (point) => grid ? [
-      {
-        translateX: point.x - previewWidth / 2
-      },
-      {
-        translateY: point.y - 48
-      },
-      {
-        scale: 1.07
-      }
-    ] : [
-      {
-        translateY: point.y - 41
-      },
-      {
-        scale: 1.025
-      }
-    ];
     return {
       dockSpecs,
       grid,
       columns,
       columnStep,
       previewWidth,
-      previewTransform,
       // FlashList owns equal-width cells; offset their contents to preserve the drag column step.
       columnOffset: grid ? columnStep - (contentWidth - BORDER_WIDTH * 2) / columns : 0,
-      drawerHeight: clamp(height - 32, dockSpecs.dockHeight, 832),
+      drawerHeight: Math.max(dockSpecs.dockHeight, height - 32),
       panelLeft: Math.max(0, Math.round((width - dockSpecs.dockWidth) / 2))
     };
   }
@@ -38303,7 +40868,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       persistFolders();
     };
     var folder = (id) => SortedGuildStore.getGuildFolderById(Number(id));
-    var editFolder = (current, guildIds = current.guildIds, name = current.folderName) => mutate(() => actions.editGuildFolderLocal(current.folderId, guildIds, name));
+    var editFolder = (current2, guildIds = current2.guildIds, name = current2.folderName) => mutate(() => actions.editGuildFolderLocal(current2.folderId, guildIds, name));
     var guildExists = (id) => !!GuildStore.getGuild(id);
     var badge = (store, id) => ({
       mentionCount: store.getMentionCount(id),
@@ -38323,6 +40888,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             id,
             icon: guild.icon,
             size: 128,
+            canAnimate: false
+          }) : void 0,
+          animatedAvatarUri: guild.icon?.startsWith("a_") ? iconUtils.getGuildIconURL({
+            id,
+            icon: guild.icon,
+            size: 128,
             canAnimate: true
           }) : void 0,
           ...state2,
@@ -38330,48 +40901,83 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         }
       ];
     };
+    var privateChannel = (id) => {
+      var channel = ChannelStore.getChannel(id);
+      return !channel || channel.type !== 1 && channel.type !== 3 ? void 0 : channel;
+    };
+    var userKey = (id) => {
+      var user = UserStore.getUser(id);
+      return user ? `${id}.${user.avatar ?? ""}.${user.globalName || user.username}` : id;
+    };
+    var guildKey = (id) => {
+      var guild = GuildStore.getGuild(id);
+      if (!guild?.name?.trim()) return "";
+      var state2 = badge(GuildReadStateStore, id);
+      return `${id}.${guild.name}.${guild.icon ?? ""}.${state2.mentionCount}.${state2.unread ? 1 : 0}`;
+    };
+    var snapshotKey = () => [
+      SelectedGuildStore.getGuildId() ?? "",
+      SelectedChannelStore.getChannelId() ?? "",
+      ...SortedGuildStore.getGuildFolders().map((folder2) => `${folder2.folderId ?? ""}.${folder2.folderName ?? ""}.${folder2.folderColor ?? ""}.${folder2.guildIds.map(guildKey).join(",")}`),
+      ...PrivateChannelSortStore.getPrivateChannelIds().map((id) => {
+        var channel = privateChannel(id);
+        if (!channel) return "";
+        var state2 = badge(ReadStateStore, id);
+        return `${id}.${channel.name ?? ""}.${channel.icon ?? ""}.${(channel.recipients ?? []).map(userKey).join(",")}.${state2.mentionCount}.${state2.unread ? 1 : 0}`;
+      })
+    ].join("\0");
+    var buildSnapshot = () => {
+      var nodes = SortedGuildStore.getGuildFolders().flatMap((folder2) => {
+        var id = folder2.folderId == null ? void 0 : String(folder2.folderId);
+        var children = folder2.guildIds.flatMap((guild) => guildNode(guild, id));
+        if (id === void 0) return children;
+        return [
+          {
+            id,
+            kind: "folder",
+            children,
+            name: folder2.folderName?.trim() || void 0,
+            color: folder2.folderColor,
+            mentionCount: children.reduce((total2, guild) => total2 + guild.mentionCount, 0),
+            unread: children.some((guild) => guild.unread)
+          }
+        ];
+      });
+      var directMessages = PrivateChannelSortStore.getPrivateChannelIds().flatMap((id) => {
+        var channel = privateChannel(id);
+        if (!channel) return [];
+        var users = (channel.recipients ?? []).map((recipient) => UserStore.getUser(recipient)).filter((user) => user !== void 0);
+        var avatarUri = channel.type === 1 ? users[0]?.getAvatarURL?.(void 0, 128, false) : channel.icon ? iconUtils.getChannelIconURL({
+          id,
+          icon: channel.icon,
+          size: 128
+        }) : void 0;
+        var animatedAvatarUri = channel.type === 1 && users[0]?.avatar?.startsWith("a_") ? users[0].getAvatarURL(void 0, 128, true) : void 0;
+        return [
+          {
+            id,
+            avatarUri,
+            animatedAvatarUri,
+            ...badge(ReadStateStore, id),
+            name: channel.name || users.map((user) => user.globalName || user.username).join(", ") || "Direct Message"
+          }
+        ];
+      });
+      return {
+        nodes,
+        directMessages,
+        selectedGuildId: SelectedGuildStore.getGuildId(),
+        selectedPrivateChannelId: SelectedChannelStore.getChannelId()
+      };
+    };
+    var cached;
+    var cachedKey;
     return {
       snapshot() {
-        var nodes = SortedGuildStore.getGuildFolders().flatMap((folder2) => {
-          var id = folder2.folderId == null ? void 0 : String(folder2.folderId);
-          var children = folder2.guildIds.flatMap((guild) => guildNode(guild, id));
-          if (id === void 0) return children;
-          return [
-            {
-              id,
-              kind: "folder",
-              children,
-              name: folder2.folderName?.trim() || void 0,
-              color: folder2.folderColor,
-              mentionCount: children.reduce((total, guild) => total + guild.mentionCount, 0),
-              unread: children.some((guild) => guild.unread)
-            }
-          ];
-        });
-        var directMessages = PrivateChannelSortStore.getPrivateChannelIds().flatMap((id) => {
-          var channel = ChannelStore.getChannel(id);
-          if (!channel || channel.type !== 1 && channel.type !== 3) return [];
-          var users = (channel.recipients ?? []).map((recipient) => UserStore.getUser(recipient)).filter((user) => user !== void 0);
-          var avatarUri = channel.type === 1 ? users[0]?.getAvatarURL?.(void 0, 128, true) : channel.icon ? iconUtils.getChannelIconURL({
-            id,
-            icon: channel.icon,
-            size: 128
-          }) : void 0;
-          return [
-            {
-              id,
-              avatarUri,
-              ...badge(ReadStateStore, id),
-              name: channel.name || users.map((user) => user.globalName || user.username).join(", ") || "Direct Message"
-            }
-          ];
-        });
-        return {
-          nodes,
-          directMessages,
-          selectedGuildId: SelectedGuildStore.getGuildId(),
-          selectedPrivateChannelId: SelectedChannelStore.getChannelId()
-        };
+        var key = snapshotKey();
+        if (cached && key === cachedKey) return cached;
+        cachedKey = key;
+        return cached = buildSnapshot();
       },
       // Native actions return void; false means the item or route is no longer available.
       selectGuild: (id) => guildExists(id) ? guildBarNavigation(id) : false,
@@ -38391,8 +40997,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         ], void 0));
       },
       renameFolder(id, name) {
-        var current = folder(id);
-        return !!current && editFolder(current, void 0, name.trim());
+        var current2 = folder(id);
+        return !!current2 && editFolder(current2, void 0, name.trim());
       },
       openCreateGuild: () => findByProps("openCreateGuildModal").openCreateGuildModal(),
       openCreateDm() {
@@ -38412,28 +41018,34 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     };
   }
-  function createGuildMenu(signal) {
-    var getItems = findByName("getGuildsBarGuildMenuItems");
+  function createGuildMenu(signal, folder = false) {
+    var getItems = folder ? findByProps("getGuildFolderMenuItems")?.getGuildFolderMenuItems : findByName("getGuildsBarGuildMenuItems");
     if (typeof getItems !== "function") throw new Error("ServerDrawer: native guild menu is unavailable");
+    var wrap2 = (item) => ({
+      ...item,
+      action() {
+        return _async_to_generator(function* () {
+          try {
+            yield item.action();
+          } catch (error) {
+            reportActionFailure("complete this server action", error);
+          }
+        })();
+      }
+    });
     return function GuildMenu({ guild, children }) {
-      var items = FluxUtils.useStateFromStores([
+      var id = folder ? Number(guild.id) : guild.id;
+      var labels2 = FluxUtils.useStateFromStores([
         GuildStore,
         UserGuildSettingsStore
-      ], () => getItems(guild.id).map((item) => ({
-        ...item,
-        action() {
-          return _async_to_generator(function* () {
-            try {
-              yield item.action();
-            } catch (error) {
-              reportActionFailure("complete this server action", error);
-            }
-          })();
-        }
-      })), [
+      ], () => getItems(id).map((item) => item.label).join("\0"), [
         guild.id
       ]);
-      (0, import_react41.useEffect)(() => {
+      var items = (0, import_react43.useMemo)(() => getItems(id).map(wrap2), [
+        guild.id,
+        labels2
+      ]);
+      (0, import_react43.useEffect)(() => {
         var close = () => {
           if (contextMenu.ContextMenuStore.getState().menu?.items === items) contextMenu.hideContextMenu();
         };
@@ -38456,51 +41068,72 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   }
   function createServerDrawerSurface(controller, signal) {
     var GuildMenu = createGuildMenu(signal);
+    var FolderMenu = createGuildMenu(signal, true);
     var { useSafeAreaInsets: useSafeAreaInsets3 } = findByProps("useSafeAreaInsets");
     var { useNavigatorBackPressHandler } = findByProps("useNavigatorBackPressHandler");
     var { Gesture, GestureDetector } = findByProps("Gesture", "GestureDetector");
-    var { Image: Image19, Pressable: Pressable9, ScrollView: ScrollView48, Text: Text9, View: View54, TextInput: TextInput6 } = Native;
-    function DragTarget(properties) {
-      var callbacks2 = (0, import_react41.useRef)(properties);
-      callbacks2.current = properties;
-      var gesture = (0, import_react41.useMemo)(() => Gesture.Pan().activateAfterLongPress(LONG_PRESS_MS).shouldCancelWhenOutside(false).runOnJS(true).onStart(({ absoluteX: x2, absoluteY: y2 }) => callbacks2.current.onStart({
-        x: x2,
-        y: y2
-      })).onUpdate(({ absoluteX: x2, absoluteY: y2 }) => callbacks2.current.onMove({
-        x: x2,
-        y: y2
-      })).onEnd(({ absoluteX: x2, absoluteY: y2 }, success) => {
-        if (success) callbacks2.current.onDrop({
-          x: x2,
-          y: y2
-        });
-      }).onFinalize(() => callbacks2.current.onCancel()), []);
-      return /* @__PURE__ */ jsx(GestureDetector, {
-        gesture,
-        children: /* @__PURE__ */ jsx(View54, {
-          collapsable: false,
-          style: properties.offset ? {
-            transform: [
-              {
-                translateY: properties.offset
-              }
-            ]
-          } : void 0,
-          children: properties.children
+    var { AnimatedView, AnimatedPressable, useDrawerMotion, usePageMotion, useFolderPageMotion, useFolderOverlayMotion } = createDrawerMotion(Gesture);
+    var { Image: Image19, Pressable: Pressable11, ScrollView: ScrollView49, Text: Text10, View: View55, TextInput: TextInput6 } = Native;
+    var { DragTarget, usePreview } = createDragMotion({
+      Gesture,
+      GestureDetector
+    }, LONG_PRESS_MS);
+    var DrawerCell = /* @__PURE__ */ (0, import_react43.memo)((props) => props.render.current(props));
+    function Badge({ state: state2, compact }) {
+      var styles5 = useStyles15();
+      if (state2.mentionCount) return /* @__PURE__ */ jsx(View55, {
+        style: [
+          styles5.mentionBadge,
+          {
+            bottom: compact ? -3 : -4,
+            minHeight: compact ? 18 : 20,
+            minWidth: compact ? 18 : 20,
+            right: compact ? -4 : -5
+          }
+        ],
+        children: /* @__PURE__ */ jsx(Text10, {
+          style: {
+            color: rawColors.WHITE,
+            fontSize: compact ? 9 : 10,
+            fontWeight: "800"
+          },
+          children: state2.mentionCount > 99 ? "99+" : state2.mentionCount
         })
       });
+      return state2.unread ? /* @__PURE__ */ jsx(View55, {
+        style: [
+          styles5.unreadBadge,
+          {
+            bottom: compact ? -2 : -3,
+            height: compact ? 13 : 14,
+            right: compact ? -2 : -3,
+            width: compact ? 13 : 14
+          }
+        ]
+      }) : null;
     }
-    function Artwork({ item, size, badged, compact, selected }) {
+    var Artwork = /* @__PURE__ */ (0, import_react43.memo)(function Artwork2({ item, size, badged, compact, selected, animate }) {
       var styles5 = useStyles15();
       var background = useToken(semanticColors.BACKGROUND_BASE_LOWER);
       var foreground = useToken(semanticColors.TEXT_DEFAULT);
       var folderBackground = useToken(semanticColors.GUILD_FOLDER_BACKGROUND);
       var folder = item.kind === "folder";
       var uri = folder ? void 0 : item.avatarUri;
+      var source = (0, import_react43.useMemo)(() => typeof uri === "number" ? uri : {
+        uri
+      }, [
+        uri
+      ]);
+      var animatedUri = !folder && animate && item.animatedAvatarUri !== uri ? item.animatedAvatarUri : void 0;
+      var animatedSource = (0, import_react43.useMemo)(() => ({
+        uri: animatedUri
+      }), [
+        animatedUri
+      ]);
       var radius = !item.kind ? size / 2 : size >= 44 ? 16 : folder ? 9 : Math.max(5, Math.round(size * 0.28));
       var fill = item.kind === "guild" ? rawColors.BRAND_500 : background;
       if (folder) fill = item.color === void 0 ? folderBackground : `#${item.color.toString(16).padStart(6, "0")}`;
-      return /* @__PURE__ */ jsxs(View54, {
+      return /* @__PURE__ */ jsxs(View55, {
         style: {
           ...CENTER,
           position: "relative",
@@ -38510,28 +41143,43 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           backgroundColor: uri ? void 0 : fill
         },
         children: [
-          folder ? item.children.slice(0, 4).map((guild, index) => /* @__PURE__ */ jsx(View54, {
+          folder ? item.children.slice(0, 4).map((guild, index) => /* @__PURE__ */ jsx(View55, {
             style: {
               [index % 2 ? "right" : "left"]: 6,
               [index < 2 ? "top" : "bottom"]: 6,
               position: "absolute"
             },
-            children: /* @__PURE__ */ jsx(Artwork, {
+            children: /* @__PURE__ */ jsx(Artwork2, {
               item: guild,
               size: Math.floor(size * 0.34)
             })
-          }, guild.id)) : uri ? /* @__PURE__ */ jsx(Image19, {
-            accessibilityIgnoresInvertColors: true,
-            resizeMode: "cover",
-            source: {
-              uri
-            },
-            style: {
-              borderRadius: radius,
-              height: size,
-              width: size
-            }
-          }) : /* @__PURE__ */ jsx(Text9, {
+          }, guild.id)) : uri ? /* @__PURE__ */ jsxs(Fragment, {
+            children: [
+              /* @__PURE__ */ jsx(Image19, {
+                accessibilityIgnoresInvertColors: true,
+                resizeMode: "cover",
+                source,
+                fadeDuration: 0,
+                style: {
+                  borderRadius: radius,
+                  height: size,
+                  width: size
+                }
+              }),
+              animatedUri && /* @__PURE__ */ jsx(Image19, {
+                accessibilityIgnoresInvertColors: true,
+                resizeMode: "cover",
+                source: animatedSource,
+                fadeDuration: 0,
+                style: {
+                  position: "absolute",
+                  borderRadius: radius,
+                  height: size,
+                  width: size
+                }
+              })
+            ]
+          }) : /* @__PURE__ */ jsx(Text10, {
             numberOfLines: 1,
             style: {
               color: item.kind ? rawColors.WHITE : foreground,
@@ -38540,7 +41188,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             },
             children: initials(item.name)
           }),
-          selected ? /* @__PURE__ */ jsx(View54, {
+          selected ? /* @__PURE__ */ jsx(View55, {
             pointerEvents: "none",
             style: [
               styles5.compactSelection,
@@ -38549,39 +41197,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               }
             ]
           }) : null,
-          badged && (item.mentionCount ? /* @__PURE__ */ jsx(View54, {
-            style: [
-              styles5.mentionBadge,
-              {
-                bottom: compact ? -3 : -4,
-                minHeight: compact ? 18 : 20,
-                minWidth: compact ? 18 : 20,
-                right: compact ? -4 : -5
-              }
-            ],
-            children: /* @__PURE__ */ jsx(Text9, {
-              style: {
-                color: rawColors.WHITE,
-                fontSize: compact ? 9 : 10,
-                fontWeight: "800"
-              },
-              children: item.mentionCount > 99 ? "99+" : item.mentionCount
-            })
-          }) : item.unread ? /* @__PURE__ */ jsx(View54, {
-            style: [
-              styles5.unreadBadge,
-              {
-                bottom: compact ? -2 : -3,
-                height: compact ? 13 : 14,
-                right: compact ? -2 : -3,
-                width: compact ? 13 : 14
-              }
-            ]
-          }) : null)
+          badged ? /* @__PURE__ */ jsx(Badge, {
+            state: item,
+            compact
+          }) : null
         ]
       });
-    }
-    function Item({ item, layout = "grid", selectedId, dragging, merging, onPress, menu, compactSize, previewWidth }) {
+    });
+    function Item({ item, layout = "grid", selectedId, dragging, merging, onPress, menu, compactSize, previewWidth, animate }) {
       var styles5 = useStyles15();
       var foreground = useToken(semanticColors.TEXT_DEFAULT);
       var brand = useToken(semanticColors.TEXT_BRAND);
@@ -38592,12 +41215,13 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var accessibilityLabel = label + (item.mentionCount > 0 ? `, ${item.mentionCount} mentions` : item.unread ? ", unread" : "");
       var artwork = /* @__PURE__ */ jsx(Artwork, {
         item,
+        animate,
         size: compactSize ?? ICON_SIZE,
         badged: true,
         compact: !!compactSize,
         selected: !!compactSize && selected
       });
-      if (compactSize) return /* @__PURE__ */ jsx(Pressable9, {
+      if (compactSize) return /* @__PURE__ */ jsx(Pressable11, {
         ...menu,
         accessibilityRole: "button",
         onPress,
@@ -38617,7 +41241,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var highlighted = selected || merging;
       var content = /* @__PURE__ */ jsxs(Fragment, {
         children: [
-          list || previewWidth ? artwork : /* @__PURE__ */ jsx(View54, {
+          list || previewWidth ? artwork : /* @__PURE__ */ jsx(View55, {
             style: [
               styles5.selectionRing,
               {
@@ -38627,7 +41251,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             ],
             children: artwork
           }),
-          /* @__PURE__ */ jsx(Text9, {
+          /* @__PURE__ */ jsx(Text10, {
             ellipsizeMode: list ? void 0 : "tail",
             numberOfLines: 1,
             style: [
@@ -38652,7 +41276,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }) : null
         ]
       });
-      if (previewWidth) return /* @__PURE__ */ jsx(View54, {
+      if (previewWidth) return /* @__PURE__ */ jsx(View55, {
         style: [
           styles5.previewFrame,
           list ? [
@@ -38664,7 +41288,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         ],
         children: content
       });
-      return /* @__PURE__ */ jsx(Pressable9, {
+      return /* @__PURE__ */ jsx(Pressable11, {
         ref: menu?.ref,
         accessibilityActions: menu?.accessibilityActions,
         onAccessibilityAction: menu?.onAccessibilityAction,
@@ -38697,8 +41321,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     function FolderTitle({ folder, style }) {
       var styles5 = useStyles15();
       var TEXT_DEFAULT = useToken(semanticColors.TEXT_DEFAULT);
-      var [editing, setEditing] = (0, import_react41.useState)("idle");
-      if (editing !== "idle") return /* @__PURE__ */ jsxs(View54, {
+      var [editing, setEditing] = (0, import_react43.useState)("idle");
+      if (editing !== "idle") return /* @__PURE__ */ jsxs(View55, {
         style,
         children: [
           /* @__PURE__ */ jsx(TextInput6, {
@@ -38718,7 +41342,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               }
             }
           }),
-          editing === "error" ? /* @__PURE__ */ jsx(Text9, {
+          editing === "error" ? /* @__PURE__ */ jsx(Text10, {
             style: {
               color: TEXT_DEFAULT,
               fontSize: 12
@@ -38727,12 +41351,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }) : null
         ]
       });
-      return /* @__PURE__ */ jsx(Pressable9, {
+      return /* @__PURE__ */ jsx(Pressable11, {
         accessibilityRole: "button",
         accessibilityLabel: `Rename folder: ${folder.name ?? "Folder"}`,
         onPress: () => setEditing("editing"),
         style,
-        children: /* @__PURE__ */ jsx(Text9, {
+        children: /* @__PURE__ */ jsx(Text10, {
           numberOfLines: 1,
           style: styles5.folderTitle,
           children: folder.name || "Folder"
@@ -38744,10 +41368,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var background = useToken(semanticColors.BACKGROUND_SECONDARY_ALT);
       var foreground = useToken(semanticColors.TEXT_DEFAULT);
       var muted = useToken(semanticColors.TEXT_MUTED);
-      return /* @__PURE__ */ jsx(View54, {
+      return /* @__PURE__ */ jsx(View55, {
         accessibilityRole: "tablist",
         style: filter ? styles5.filterTabs : styles5.viewTabs,
-        children: options.map(([id, label, accessibilityLabel = label]) => /* @__PURE__ */ jsx(Pressable9, {
+        children: options.map(([id, label, accessibilityLabel = label]) => /* @__PURE__ */ jsx(Pressable11, {
           accessibilityLabel,
           accessibilityRole: "tab",
           accessibilityState: {
@@ -38760,7 +41384,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               backgroundColor: value === id ? background : "transparent"
             }
           ],
-          children: /* @__PURE__ */ jsx(Text9, {
+          children: /* @__PURE__ */ jsx(Text10, {
             numberOfLines: filter ? void 0 : 1,
             style: {
               color: value === id ? foreground : muted,
@@ -38786,22 +41410,33 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         SortedGuildStore,
         UserStore
       ], () => signal.aborted ? EMPTY_SNAPSHOT : controller.snapshot());
-      var directMessages = (0, import_react41.useMemo)(() => orderedDms(snapshot.directMessages, stored.dmOrder), [
+      var directMessages = (0, import_react43.useMemo)(() => orderedDms(snapshot.directMessages, stored.dmOrder), [
         snapshot.directMessages,
         stored.dmOrder
+      ]);
+      var directMessageBadge = (0, import_react43.useMemo)(() => directMessages.reduce((total2, channel) => ({
+        mentionCount: total2.mentionCount + channel.mentionCount,
+        unread: total2.unread || channel.unread
+      }), {
+        mentionCount: 0,
+        unread: false
+      }), [
+        directMessages
       ]);
       return {
         ...snapshot,
         layout,
-        directMessages
+        directMessages,
+        directMessageBadge
       };
     }
-    function useReorder(directMessages, previewTransform) {
-      var [, refresh] = (0, import_react41.useReducer)((value) => value + 1, 0);
-      var reorder = (0, import_react41.useRef)(void 0);
-      var previewRef = (0, import_react41.useRef)(null);
-      var exitTarget = (0, import_react41.useRef)(null);
-      var exitBounds = (0, import_react41.useRef)(void 0);
+    function useReorder(directMessages) {
+      var [, refresh] = (0, import_react43.useReducer)((value) => value + 1, 0);
+      var reorder = (0, import_react43.useRef)(void 0);
+      var mergeTimer = (0, import_react43.useRef)(void 0);
+      var exitTarget = (0, import_react43.useRef)(null);
+      (0, import_react43.useEffect)(() => () => clearTimeout(mergeTimer.current), []);
+      var exitBounds = (0, import_react43.useRef)(void 0);
       var measureExit = () => {
         var target = exitTarget.current;
         exitBounds.current = void 0;
@@ -38814,62 +41449,66 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           };
         });
       };
-      var begin = (source, point, items, geometry, openMenu) => {
+      var begin = (source, point2, items, geometry, openMenu) => {
         var from = items.indexOf(source);
         if (from < 0) return;
         measureExit();
+        clearTimeout(mergeTimer.current);
         reorder.current = {
           ...geometry,
           source,
           items,
           from,
           target: from,
-          start: point,
-          point,
+          start: point2,
+          point: point2,
           openMenu
         };
-        controller.animateNext(90);
         refresh();
       };
       var move = ({ x: x2, y: y2 }) => {
-        var active2 = reorder.current;
-        if (!active2) return;
-        var { source, from, columns, columnStep, rowStep, target: previousTarget, mergeSince, outside } = active2;
-        var dx = x2 - active2.start.x, dy = y2 - active2.start.y;
-        var grid = active2.layout === "grid";
-        active2.point = {
+        var active3 = reorder.current;
+        if (!active3) return;
+        var { source, from, columns, columnStep, rowStep, target: previousTarget, mergeSince, outside } = active3;
+        var dx = x2 - active3.start.x, dy = y2 - active3.start.y;
+        var grid = active3.layout === "grid";
+        active3.point = {
           x: x2,
           y: y2
         };
-        active2.moved ||= Math.hypot(dx, dy) > 10;
-        previewRef.current?.setNativeProps({
-          style: {
-            transform: previewTransform(active2.point)
-          }
-        });
-        active2.outside = source.kind === "guild" && !!source.folderId && !!exitTarget.current && hitsDropTarget(active2.point, exitBounds.current);
-        active2.target = active2.outside ? from : clamp(from + Math.round(dy / rowStep) * columns + (grid ? Math.round(dx / columnStep) : 0), 0, active2.items.length - 1);
-        var target = active2.items[active2.target];
-        var row = Math.floor(active2.target / columns) - Math.floor(from / columns);
-        var column = active2.target % columns - from % columns;
+        active3.moved ||= Math.hypot(dx, dy) > 10;
+        active3.outside = source.kind === "guild" && !!source.folderId && !!exitTarget.current && hitsDropTarget(active3.point, exitBounds.current);
+        active3.target = active3.outside ? from : clamp(from + Math.round(dy / rowStep) * columns + (grid ? Math.round(dx / columnStep) : 0), 0, active3.items.length - 1);
+        var target = active3.items[active3.target];
+        var row = Math.floor(active3.target / columns) - Math.floor(from / columns);
+        var column = active3.target % columns - from % columns;
         var centered = Math.abs(dy - row * rowStep) < (grid ? 22 : 20) && (!grid || Math.abs(dx - column * columnStep) < 22);
-        var merge = source.kind === "guild" && target.kind && from !== active2.target && centered && (target.kind === "folder" ? source.folderId !== target.id : !source.folderId || source.folderId !== target.folderId);
-        active2.mergeSince = merge ? previousTarget === active2.target ? mergeSince ?? Date.now() : Date.now() : void 0;
-        if (outside !== active2.outside || !!mergeSince !== !!active2.mergeSince || previousTarget !== active2.target) refresh();
-        if (previousTarget !== active2.target && !active2.outside) controller.animateNext(90);
+        var merge = source.kind === "guild" && target.kind && from !== active3.target && centered && (target.kind === "folder" ? source.folderId !== target.id : !source.folderId || source.folderId !== target.folderId);
+        active3.mergeSince = merge ? previousTarget === active3.target ? mergeSince ?? Date.now() : Date.now() : void 0;
+        if (mergeSince !== active3.mergeSince) {
+          clearTimeout(mergeTimer.current);
+          active3.mergeReady = false;
+          if (active3.mergeSince !== void 0) mergeTimer.current = setTimeout(() => {
+            if (reorder.current !== active3) return;
+            active3.mergeReady = true;
+            refresh();
+          }, 450);
+        }
+        if (outside !== active3.outside || !!mergeSince !== !!active3.mergeSince || previousTarget !== active3.target) refresh();
       };
-      var cancel = () => {
+      var cancel2 = () => {
         if (!reorder.current) return;
+        clearTimeout(mergeTimer.current);
         reorder.current = void 0;
         controller.animateNext(110);
         refresh();
       };
       var finish = (showMenu = false) => {
-        var active2 = reorder.current;
-        if (!active2) return;
-        cancel();
-        var { source, items, target, from, outside, moved, mergeSince, layout } = active2;
-        if (showMenu && !moved) return active2.openMenu?.();
+        var active3 = reorder.current;
+        if (!active3) return;
+        cancel2();
+        var { source, items, target, from, outside, moved, mergeSince } = active3;
+        if (showMenu && !moved) return active3.openMenu?.();
         try {
           if (!source.kind) {
             var dmOrder = directMessages.map((item) => item.id);
@@ -38880,7 +41519,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               dmOrder
             });
           } else {
-            var merge = mergeSince !== void 0 && (layout === "grid" || Date.now() - mergeSince >= 450);
+            var merge = mergeSince !== void 0 && Date.now() - mergeSince >= 450;
             var exit = outside && source.kind === "guild" && source.folderId;
             if (!exit && from === target) return;
             if (controller.commitDrop(source.id, exit || items[target].id, exit ? "exit" : merge ? "merge" : "move") === false) throw new Error("Drop target is no longer available");
@@ -38890,16 +41529,19 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         }
       };
       var offset = (id) => {
-        var active2 = reorder.current;
-        if (!active2 || active2.layout === "grid" || active2.mergeSince !== void 0) return;
-        var { from, target, rowStep } = active2;
-        var index = active2.items.findIndex((item) => item.id === id);
-        if (index < 0) return;
-        return from < target ? index > from && index <= target ? -rowStep : void 0 : index >= target && index < from ? rowStep : void 0;
+        var active3 = reorder.current;
+        if (!active3 || active3.outside || active3.mergeReady) return;
+        var index = active3.items.findIndex((item) => item.id === id);
+        var { from, target, columns, columnStep, rowStep } = active3;
+        if (index < 0 || index === from) return;
+        var slot = from < target && index > from && index <= target ? index - 1 : target < from && index >= target && index < from ? index + 1 : index;
+        return {
+          x: (slot % columns - index % columns) * columnStep,
+          y: (Math.floor(slot / columns) - Math.floor(index / columns)) * rowStep
+        };
       };
       return {
         reorder,
-        previewRef,
         exitTarget,
         measureExit,
         begin,
@@ -38907,192 +41549,105 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         offset,
         handlers: {
           onMove: move,
-          onCancel: cancel,
-          onDrop: (point) => {
-            move(point);
+          onCancel: cancel2,
+          onDrop: (point2) => {
+            move(point2);
             finish(true);
           }
         }
       };
     }
-    function useDrawerMotion(expanded, minimum, maximum, scroll, reorder, onOpen) {
-      var [height, setHeight] = (0, import_react41.useState)();
-      var origin = (0, import_react41.useRef)({
-        height: 0,
-        y: 0,
-        lastMove: 0,
-        rejected: false
-      });
-      var cancel = () => setHeight(void 0);
-      var move = (event) => {
-        origin.current.lastMove = Date.now();
-        setHeight(clamp(origin.current.height - event.nativeEvent.pageY + origin.current.y, minimum, maximum));
-      };
-      var callbacks2 = (0, import_react41.useRef)({}).current;
-      Object.assign(callbacks2, {
-        onStartShouldSetPanResponderCapture: () => {
-          origin.current.rejected = false;
-          return false;
-        },
-        onMoveShouldSetPanResponderCapture: (event, { dx, dy }) => {
-          if (Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy) || Math.abs(dy) > SWIPE_DISTANCE && (expanded ? dy < 0 || scroll.current > 0 : dy > 0)) origin.current.rejected = true;
-          if (origin.current.rejected || reorder.current || Math.abs(dy) <= SWIPE_DISTANCE) return false;
-          origin.current.height = expanded ? maximum : minimum;
-          origin.current.y = event.nativeEvent.pageY - dy;
-          return true;
-        },
-        onPanResponderGrant: move,
-        onPanResponderMove: move,
-        onPanResponderRelease: (event, { vy }) => {
-          var distance = event.nativeEvent.pageY - origin.current.y;
-          var velocity = Date.now() - origin.current.lastMove <= 120 ? vy * 1e3 : 0;
-          var commit = Math.abs(distance) >= 24 || Math.abs(distance) >= SWIPE_DISTANCE && Math.sign(distance) * velocity >= 200;
-          onOpen(commit ? distance < 0 : expanded);
-        },
-        onPanResponderTerminate: cancel
-      });
-      var [pan] = (0, import_react41.useState)(() => Native.PanResponder.create(callbacks2));
-      var currentHeight = height ?? (expanded ? maximum : minimum);
-      var reveal = clamp((currentHeight - minimum) / 120, 0, 1);
-      var [rollProgress, setRollProgress] = (0, import_react41.useState)(reveal);
-      (0, import_react41.useEffect)(() => {
-        if (height !== void 0) return setRollProgress(reveal);
-        var value = new Native.Animated.Value(rollProgress);
-        value.addListener(({ value: value2 }) => setRollProgress(value2));
-        var animation = Native.Animated.timing(value, {
-          toValue: reveal,
-          duration: 180,
-          easing: Native.Easing.out(Native.Easing.cubic),
-          useNativeDriver: false
-        });
-        animation.start();
-        return () => {
-          animation.stop();
-          value.removeAllListeners();
-        };
-      }, [
-        reveal
-      ]);
-      var roll = height !== void 0 ? reveal : rollProgress;
-      var compactFaceHeight = minimum + DOCK_REST_OFFSET - 16;
-      var rollAngle = roll * Math.PI / 2;
-      var rollSeam = compactFaceHeight * Math.cos(rollAngle) / (1 + compactFaceHeight * Math.sin(rollAngle) / 900);
-      return {
-        height: currentHeight,
-        visible: expanded || reveal > 0.5,
-        cancel,
-        handlers: pan.panHandlers,
-        compactStyle: {
-          height: compactFaceHeight,
-          opacity: roll < 1 ? 1 : 0,
-          transform: [
-            {
-              perspective: 900
-            },
-            {
-              rotateX: `${-90 * roll}deg`
-            }
-          ]
-        },
-        expandedStyle: {
-          top: 16 + rollSeam,
-          height: roll < 1 ? compactFaceHeight : maximum - 16,
-          opacity: roll > 0 ? 1 : 0,
-          transform: [
-            {
-              perspective: 900
-            },
-            {
-              rotateX: `${90 * (1 - roll)}deg`
-            }
-          ]
-        }
-      };
-    }
-    function FolderOverlay({ folder, width, height, closeFolder, renderItem, handlers }) {
+    function FolderOverlay({ folder, width, height, closeFolder, renderItem, gesture, closing, backdropStyle, panelStyle }) {
       var styles5 = useStyles15();
       var TEXT_DEFAULT = useToken(semanticColors.TEXT_DEFAULT);
       var TEXT_MUTED = useToken(semanticColors.TEXT_MUTED);
-      var [folderPage, setFolderPage] = (0, import_react41.useState)(0);
-      var folderPager = (0, import_react41.useRef)(null);
+      var [folderPage, setFolderPage] = (0, import_react43.useState)(0);
+      var folderPager = (0, import_react43.useRef)(null);
       var folderHeight = clamp(height - 64, 240, 360);
       var pages = chunk(folder.children, 3 * Math.max(1, Math.floor((folderHeight - 78) / 90)));
       var folderSize = clamp(width - 32, 240, 320);
-      return /* @__PURE__ */ jsx(Pressable9, {
-        accessibilityLabel: "Close server folder",
-        accessibilityRole: "button",
-        onAccessibilityEscape: closeFolder,
-        onPress: closeFolder,
-        ...handlers,
-        style: [
-          styles5.folderBackdrop,
-          {
-            backgroundColor: (0, import_chroma_js6.default)(rawColors.BLACK).alpha(0.82).css()
-          }
-        ],
-        children: /* @__PURE__ */ jsxs(Pressable9, {
-          accessibilityLabel: folder.name ?? "Unnamed folder",
-          accessibilityRole: "summary",
-          onPress: (event) => event.stopPropagation(),
+      return /* @__PURE__ */ jsx(GestureDetector, {
+        gesture,
+        children: /* @__PURE__ */ jsx(AnimatedPressable, {
+          accessibilityLabel: "Close server folder",
+          accessibilityRole: "button",
+          collapsable: false,
+          pointerEvents: closing ? "none" : "auto",
+          onAccessibilityEscape: closeFolder,
+          onPress: closeFolder,
           style: [
-            styles5.folderPanel,
+            styles5.folderBackdrop,
+            backdropStyle,
             {
-              height: folderHeight,
-              width: folderSize
+              backgroundColor: (0, import_chroma_js6.default)(rawColors.BLACK).alpha(0.82).css()
             }
           ],
-          children: [
-            /* @__PURE__ */ jsx(ScrollView48, {
-              horizontal: true,
-              pagingEnabled: true,
-              ref: folderPager,
-              showsHorizontalScrollIndicator: false,
-              style: {
+          children: /* @__PURE__ */ jsxs(AnimatedPressable, {
+            accessibilityLabel: folder.name ?? "Unnamed folder",
+            onPress: (event) => event.stopPropagation(),
+            accessibilityRole: "summary",
+            style: [
+              styles5.folderPanel,
+              FLOATING_FOLDER_STYLE,
+              panelStyle,
+              {
                 height: folderHeight,
                 width: folderSize
-              },
-              onMomentumScrollEnd: (event) => setFolderPage(clamp(Math.round(event.nativeEvent.contentOffset.x / folderSize), 0, Math.max(0, pages.length - 1))),
-              children: pages.map((page, pageIndex) => /* @__PURE__ */ jsx(View54, {
-                style: [
-                  styles5.folderPage,
-                  {
-                    height: folderHeight,
-                    width: folderSize
-                  }
-                ],
-                children: page.map(renderItem)
-              }, `folder-page-${pageIndex}`))
-            }),
-            /* @__PURE__ */ jsx(FolderTitle, {
-              folder,
-              style: styles5.folderHeading
-            }, folder.id),
-            pages.length > 1 ? /* @__PURE__ */ jsx(View54, {
-              pointerEvents: "box-none",
-              style: styles5.pageDots,
-              children: pages.map((_page, index) => /* @__PURE__ */ jsx(Pressable9, {
-                accessibilityRole: "button",
-                accessibilityLabel: `Folder page ${index + 1}`,
-                accessibilityState: {
-                  selected: index === folderPage
+              }
+            ],
+            children: [
+              /* @__PURE__ */ jsx(ScrollView49, {
+                horizontal: true,
+                pagingEnabled: true,
+                ref: folderPager,
+                showsHorizontalScrollIndicator: false,
+                style: {
+                  height: folderHeight,
+                  width: folderSize
                 },
-                onPress: () => {
-                  setFolderPage(index);
-                  folderPager.current?.scrollTo({
-                    animated: true,
-                    x: index * folderSize,
-                    y: 0
-                  });
-                },
-                style: [
-                  styles5.pageDot,
-                  {
-                    backgroundColor: index === folderPage ? TEXT_DEFAULT : TEXT_MUTED
-                  }
-                ]
-              }, `folder-dot-${index}`))
-            }) : null
-          ]
+                onMomentumScrollEnd: (event) => setFolderPage(clamp(Math.round(event.nativeEvent.contentOffset.x / folderSize), 0, Math.max(0, pages.length - 1))),
+                children: pages.map((page, pageIndex) => /* @__PURE__ */ jsx(View55, {
+                  style: [
+                    styles5.folderPage,
+                    {
+                      height: folderHeight,
+                      width: folderSize
+                    }
+                  ],
+                  children: page.map(renderItem)
+                }, `folder-page-${pageIndex}`))
+              }),
+              /* @__PURE__ */ jsx(FolderTitle, {
+                folder,
+                style: styles5.folderHeading
+              }, folder.id),
+              pages.length > 1 ? /* @__PURE__ */ jsx(View55, {
+                pointerEvents: "box-none",
+                style: styles5.pageDots,
+                children: pages.map((_page, index) => /* @__PURE__ */ jsx(Pressable11, {
+                  accessibilityRole: "button",
+                  accessibilityLabel: `Folder page ${index + 1}`,
+                  accessibilityState: {
+                    selected: index === folderPage
+                  },
+                  onPress: () => {
+                    setFolderPage(index);
+                    folderPager.current?.scrollTo({
+                      animated: true,
+                      x: index * folderSize,
+                      y: 0
+                    });
+                  },
+                  style: [
+                    styles5.pageDot,
+                    {
+                      backgroundColor: index === folderPage ? TEXT_DEFAULT : TEXT_MUTED
+                    }
+                  ]
+                }, `folder-dot-${index}`))
+              }) : null
+            ]
+          })
         })
       });
     }
@@ -39101,7 +41656,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var TEXT_MUTED = useToken(semanticColors.TEXT_MUTED);
       var TEXT_DEFAULT = useToken(semanticColors.TEXT_DEFAULT);
       var TEXT_BRAND = useToken(semanticColors.TEXT_BRAND);
-      var [ui, setUiState] = (0, import_react41.useState)({
+      var [ui, setUiState] = (0, import_react43.useState)({
         expanded: false,
         view: "servers",
         filter: "all",
@@ -39115,17 +41670,32 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var closeFolder = () => setUi({
         folderOverlayId: void 0
       });
-      var [{ height: viewportHeight, width: viewportWidth }, setViewport] = (0, import_react41.useState)(() => Native.Dimensions.get("window"));
-      var scrollY = (0, import_react41.useRef)(0);
+      var changeFolder = (folderId2) => (0, import_react43.startTransition)(() => setUi({
+        folderId: folderId2,
+        ...folderId2 ? {
+          retainedFolderId: folderId2
+        } : {}
+      }));
+      var [{ height: viewportHeight, width: viewportWidth }, setViewport] = (0, import_react43.useState)(() => Native.Dimensions.get("window"));
+      var [listAtTop, setListAtTop] = (0, import_react43.useState)(true);
       var data2 = useDrawerData();
-      var { dockSpecs, drawerHeight, panelLeft, grid, columns, columnStep, previewWidth, previewTransform, columnOffset } = getDrawerGeometry(viewportWidth, viewportHeight - bottomInset - useSafeAreaInsets3().top, data2.layout);
+      var [foreground, setForeground] = (0, import_react43.useState)(Native.AppState.currentState === "active");
+      (0, import_react43.useEffect)(() => {
+        var subscription = Native.AppState.addEventListener("change", (state2) => setForeground(state2 === "active"));
+        return () => subscription.remove();
+      }, []);
+      var { dockSpecs, drawerHeight, panelLeft, grid, columns, columnStep, previewWidth, columnOffset } = getDrawerGeometry(viewportWidth, viewportHeight - bottomInset - useSafeAreaInsets3().top, data2.layout);
+      var folderMotion = useFolderOverlayMotion(folderOverlayId);
+      var folderPageStyle = useFolderPageMotion(folderId);
       var drawerFolder = data2.nodes.find((node) => node.kind === "folder" && node.id === folderId);
-      var overlayFolder = data2.nodes.find((node) => node.kind === "folder" && node.id === folderOverlayId);
+      var retainedFolder = data2.nodes.find((node) => node.kind === "folder" && node.id === ui.retainedFolderId);
+      var overlayFolder = data2.nodes.find((node) => node.kind === "folder" && node.id === folderMotion.folderId);
       var visible = filteredItems(view === "servers" ? drawerFolder?.children ?? data2.nodes : data2.directMessages, filter, query);
-      var drag = useReorder(data2.directMessages, previewTransform);
-      var active2 = drag.reorder.current;
-      var resize = useDrawerMotion(expanded, dockSpecs.dockHeight - DOCK_REST_OFFSET, drawerHeight, scrollY, drag.reorder, setDrawerOpen);
-      (0, import_react41.useEffect)(() => {
+      var drag = useReorder(data2.directMessages);
+      var preview = usePreview(previewWidth, grid);
+      var active3 = drag.reorder.current;
+      var resize = useDrawerMotion(expanded, dockSpecs.dockHeight - DOCK_REST_OFFSET, drawerHeight, listAtTop, !!active3, setDrawerOpen);
+      (0, import_react43.useEffect)(() => {
         if (folderId && !drawerFolder) setUi({
           folderId: void 0
         });
@@ -39138,8 +41708,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         folderOverlayId,
         overlayFolder
       ]);
-      (0, import_react41.useEffect)(() => {
-        scrollY.current = 0;
+      (0, import_react43.useEffect)(() => {
+        setListAtTop(true);
       }, [
         filter,
         folderId,
@@ -39149,15 +41719,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       useNavigatorBackPressHandler(() => {
         if (signal.aborted || !expanded && !folderId && !folderOverlayId) return false;
         if (folderOverlayId) closeFolder();
-        else if (folderId) setUi({
-          folderId: void 0
-        });
+        else if (folderId) changeFolder();
         else setDrawerOpen(false, false);
         return true;
       });
       function setDrawerOpen(open2, reset = true) {
-        controller.animateNext();
-        resize.cancel();
         setUi({
           expanded: open2,
           ...!open2 && reset ? {
@@ -39165,7 +41731,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             query: ""
           } : {}
         });
-        if (!open2 && reset) scrollY.current = 0;
+        if (!open2 && reset) setListAtTop(true);
       }
       var open = (operation, action, close = true) => {
         try {
@@ -39176,9 +41742,9 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       };
       var selectItem = (item) => {
         if (item.kind) closeFolder();
-        open("open this item", () => item.kind ? controller.selectGuild(item.id) : controller.selectPrivateChannel(item.id), resize.visible);
+        open("open this item", () => item.kind ? controller.selectGuild(item.id) : controller.selectPrivateChannel(item.id), expanded);
       };
-      var changeView = (next, open2 = false) => {
+      function changeView(next, open2 = false) {
         if (view === next && !open2) return;
         drag.finish();
         setUi({
@@ -39191,27 +41757,31 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           } : {}
         });
         if (open2) setDrawerOpen(true);
-      };
-      var renderItem = (item, inFolder = false, compactSize) => {
+      }
+      var renderCell = ({ item, inFolder, compactSize, page, items, animate }) => {
         var render = (menu) => {
           var content = /* @__PURE__ */ jsx(Item, {
             item,
             menu,
+            animate,
             compactSize,
             layout: inFolder ? "grid" : data2.layout,
-            dragging: active2?.source.id === item.id,
-            merging: !inFolder && active2?.mergeSince !== void 0 && active2.items[active2.target].id === item.id,
+            dragging: active3?.source.id === item.id,
+            merging: !inFolder && active3?.mergeReady === true && active3.items[active3.target].id === item.id,
             selectedId: item.kind ? data2.selectedGuildId : data2.selectedPrivateChannelId,
-            onPress: () => item.kind === "folder" ? setUi(compactSize ? {
-              folderOverlayId: item.id
-            } : {
-              folderId: item.id
-            }) : selectItem(item)
+            onPress: () => {
+              if (item.kind !== "folder") return selectItem(item);
+              if (compactSize) setUi({
+                folderOverlayId: item.id
+              });
+              else changeFolder(item.id);
+            }
           });
           return compactSize ? content : /* @__PURE__ */ jsx(DragTarget, {
+            preview,
             offset: drag.offset(item.id),
             ...drag.handlers,
-            onStart: (point) => drag.begin(item, point, inFolder ? overlayFolder.children : visible, {
+            onStart: (point2) => drag.begin(item, point2, inFolder ? overlayFolder.children : items, {
               columns: inFolder ? 3 : columns,
               columnStep: inFolder ? ITEM_WIDTH + 8 : columnStep,
               layout: inFolder ? "grid" : data2.layout,
@@ -39220,15 +41790,155 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             children: content
           });
         };
-        return item.kind === "guild" ? /* @__PURE__ */ jsx(GuildMenu, {
+        var Menu = item.kind === "folder" ? FolderMenu : GuildMenu;
+        var key = compactSize || inFolder ? item.id : void 0;
+        return item.kind ? /* @__PURE__ */ jsx(Menu, {
           guild: item,
           children: render
-        }, item.id) : /* @__PURE__ */ jsx(import_react41.Fragment, {
+        }, key) : /* @__PURE__ */ jsx(import_react43.Fragment, {
           children: render()
-        }, item.id);
+        }, key);
       };
-      var viewLabel = view === "servers" ? "servers" : "direct messages";
-      return signal.aborted ? null : /* @__PURE__ */ jsxs(View54, {
+      var cellRenderer = (0, import_react43.useRef)(renderCell);
+      cellRenderer.current = renderCell;
+      var renderItem = (item, inFolder = false, compactSize, page = view, items = visible, visiblePage = true) => {
+        var offset = drag.offset(item.id);
+        var animated = item.kind !== "folder" && !!item.animatedAvatarUri && item.animatedAvatarUri !== item.avatarUri;
+        return /* @__PURE__ */ jsx(DrawerCell, {
+          render: cellRenderer,
+          item,
+          inFolder,
+          compactSize,
+          page,
+          items,
+          animate: animated && visiblePage && !compactSize && (expanded && page === view || !!folderOverlayId) && foreground,
+          expanded,
+          layout: data2.layout,
+          width: viewportWidth,
+          selected: item.id === (item.kind ? data2.selectedGuildId : data2.selectedPrivateChannelId),
+          dragging: active3?.source.id === item.id,
+          merging: !inFolder && active3?.mergeReady === true && active3.items[active3.target].id === item.id,
+          offsetX: offset?.x,
+          offsetY: offset?.y
+        }, compactSize || inFolder ? item.id : void 0);
+      };
+      var pageWidth = dockSpecs.dockWidth;
+      var pages = usePageMotion(view, pageWidth, expanded && !active3 && !folderOverlayId, changeView);
+      var renderPage = (page) => {
+        var servers = page === "servers";
+        var viewLabel = servers ? "servers" : "direct messages";
+        var folders = servers && retainedFolder ? [
+          void 0,
+          retainedFolder
+        ] : [
+          void 0
+        ];
+        return /* @__PURE__ */ jsxs(AnimatedView, {
+          style: {
+            width: pageWidth,
+            height: "100%"
+          },
+          accessibilityElementsHidden: page !== view,
+          importantForAccessibility: page === view ? "auto" : "no-hide-descendants",
+          children: [
+            /* @__PURE__ */ jsxs(View55, {
+              style: styles5.searchRow,
+              children: [
+                /* @__PURE__ */ jsx(TextInput6, {
+                  accessibilityLabel: `Search ${viewLabel}`,
+                  placeholder: `Search ${viewLabel}`,
+                  placeholderTextColor: TEXT_MUTED,
+                  value: query,
+                  onChangeText: (value) => setUi({
+                    query: value
+                  }),
+                  returnKeyType: "search",
+                  style: styles5.searchInput
+                }),
+                /* @__PURE__ */ jsx(Tabs, {
+                  filter: true,
+                  value: filter,
+                  onChange: (value) => setUi({
+                    filter: value
+                  }),
+                  options: [
+                    [
+                      "all",
+                      "All",
+                      `All ${viewLabel}`
+                    ],
+                    [
+                      "unread",
+                      "Unreads",
+                      `Unread ${viewLabel}`
+                    ]
+                  ]
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx(View55, {
+              style: {
+                flex: 1
+              },
+              children: folders.map((folder) => {
+                var hidden = folder ? folder.id !== folderId : servers && !!drawerFolder;
+                var items = filteredItems(servers ? folder?.children ?? data2.nodes : data2.directMessages, filter, page === view ? query : "");
+                var motion = servers ? folderPageStyle[folder ? "folderStyle" : "rootStyle"] : void 0;
+                return /* @__PURE__ */ jsx(AnimatedView, {
+                  pointerEvents: hidden ? "none" : "auto",
+                  accessibilityElementsHidden: hidden,
+                  importantForAccessibility: hidden ? "no-hide-descendants" : "auto",
+                  style: [
+                    Native.StyleSheet.absoluteFill,
+                    motion
+                  ],
+                  children: /* @__PURE__ */ jsx(FlashList, {
+                    data: items,
+                    numColumns: columns,
+                    ListEmptyComponent: /* @__PURE__ */ jsx(View55, {
+                      style: styles5.emptyContainer,
+                      children: /* @__PURE__ */ jsx(Text10, {
+                        style: styles5.emptyText,
+                        children: query.trim() ? `No ${viewLabel} match your search` : filter === "unread" ? "You're all caught up" : `No ${viewLabel} to show`
+                      })
+                    }),
+                    contentContainerStyle: {
+                      paddingBottom: 40,
+                      paddingHorizontal: grid ? SIDE_PADDING : 10,
+                      paddingTop: grid ? 14 : 10
+                    },
+                    maintainVisibleContentPosition: {
+                      disabled: true
+                    },
+                    getItemType: (item) => item.kind ?? "dm",
+                    keyExtractor: (item) => `${page}:${item.id}`,
+                    onScroll: ({ nativeEvent: { contentOffset } }) => {
+                      if (hidden || page !== view) return;
+                      var atTop = contentOffset.y <= 0;
+                      setListAtTop((previous) => previous === atTop ? previous : atTop);
+                    },
+                    renderItem: ({ item, index }) => /* @__PURE__ */ jsx(View55, {
+                      style: {
+                        marginLeft: index % columns * columnOffset,
+                        width: grid ? ITEM_WIDTH : "100%",
+                        paddingBottom: Math.floor(index / columns) < Math.floor((items.length - 1) / columns) ? grid ? ITEM_GAP : 4 : 0
+                      },
+                      children: renderItem(item, false, void 0, page, items, !hidden)
+                    }),
+                    scrollEventThrottle: 16,
+                    scrollEnabled: !active3,
+                    showsVerticalScrollIndicator: false,
+                    style: {
+                      flex: 1
+                    }
+                  }, `${page}-${data2.layout}-${columns}`)
+                }, folder?.id ?? "root");
+              })
+            })
+          ]
+        }, page);
+      };
+      return signal.aborted ? null : /* @__PURE__ */ jsxs(View55, {
         onLayout: ({ nativeEvent: { layout } }) => {
           if (layout.width > 0 && layout.height > 0) setViewport(layout);
           if (layout.width > 0) onWidthChange(layout.width);
@@ -39242,283 +41952,256 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             height: viewportHeight - bottomInset,
             closeFolder,
             renderItem: (guild) => renderItem(guild, true),
-            handlers: resize.handlers
+            gesture: resize.overlayGesture,
+            closing: !folderOverlayId,
+            backdropStyle: folderMotion.backdropStyle,
+            panelStyle: folderMotion.panelStyle
           }, overlayFolder.id),
-          /* @__PURE__ */ jsx(View54, {
-            accessibilityLabel: resize.visible ? view === "servers" ? "All servers drawer" : "Direct messages drawer" : "Server dock",
-            accessibilityViewIsModal: resize.visible,
-            importantForAccessibility: resize.visible ? "yes" : "auto",
-            ...resize.handlers,
-            style: [
-              styles5.drawerPanel,
-              {
-                bottom: bottomInset - YOU_BAR_JOIN_DEPTH,
-                height: resize.height + YOU_BAR_JOIN_DEPTH,
-                left: panelLeft,
-                width: dockSpecs.dockWidth
-              }
-            ],
-            children: /* @__PURE__ */ jsxs(View54, {
-              style: {
-                height: resize.height,
-                overflow: "hidden"
-              },
-              children: [
-                /* @__PURE__ */ jsx(Pressable9, {
-                  accessibilityRole: "button",
-                  accessibilityState: {
-                    expanded: resize.visible
+          /* @__PURE__ */ jsx(View55, {
+            pointerEvents: "box-none",
+            style: {
+              position: "absolute",
+              overflow: "hidden",
+              bottom: bottomInset - YOU_BAR_JOIN_DEPTH,
+              height: viewportHeight - bottomInset + YOU_BAR_JOIN_DEPTH,
+              left: panelLeft,
+              width: dockSpecs.dockWidth
+            },
+            children: /* @__PURE__ */ jsx(GestureDetector, {
+              gesture: resize.gesture,
+              children: /* @__PURE__ */ jsx(AnimatedView, {
+                collapsable: false,
+                accessibilityLabel: expanded ? view === "servers" ? "All servers drawer" : "Direct messages drawer" : "Server dock",
+                accessibilityViewIsModal: expanded,
+                importantForAccessibility: expanded ? "yes" : "auto",
+                style: [
+                  styles5.drawerPanel,
+                  FLOATING_PANEL_STYLE,
+                  {
+                    bottom: 0,
+                    height: drawerHeight + YOU_BAR_JOIN_DEPTH,
+                    width: dockSpecs.dockWidth
                   },
-                  accessibilityActions: [
-                    {
-                      label: resize.visible ? "Collapse" : "Expand",
-                      name: "activate"
-                    }
-                  ],
-                  accessibilityLabel: resize.visible ? "Collapse server drawer" : "Expand server drawer",
-                  hitSlop: {
-                    bottom: 14,
-                    left: 14,
-                    right: 14,
-                    top: 14
+                  resize.panelStyle
+                ],
+                children: /* @__PURE__ */ jsxs(View55, {
+                  style: {
+                    height: drawerHeight,
+                    overflow: "hidden"
                   },
-                  onAccessibilityAction: () => setDrawerOpen(!resize.visible),
-                  onPress: () => setDrawerOpen(!resize.visible),
-                  style: styles5.handle,
-                  children: /* @__PURE__ */ jsx(View54, {
-                    style: styles5.handleBar
-                  })
-                }),
-                /* @__PURE__ */ jsx(View54, {
-                  pointerEvents: expanded ? "none" : "auto",
-                  accessibilityElementsHidden: resize.visible,
-                  importantForAccessibility: resize.visible ? "no-hide-descendants" : "auto",
-                  style: [
-                    styles5.compactFace,
-                    resize.compactStyle
-                  ],
-                  children: /* @__PURE__ */ jsxs(View54, {
-                    style: [
-                      styles5.dockRow,
-                      {
-                        height: dockSpecs.itemSize
-                      }
-                    ],
-                    children: [
-                      Array.from({
-                        length: dockSpecs.itemCountNoExtras
-                      }, (_2, index) => {
-                        var node = data2.nodes[index];
-                        if (!node || node.kind === "folder" && !node.children.length) return /* @__PURE__ */ jsx(View54, {
-                          accessibilityElementsHidden: true,
-                          importantForAccessibility: "no-hide-descendants",
-                          style: {
-                            height: dockSpecs.itemSize,
-                            opacity: 0,
-                            width: dockSpecs.itemSize
-                          }
-                        }, `spacer-${index}`);
-                        return renderItem(node, false, dockSpecs.itemSize);
-                      }),
-                      /* @__PURE__ */ jsx(View54, {
+                  children: [
+                    /* @__PURE__ */ jsx(Pressable11, {
+                      accessibilityRole: "button",
+                      accessibilityState: {
+                        expanded
+                      },
+                      accessibilityActions: [
+                        {
+                          label: expanded ? "Collapse" : "Expand",
+                          name: "activate"
+                        }
+                      ],
+                      accessibilityLabel: expanded ? "Collapse server drawer" : "Expand server drawer",
+                      hitSlop: {
+                        bottom: 14,
+                        left: 14,
+                        right: 14,
+                        top: 14
+                      },
+                      onAccessibilityAction: () => setDrawerOpen(!expanded),
+                      onPress: () => setDrawerOpen(!expanded),
+                      style: styles5.handle,
+                      children: /* @__PURE__ */ jsx(View55, {
+                        style: styles5.handleBar
+                      })
+                    }),
+                    /* @__PURE__ */ jsx(AnimatedView, {
+                      pointerEvents: expanded ? "none" : "auto",
+                      accessibilityElementsHidden: expanded,
+                      importantForAccessibility: expanded ? "no-hide-descendants" : "auto",
+                      style: [
+                        styles5.compactFace,
+                        resize.compactStyle
+                      ],
+                      children: /* @__PURE__ */ jsxs(View55, {
                         style: [
-                          styles5.dockDivider,
+                          styles5.dockRow,
                           {
-                            height: Math.round(dockSpecs.itemSize * 0.7)
-                          }
-                        ]
-                      }),
-                      /* @__PURE__ */ jsx(Pressable9, {
-                        accessibilityRole: "button",
-                        accessibilityLabel: "Direct Messages",
-                        onPress: () => changeView("dms", true),
-                        style: [
-                          styles5.dmButton,
-                          {
-                            height: dockSpecs.itemSize,
-                            width: dockSpecs.itemSize
+                            height: dockSpecs.itemSize
                           }
                         ],
-                        children: /* @__PURE__ */ jsx(Icon, {
-                          name: "ChatIcon",
-                          color: TEXT_DEFAULT
-                        })
-                      }),
-                      /* @__PURE__ */ jsx(Icon, {
-                        label: "View all servers",
-                        onPress: () => setDrawerOpen(true),
-                        name: "GridSquareIcon",
-                        color: TEXT_DEFAULT,
-                        buttonSize: dockSpecs.itemSize,
-                        size: Math.max(10, Math.floor((dockSpecs.itemSize * 0.8 - 5) / 2)) * 2 + 5
-                      })
-                    ]
-                  })
-                }),
-                /* @__PURE__ */ jsx(View54, {
-                  pointerEvents: expanded ? "auto" : "none",
-                  accessibilityElementsHidden: !resize.visible,
-                  importantForAccessibility: resize.visible ? "auto" : "no-hide-descendants",
-                  style: [
-                    styles5.expandedFace,
-                    resize.expandedStyle
-                  ],
-                  children: /* @__PURE__ */ jsxs(View54, {
-                    style: {
-                      height: drawerHeight - 16
-                    },
-                    children: [
-                      /* @__PURE__ */ jsxs(View54, {
-                        style: styles5.header,
                         children: [
-                          drawerFolder ? /* @__PURE__ */ jsxs(import_react41.Fragment, {
+                          Array.from({
+                            length: dockSpecs.itemCountNoExtras
+                          }, (_2, index) => {
+                            var node = data2.nodes[index];
+                            if (!node || node.kind === "folder" && !node.children.length) return /* @__PURE__ */ jsx(View55, {
+                              accessibilityElementsHidden: true,
+                              importantForAccessibility: "no-hide-descendants",
+                              style: {
+                                height: dockSpecs.itemSize,
+                                opacity: 0,
+                                width: dockSpecs.itemSize
+                              }
+                            }, `spacer-${index}`);
+                            return renderItem(node, false, dockSpecs.itemSize);
+                          }),
+                          /* @__PURE__ */ jsx(View55, {
+                            style: [
+                              styles5.dockDivider,
+                              {
+                                height: Math.round(dockSpecs.itemSize * 0.7)
+                              }
+                            ]
+                          }),
+                          /* @__PURE__ */ jsxs(Pressable11, {
+                            accessibilityRole: "button",
+                            onPress: () => changeView("dms", true),
+                            accessibilityLabel: `Direct Messages${data2.directMessageBadge.mentionCount > 0 ? `, ${data2.directMessageBadge.mentionCount} mentions` : data2.directMessageBadge.unread ? ", unread" : ""}`,
+                            style: [
+                              styles5.dmButton,
+                              {
+                                height: dockSpecs.itemSize,
+                                width: dockSpecs.itemSize
+                              }
+                            ],
                             children: [
                               /* @__PURE__ */ jsx(Icon, {
-                                label: "Back to all servers",
-                                onPress: () => setUi({
-                                  folderId: void 0
-                                }),
-                                name: "ArrowSmallLeftIcon",
-                                color: TEXT_DEFAULT,
-                                size: 30
+                                name: "ChatIcon",
+                                color: TEXT_DEFAULT
                               }),
-                              /* @__PURE__ */ jsx(FolderTitle, {
-                                folder: drawerFolder,
-                                style: {
-                                  flex: 1,
-                                  paddingVertical: 8
-                                }
-                              }, drawerFolder.id)
+                              /* @__PURE__ */ jsx(Badge, {
+                                state: data2.directMessageBadge,
+                                compact: true
+                              })
                             ]
-                          }) : /* @__PURE__ */ jsx(Tabs, {
-                            options: [
-                              [
-                                "servers",
-                                "Servers"
-                              ],
-                              [
-                                "dms",
-                                "Direct Messages"
-                              ]
-                            ],
-                            value: view,
-                            onChange: changeView
                           }),
                           /* @__PURE__ */ jsx(Icon, {
-                            label: `Switch to ${grid ? "list" : "grid"} view`,
-                            onPress: () => useStore2.getState().updateSettings({
-                              layout: grid ? "list" : "grid"
-                            }),
-                            name: grid ? "ListViewIcon" : "GridSquareIcon",
-                            color: TEXT_MUTED
-                          }),
-                          /* @__PURE__ */ jsx(Icon, {
-                            label: view === "servers" ? "Create a server" : "Start a direct message",
-                            onPress: () => open("open creation", view === "servers" ? controller.openCreateGuild : controller.openCreateDm),
-                            name: "PlusLargeIcon",
-                            color: TEXT_MUTED
+                            label: "View all servers",
+                            onPress: () => setDrawerOpen(true),
+                            name: "GridSquareIcon",
+                            color: TEXT_DEFAULT,
+                            buttonSize: dockSpecs.itemSize,
+                            size: Math.max(10, Math.floor((dockSpecs.itemSize * 0.8 - 5) / 2)) * 2 + 5
                           })
                         ]
-                      }),
-                      /* @__PURE__ */ jsxs(View54, {
-                        style: styles5.searchRow,
-                        children: [
-                          /* @__PURE__ */ jsx(TextInput6, {
-                            accessibilityLabel: `Search ${viewLabel}`,
-                            placeholder: `Search ${viewLabel}`,
-                            placeholderTextColor: TEXT_MUTED,
-                            value: query,
-                            onChangeText: (value) => setUi({
-                              query: value
-                            }),
-                            returnKeyType: "search",
-                            style: styles5.searchInput
-                          }),
-                          /* @__PURE__ */ jsx(Tabs, {
-                            filter: true,
-                            value: filter,
-                            onChange: (value) => setUi({
-                              filter: value
-                            }),
-                            options: [
-                              [
-                                "all",
-                                "All",
-                                `All ${viewLabel}`
-                              ],
-                              [
-                                "unread",
-                                "Unreads",
-                                `Unread ${viewLabel}`
-                              ]
-                            ]
-                          })
-                        ]
-                      }),
-                      /* @__PURE__ */ jsx(FlashList, {
-                        data: visible,
-                        numColumns: columns,
-                        ListEmptyComponent: /* @__PURE__ */ jsx(View54, {
-                          style: styles5.emptyContainer,
-                          children: /* @__PURE__ */ jsx(Text9, {
-                            style: styles5.emptyText,
-                            children: query.trim() ? `No ${viewLabel} match your search` : filter === "unread" ? "You're all caught up" : `No ${viewLabel} to show`
-                          })
-                        }),
-                        contentContainerStyle: {
-                          paddingBottom: 40,
-                          paddingHorizontal: grid ? SIDE_PADDING : 10,
-                          paddingTop: grid ? 14 : 10
-                        },
-                        maintainVisibleContentPosition: {
-                          disabled: true
-                        },
-                        getItemType: (item) => item.kind ?? "dm",
-                        keyExtractor: (item) => `${view}:${item.id}`,
-                        onScroll: (event) => {
-                          scrollY.current = Math.max(0, event.nativeEvent.contentOffset.y);
-                        },
-                        renderItem: ({ item, index }) => /* @__PURE__ */ jsx(View54, {
-                          style: {
-                            marginLeft: index % columns * columnOffset,
-                            width: grid ? ITEM_WIDTH : "100%",
-                            paddingBottom: Math.floor(index / columns) < Math.floor((visible.length - 1) / columns) ? grid ? ITEM_GAP : 4 : 0
-                          },
-                          children: renderItem(item)
-                        }),
-                        scrollEventThrottle: 16,
-                        scrollEnabled: !active2,
-                        showsVerticalScrollIndicator: false,
+                      })
+                    }),
+                    /* @__PURE__ */ jsx(AnimatedView, {
+                      pointerEvents: expanded ? "auto" : "none",
+                      accessibilityElementsHidden: !expanded,
+                      importantForAccessibility: expanded ? "auto" : "no-hide-descendants",
+                      style: [
+                        styles5.expandedFace,
+                        resize.expandedStyle
+                      ],
+                      children: /* @__PURE__ */ jsxs(View55, {
                         style: {
-                          flex: 1
-                        }
-                      }, `${view}-${data2.layout}-${columns}-${folderId ?? "root"}`)
-                    ]
-                  })
+                          height: drawerHeight - 16
+                        },
+                        children: [
+                          /* @__PURE__ */ jsxs(View55, {
+                            style: styles5.header,
+                            children: [
+                              drawerFolder ? /* @__PURE__ */ jsxs(import_react43.Fragment, {
+                                children: [
+                                  /* @__PURE__ */ jsx(Icon, {
+                                    label: "Back to all servers",
+                                    onPress: () => changeFolder(),
+                                    name: "ArrowSmallLeftIcon",
+                                    color: TEXT_DEFAULT,
+                                    size: 30
+                                  }),
+                                  /* @__PURE__ */ jsx(FolderTitle, {
+                                    folder: drawerFolder,
+                                    style: {
+                                      flex: 1,
+                                      paddingVertical: 8
+                                    }
+                                  }, drawerFolder.id)
+                                ]
+                              }) : /* @__PURE__ */ jsx(Tabs, {
+                                options: [
+                                  [
+                                    "servers",
+                                    "Servers"
+                                  ],
+                                  [
+                                    "dms",
+                                    "Direct Messages"
+                                  ]
+                                ],
+                                value: view,
+                                onChange: changeView
+                              }),
+                              /* @__PURE__ */ jsx(Icon, {
+                                label: `Switch to ${grid ? "list" : "grid"} view`,
+                                onPress: () => useStore2.getState().updateSettings({
+                                  layout: grid ? "list" : "grid"
+                                }),
+                                name: grid ? "ListViewIcon" : "GridSquareIcon",
+                                color: TEXT_MUTED
+                              }),
+                              /* @__PURE__ */ jsx(Icon, {
+                                label: view === "servers" ? "Create a server" : "Start a direct message",
+                                onPress: () => open("open creation", view === "servers" ? controller.openCreateGuild : controller.openCreateDm),
+                                name: "PlusLargeIcon",
+                                color: TEXT_MUTED
+                              })
+                            ]
+                          }),
+                          /* @__PURE__ */ jsx(GestureDetector, {
+                            gesture: pages.gesture,
+                            children: /* @__PURE__ */ jsx(View55, {
+                              collapsable: false,
+                              style: {
+                                flex: 1,
+                                overflow: "hidden"
+                              },
+                              children: /* @__PURE__ */ jsxs(AnimatedView, {
+                                style: [
+                                  {
+                                    width: pageWidth * 2,
+                                    height: "100%",
+                                    flexDirection: "row"
+                                  },
+                                  pages.style
+                                ],
+                                children: [
+                                  renderPage("servers"),
+                                  renderPage("dms")
+                                ]
+                              })
+                            })
+                          })
+                        ]
+                      })
+                    })
+                  ]
                 })
-              ]
+              })
             })
           }),
-          active2 ? /* @__PURE__ */ jsx(View54, {
-            accessibilityLabel: `Dragging ${active2.source.name ?? "Folder"}`,
+          active3 ? /* @__PURE__ */ jsx(AnimatedView, {
+            accessibilityLabel: `Dragging ${active3.source.name ?? "Folder"}`,
             accessibilityRole: "summary",
             pointerEvents: "none",
-            ref: drag.previewRef,
             style: [
               styles5.dragPreview,
               {
                 left: grid ? 0 : panelLeft + 10,
-                transform: previewTransform(active2.point),
                 width: previewWidth
-              }
+              },
+              preview.style
             ],
             children: /* @__PURE__ */ jsx(Item, {
-              item: active2.source,
+              item: active3.source,
               layout: data2.layout,
-              previewWidth
+              previewWidth,
+              animate: expanded && foreground
             })
           }) : null,
-          active2?.source.kind === "guild" && active2.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View54, {
+          active3?.source.kind === "guild" && active3.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View55, {
             ref: drag.exitTarget,
             collapsable: false,
             onLayout: drag.measureExit,
@@ -39534,19 +42217,19 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 bottom: bottomInset + 24
               }
             ],
-            children: /* @__PURE__ */ jsx(View54, {
+            children: /* @__PURE__ */ jsx(View55, {
               style: {
                 height: 42,
                 justifyContent: "center",
                 transform: [
                   {
-                    scale: active2?.outside ? 1.15 : 1
+                    scale: active3?.outside ? 1.15 : 1
                   }
                 ]
               },
               children: /* @__PURE__ */ jsx(Icon, {
                 name: "UndoIcon",
-                color: active2?.outside ? TEXT_BRAND : TEXT_DEFAULT,
+                color: active3?.outside ? TEXT_BRAND : TEXT_DEFAULT,
                 size: 36
               })
             })
@@ -39555,18 +42238,18 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       });
     };
   }
-  function hitsDropTarget(point, bounds) {
+  function hitsDropTarget(point2, bounds) {
     if (!bounds || ![
-      point.x,
-      point.y,
+      point2.x,
+      point2.y,
       bounds.x,
       bounds.y,
       bounds.width,
       bounds.height
     ].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) return false;
-    return point.x >= bounds.x - 8 && point.x <= bounds.x + bounds.width + 8 && point.y >= bounds.y - 8 && point.y <= bounds.y + bounds.height + 8;
+    return point2.x >= bounds.x - 8 && point2.x <= bounds.x + bounds.width + 8 && point2.y >= bounds.y - 8 && point2.y <= bounds.y + bounds.height + 8;
   }
-  var import_chroma_js6, import_react41, Native, useStore2, DOCK_PADDING, DOCK_ITEM_GAP, DOCK_REST_OFFSET, BORDER_WIDTH, ICON_SIZE, ITEM_WIDTH, ITEM_GAP, SIDE_PADDING, YOU_BAR_JOIN_DEPTH, LONG_PRESS_MS, SWIPE_DISTANCE, CENTER, ROW, EMPTY_SNAPSHOT, useStyles15, initials;
+  var import_chroma_js6, import_react43, Native, useStore2, DOCK_PADDING, DOCK_ITEM_GAP, DOCK_REST_OFFSET, BORDER_WIDTH, ICON_SIZE, ITEM_WIDTH, ITEM_GAP, SIDE_PADDING, FLOATING_YOU_BAR, YOU_BAR_JOIN_DEPTH, FLOATING_PANEL_STYLE, FLOATING_FOLDER_STYLE, LONG_PRESS_MS, CENTER, ROW, EMPTY_SNAPSHOT, useStyles15, initials;
   var init_surface = __esm({
     "src/plugins/serverdrawer/surface.tsx"() {
       "use strict";
@@ -39574,7 +42257,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_storage();
       init_color();
       init_styles();
@@ -39584,9 +42267,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_stores();
       import_chroma_js6 = __toESM(require_chroma_js());
       init_dist();
-      import_react41 = __toESM(require_react());
+      import_react43 = __toESM(require_react());
       Native = __toESM(require_react_native());
+      init_drag();
       init_serverdrawer();
+      init_motion();
       ({ useStore: useStore2 } = createPluginStore("serverdrawer", {
         dmOrder: [],
         layout: "grid"
@@ -39599,9 +42284,18 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ITEM_WIDTH = ICON_SIZE + 12;
       ITEM_GAP = 12;
       SIDE_PADDING = 16;
-      YOU_BAR_JOIN_DEPTH = 24;
+      FLOATING_YOU_BAR = Native.Platform.OS === "ios";
+      YOU_BAR_JOIN_DEPTH = FLOATING_YOU_BAR ? 0 : 24;
+      FLOATING_PANEL_STYLE = FLOATING_YOU_BAR ? {
+        borderBottomLeftRadius: 24,
+        borderBottomRightRadius: 24,
+        borderBottomWidth: BORDER_WIDTH,
+        boxShadow: `0px -6px 24px ${(0, import_chroma_js6.default)(rawColors.BLACK).alpha(0.28).css()}`
+      } : void 0;
+      FLOATING_FOLDER_STYLE = FLOATING_YOU_BAR ? {
+        boxShadow: `0px 12px 32px ${(0, import_chroma_js6.default)(rawColors.BLACK).alpha(0.4).css()}`
+      } : void 0;
       LONG_PRESS_MS = 500;
-      SWIPE_DISTANCE = 12;
       CENTER = {
         alignItems: "center",
         justifyContent: "center"
@@ -39870,23 +42564,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           zIndex: 0
         },
         compactFace: {
+          backgroundColor: semanticColors.BACKGROUND_BASE_LOWEST,
           position: "absolute",
           top: 16,
           left: 0,
           right: 0,
-          backgroundColor: semanticColors.BACKGROUND_BASE_LOWEST,
-          backfaceVisibility: "hidden",
-          zIndex: 2,
-          transformOrigin: "center top"
+          zIndex: 2
         },
         expandedFace: {
+          backgroundColor: semanticColors.BACKGROUND_BASE_LOWEST,
           position: "absolute",
           left: 0,
           right: 0,
-          backgroundColor: semanticColors.BACKGROUND_BASE_LOWEST,
-          backfaceVisibility: "hidden",
-          zIndex: 1,
-          transformOrigin: "center top"
+          top: 16,
+          zIndex: 1
         }
       });
       initials = (name) => name.trim().split(RegExp("\\s+", "u")).slice(0, 2).map((piece) => piece[0]).join("").toUpperCase() || "?";
@@ -39906,7 +42597,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   }
   function transformLeftPanelContent(rendered, dock, dockHeight) {
     var [rail, content] = rendered.props.children;
-    return /* @__PURE__ */ import_react42.default.cloneElement(rendered, {
+    return /* @__PURE__ */ import_react44.default.cloneElement(rendered, {
       children: [
         /* @__PURE__ */ jsx(Native2.View, {
           accessibilityElementsHidden: true,
@@ -39921,7 +42612,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           },
           children: rail
         }, "rail"),
-        /* @__PURE__ */ import_react42.default.cloneElement(content, {
+        /* @__PURE__ */ import_react44.default.cloneElement(content, {
           style: [
             content.props.style,
             {
@@ -39937,14 +42628,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       ]
     });
   }
-  var import_react42, Native2, dispose, serverdrawer_default;
+  var import_react44, Native2, dispose, serverdrawer_default;
   var init_serverdrawer = __esm({
     "src/plugins/serverdrawer/index.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_serverdrawer();
       init_jsx();
       init_toasts();
       init_logger();
@@ -39952,7 +42643,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_plugins3();
       init_surface();
       init_Developers();
-      import_react42 = __toESM(require_react());
+      import_react44 = __toESM(require_react());
       Native2 = __toESM(require_react_native());
       serverdrawer_default = definePlugin({
         name: "ServerDrawer",
@@ -39973,14 +42664,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           var useInset;
           var unpatch6 = [];
           var initializationError;
-          var useActive = () => import_react42.default.useSyncExternalStore((listener) => {
+          var useActive = () => import_react44.default.useSyncExternalStore((listener) => {
             abort.signal.addEventListener("abort", listener);
             return () => abort.signal.removeEventListener("abort", listener);
           }, () => !abort.signal.aborted);
           function YouBarBackdrop({ element }) {
             var height = useInset();
-            var active2 = useActive();
-            return active2 ? /* @__PURE__ */ jsx(Native2.View, {
+            var active3 = useActive();
+            return active3 && !FLOATING_YOU_BAR ? /* @__PURE__ */ jsx(Native2.View, {
               pointerEvents: "none",
               style: {
                 position: "absolute",
@@ -39995,10 +42686,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }
           function ServerDrawerLeftPanel({ element }) {
             var rendered = element.type(element.props);
-            var active2 = useActive();
+            var active3 = useActive();
             var bottomInset = useInset();
-            var [width, setWidth] = import_react42.default.useState(() => Native2.Dimensions.get("window").width);
-            return active2 ? transformLeftPanelContent(rendered, /* @__PURE__ */ jsx(DrawerSurface, {
+            var [width, setWidth] = import_react44.default.useState(() => Native2.Dimensions.get("window").width);
+            return active3 ? transformLeftPanelContent(rendered, /* @__PURE__ */ jsx(DrawerSurface, {
               bottomInset,
               onWidthChange: setWidth
             }, "rain-server-drawer"), computeGuildDockSpecs(width - 16).dockHeight - DOCK_REST_OFFSET) : rendered;
@@ -40012,16 +42703,18 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 if (typeof shade?.type !== "function") throw new Error("ServerDrawer: native YouBar shade is unavailable");
                 var channelWidth = findByName("useChannelListWidth", false);
                 if (typeof channelWidth?.default !== "function") throw new Error("ServerDrawer: native channel width is unavailable");
+                var chatLayout = findByProps("getChatLayout");
+                if (typeof chatLayout?.getChatLayout !== "function") throw new Error("ServerDrawer: native chat layout is unavailable");
                 var { DM_WIDTH } = findByProps("DM_WIDTH");
                 var surface = createServerDrawerSurface(createController(), abort.signal);
                 useInset = () => {
                   var height = inset.useYouBarTotalHeight();
                   return Math.max(0, Number.isFinite(height) ? height : 0);
                 };
-                unpatch6.push(after("type", shade, (_args, element2) => /* @__PURE__ */ jsx(YouBarBackdrop, {
+                unpatch6.push(after45("type", shade, (_args, element2) => /* @__PURE__ */ jsx(YouBarBackdrop, {
                   element: element2
                 })));
-                unpatch6.push(after("default", channelWidth, (_args, width) => width + DM_WIDTH));
+                unpatch6.push(after45("default", channelWidth, (_args, width) => chatLayout.getChatLayout().isChatBesideChannelList ? width : width + DM_WIDTH));
                 DrawerSurface = surface;
               }
             } catch (error) {
@@ -40049,9 +42742,23 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|showimagelinks
+  var p45, after46, before47, instead47;
+  var init_patcher_showimagelinks = __esm({
+    "whose-code:@api/patcher|showimagelinks"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p45 = patcherFor("showimagelinks");
+      after46 = p45.after;
+      before47 = p45.before;
+      instead47 = p45.instead;
+    }
+  });
+
   // src/plugins/showimagelinks/patches/showimagelinks.ts
   function onLoad() {
-    return after("generate", RowManager5.prototype, ([row], { message }) => {
+    return after46("generate", RowManager5.prototype, ([row], { message }) => {
       if (row.rowType !== 1 || !message?.embeds || !message?.content) return;
       var imageCount = 0;
       var urls = [];
@@ -40092,7 +42799,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_showimagelinks();
       init_metro();
       RowManager5 = findByName("RowManager");
     }
@@ -40132,6 +42839,20 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|silenttyping
+  var p46, after47, before48, instead48;
+  var init_patcher_silenttyping = __esm({
+    "whose-code:@api/patcher|silenttyping"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p46 = patcherFor("silenttyping");
+      after47 = p46.after;
+      before48 = p46.before;
+      instead48 = p46.instead;
+    }
+  });
+
   // src/plugins/silenttyping/index.ts
   var silenttyping_exports = {};
   __export(silenttyping_exports, {
@@ -40143,7 +42864,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_silenttyping();
       init_wrappers();
       init_plugins3();
       init_Developers();
@@ -40158,8 +42879,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         id: "silenttyping",
         version: "1.0.0",
         start() {
-          patches29.push(instead("startTyping", Typing, () => {
-          }), instead("stopTyping", Typing, () => {
+          patches29.push(instead48("startTyping", Typing, () => {
+          }), instead48("stopTyping", Typing, () => {
           }));
         },
         stop() {
@@ -40170,9 +42891,23 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|stafftags
+  var p47, after48, before49, instead49;
+  var init_patcher_stafftags = __esm({
+    "whose-code:@api/patcher|stafftags"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p47 = patcherFor("stafftags");
+      after48 = p47.after;
+      before49 = p47.before;
+      instead49 = p47.instead;
+    }
+  });
+
   // src/plugins/stafftags/storage.ts
   var useStaffTagsSettings, staffTagsSettings;
-  var init_storage32 = __esm({
+  var init_storage33 = __esm({
     "src/plugins/stafftags/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -40187,6 +42922,22 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   // src/plugins/stafftags/lib/getTag.ts
   function getTag(guild, channel, user) {
     if (!guild || !user) return void 0;
+    var key = `${guild.id}:${channel?.id}:${user.id}`;
+    var hit = tagCache.get(key);
+    if (hit && Date.now() - hit.at < 6e4) return hit.tag && {
+      ...hit.tag
+    };
+    if (tagCache.size > 2e3) tagCache.clear();
+    var tag = computeTag(guild, channel, user);
+    tagCache.set(key, {
+      at: Date.now(),
+      tag
+    });
+    return tag && {
+      ...tag
+    };
+  }
+  function computeTag(guild, channel, user) {
     var permissions = [];
     if (computePermissions) {
       var permissionsInt = computePermissions({
@@ -40216,7 +42967,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       }
     }
   }
-  var import_chroma_js7, computePermissions, messageCache, getMessage, getBuiltInTags, tags;
+  var import_chroma_js7, computePermissions, messageCache, getMessage, builtIn, builtInAt, getBuiltInTags, readBuiltInTags, tags, tagCache;
   var init_getTag = __esm({
     "src/plugins/stafftags/lib/getTag.ts"() {
       "use strict";
@@ -40227,7 +42978,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_common();
       init_stores();
       import_chroma_js7 = __toESM(require_chroma_js());
-      init_storage32();
+      init_storage33();
       ({ computePermissions } = findByProps("computePermissions", "canEveryoneRole") ?? {});
       messageCache = /* @__PURE__ */ new Map();
       getMessage = (key) => {
@@ -40239,7 +42990,16 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         if (resolved) messageCache.set(key, resolved);
         return resolved;
       };
-      getBuiltInTags = () => [
+      builtIn = [];
+      builtInAt = 0;
+      getBuiltInTags = () => {
+        if (Date.now() - builtInAt > 6e4) {
+          builtIn = readBuiltInTags();
+          builtInAt = Date.now();
+        }
+        return builtIn;
+      };
+      readBuiltInTags = () => [
         getMessage("AI_TAG"),
         getMessage("BOT_TAG_BOT"),
         getMessage("BOT_TAG_SERVER"),
@@ -40294,6 +43054,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           ]
         }
       ];
+      tagCache = /* @__PURE__ */ new Map();
     }
   });
 
@@ -40304,14 +43065,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_stafftags();
       init_metro();
       init_common();
       init_stores();
       import_chroma_js8 = __toESM(require_chroma_js());
       init_getTag();
       getTagProperties = findByName("getTagProperties", false);
-      chat_default = (() => after("default", getTagProperties, ([{ message }], ret) => {
+      chat_default = (() => after48("default", getTagProperties, ([{ message }], ret) => {
         if (!getBuiltInTags().includes(ret.tagText)) {
           var channel = ChannelStore.getChannel(message.channel_id);
           var guild = GuildStore.getGuild(channel?.guild_id);
@@ -40339,7 +43100,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       init_stores();
@@ -40385,7 +43146,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       };
       details_default = (() => {
         var patches34 = [];
-        findByTypeNameAll("UserRow").forEach((UserRow) => patches34.push(after("type", UserRow, (args, res) => rowPatch(args, res))));
+        findByTypeNameAll("UserRow").forEach((UserRow) => patches34.push(after48("type", UserRow, (args, res) => rowPatch(args, res))));
         return () => patches34.forEach((unpatch6) => unpatch6());
       });
     }
@@ -40399,7 +43160,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       init_stores();
@@ -40411,12 +43172,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       name_default = (() => {
         var patches34 = [];
         if (HeaderName) {
-          patches34.push(after("default", HeaderName, ([{ channelId }], ret) => {
+          patches34.push(after48("default", HeaderName, ([{ channelId }], ret) => {
             ret.props.channelId = channelId;
           }));
         }
         if (DisplayName) {
-          patches34.push(after("default", DisplayName, ([{ guildId, channelId, user }], ret) => {
+          patches34.push(after48("default", DisplayName, ([{ guildId, channelId, user }], ret) => {
             var tagComponent = findInReactTree(ret, (c2) => c2?.type?.Types);
             var labelText = getBotLabel2?.(tagComponent?.props?.type);
             if (!tagComponent || labelText && !getBuiltInTags().includes(labelText)) {
@@ -40460,14 +43221,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_stafftags();
       init_utils();
       init_metro();
       Tag = findByProps("getBotLabel");
       tag_default = (() => {
         if (!Tag) return () => {
         };
-        return after("default", Tag, ([{ text, textColor, backgroundColor }], ret) => {
+        return after48("default", Tag, ([{ text, textColor, backgroundColor }], ret) => {
           var label = findInReactTree(ret, (c2) => typeof c2?.props?.children === "string");
           if (!label) return;
           if (text) label.props.children = text;
@@ -40483,9 +43244,9 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   });
 
   // src/plugins/stafftags/Settings.tsx
-  function Settings9() {
+  function Settings10() {
     var settings3 = useStaffTagsSettings();
-    return /* @__PURE__ */ jsx(import_react_native76.View, {
+    return /* @__PURE__ */ jsx(import_react_native79.View, {
       children: /* @__PURE__ */ jsx(Stack, {
         style: {
           paddingVertical: 24,
@@ -40505,7 +43266,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native76;
+  var import_react_native79;
   var init_Settings7 = __esm({
     "src/plugins/stafftags/Settings.tsx"() {
       "use strict";
@@ -40513,8 +43274,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_promiseAllSettled();
       init_jsxRuntime();
       init_components();
-      import_react_native76 = __toESM(require_react_native());
-      init_storage32();
+      import_react_native79 = __toESM(require_react_native());
+      init_storage33();
     }
   });
 
@@ -40557,14 +43318,28 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           for (var unpatch6 of patches30) unpatch6();
           patches30.length = 0;
         },
-        settings: Settings9
+        settings: Settings10
       });
+    }
+  });
+
+  // whose-code:@api/patcher|taptap
+  var p48, after49, before50, instead50;
+  var init_patcher_taptap = __esm({
+    "whose-code:@api/patcher|taptap"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p48 = patcherFor("taptap");
+      after49 = p48.after;
+      before50 = p48.before;
+      instead50 = p48.instead;
     }
   });
 
   // src/plugins/taptap/storage.ts
   var useTapTapSettings, taptapSettings;
-  var init_storage33 = __esm({
+  var init_storage34 = __esm({
     "src/plugins/taptap/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -40585,7 +43360,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   function TapTapSettings() {
     var { developerSettings } = useSettings();
     var taptapSettings2 = useTapTapSettings();
-    return /* @__PURE__ */ jsx(import_react_native77.ScrollView, {
+    return /* @__PURE__ */ jsx(import_react_native80.ScrollView, {
       children: /* @__PURE__ */ jsxs(Stack, {
         style: {
           paddingVertical: 24,
@@ -40621,7 +43396,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               })
             ]
           }),
-          import_react_native77.Platform.OS === "ios" ? /* @__PURE__ */ jsxs(TableRadioGroup, {
+          import_react_native80.Platform.OS === "ios" ? /* @__PURE__ */ jsxs(TableRadioGroup, {
             title: "Tap Username Action",
             value: taptapSettings2.tapUsernameAction,
             onChange: (value) => useTapTapSettings.getState().updateSettings({
@@ -40663,8 +43438,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       })
     });
   }
-  var import_react_native77;
-  var init_settings27 = __esm({
+  var import_react_native80;
+  var init_settings28 = __esm({
     "src/plugins/taptap/settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -40672,8 +43447,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_jsxRuntime();
       init_settings();
       init_components();
-      import_react_native77 = __toESM(require_react_native());
-      init_storage33();
+      import_react_native80 = __toESM(require_react_native());
+      init_storage34();
     }
   });
 
@@ -40720,11 +43495,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     return true;
   }
   function handleTapUsername(event) {
-    if (import_react_native78.Platform.OS === "android" && !taptapSettings.openProfileOnTap) return false;
+    if (import_react_native81.Platform.OS === "android" && !taptapSettings.openProfileOnTap) return false;
     var channelId = getActiveChannelId(event);
     if (!channelId) return false;
     var { messageId, userId } = event.nativeEvent;
-    if (import_react_native78.Platform.OS === "android") {
+    if (import_react_native81.Platform.OS === "android") {
       if (!userId) return false;
       showUserProfileActionSheet6?.({
         userId,
@@ -40745,7 +43520,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   }
   function wrapHandler(handler, fallback) {
     return (event) => {
-      if (active && handler(event)) return;
+      if (active2 && handler(event)) return;
       fallback(event);
     };
   }
@@ -40754,7 +43529,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var children = element.map(patchMessageView);
       return children.some((child, index) => child !== element[index]) ? children : element;
     }
-    if (!import_react43.default.isValidElement(element)) return element;
+    if (!import_react45.default.isValidElement(element)) return element;
     var { props } = element;
     var callbacks2 = {};
     if (typeof props.onDoubleTapMessage === "function") {
@@ -40764,30 +43539,30 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       callbacks2.onTapUsername = wrapHandler(handleTapUsername, props.onTapUsername);
     }
     if (Object.keys(callbacks2).length > 0) {
-      return import_react43.default.cloneElement(element, callbacks2);
+      return import_react45.default.cloneElement(element, callbacks2);
     }
     var children1 = patchMessageView(props.children);
-    return children1 === props.children ? element : import_react43.default.cloneElement(element, {}, children1);
+    return children1 === props.children ? element : import_react45.default.cloneElement(element, {}, children1);
   }
-  var import_react43, import_react_native78, unpatch4, active, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
+  var import_react45, import_react_native81, unpatch4, active2, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
   var init_taptap = __esm({
     "src/plugins/taptap/index.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_async_to_generator();
-      init_patcher();
+      init_patcher_taptap();
       init_logger();
       init_common();
       init_stores();
       init_wrappers();
       init_plugins3();
       init_Developers();
-      import_react43 = __toESM(require_react());
-      import_react_native78 = __toESM(require_react_native());
-      init_settings27();
-      init_storage33();
-      active = false;
+      import_react45 = __toESM(require_react());
+      import_react_native81 = __toESM(require_react_native());
+      init_settings28();
+      init_storage34();
+      active2 = false;
       autocompleteUtils = findByPropsLazy("getMentionTextWithUser");
       threadHooks = findByPropsLazy("computeIsReadOnlyThread");
       showUserProfileActionSheet6 = findByNameLazy("showUserProfileActionSheet");
@@ -40807,12 +43582,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               logger.error("TapTap: Messages render target is unavailable");
               return;
             }
-            unpatch4 = after("render", MessageView.type, (_args, result) => patchMessageView(result));
-            active = true;
+            unpatch4 = after49("render", MessageView.type, (_args, result) => patchMessageView(result));
+            active2 = true;
           })();
         },
         stop() {
-          active = false;
+          active2 = false;
           unpatch4?.();
           unpatch4 = void 0;
         },
@@ -40821,9 +43596,23 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     }
   });
 
+  // whose-code:@api/patcher|textreplace
+  var p49, after50, before51, instead51;
+  var init_patcher_textreplace = __esm({
+    "whose-code:@api/patcher|textreplace"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p49 = patcherFor("textreplace");
+      after50 = p49.after;
+      before51 = p49.before;
+      instead51 = p49.instead;
+    }
+  });
+
   // src/plugins/textreplace/storage.ts
   var useTextReplaceSettings, textReplaceSettings;
-  var init_storage34 = __esm({
+  var init_storage35 = __esm({
     "src/plugins/textreplace/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -40837,12 +43626,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/textreplace/patches/MessageLongPressActionSheet.tsx
   function patchMessageLongPressActionSheet() {
-    return before("openLazy", LazyActionSheet5, ([component, key, msg]) => {
+    return before51("openLazy", LazyActionSheet5, ([component, key, msg]) => {
       if (key !== "MessageLongPressActionSheet") return;
       var content = msg?.message?.content;
       if (!content) return;
       component.then((instance) => {
-        var unpatch6 = after("default", instance, (_2, res) => {
+        var unpatch6 = after50("default", instance, (_2, res) => {
           React2.useEffect(() => {
             return () => {
               unpatch6();
@@ -40890,13 +43679,13 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_textreplace();
       init_toasts();
       init_utils();
       init_metro();
       init_common();
-      init_storage34();
+      init_storage35();
       LazyActionSheet5 = findByProps("openLazy", "hideActionSheet");
       ActionSheetRow2 = findByProps("ActionSheetRow")?.ActionSheetRow;
       DownloadIcon = findAssetId2("DownloadIcon");
@@ -40906,7 +43695,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
 
   // src/plugins/textreplace/patches/sendMessage.ts
   function patchSendMessage2() {
-    return before("sendMessage", Messages2, (args) => {
+    return before51("sendMessage", Messages2, (args) => {
       var rules = useTextReplaceSettings.getState().rules.filter((rule2) => rule2.match);
       var content = args[1].content;
       for (var rule of rules) {
@@ -40931,12 +43720,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_textreplace();
       init_toasts();
       init_logger();
       init_metro();
-      init_storage34();
+      init_storage35();
       Messages2 = findByProps("sendMessage", "receiveMessage");
       Warning = findAssetId2("ic_warning_24px");
     }
@@ -41034,7 +43823,7 @@ ${ruleJson}
 \`\`\``);
       showToast(`Rule ${localRule.name} copied to clipboard`, findAssetId2("CopyIcon"));
     };
-    return /* @__PURE__ */ jsx(ScrollView43, {
+    return /* @__PURE__ */ jsx(ScrollView44, {
       style: {
         flex: 1
       },
@@ -41117,23 +43906,23 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView43, View52, Keyboard2, InputRow2;
+  var ScrollView44, View53, Keyboard2, InputRow2;
   var init_EditRule = __esm({
     "src/plugins/textreplace/ui/pages/EditRule.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_alerts();
       init_toasts();
       init_common();
       init_components();
-      init_storage34();
-      ({ ScrollView: ScrollView43, View: View52, Keyboard: Keyboard2 } = ReactNative);
+      init_storage35();
+      ({ ScrollView: ScrollView44, View: View53, Keyboard: Keyboard2 } = ReactNative);
       InputRow2 = ({ label, value, onChange, placeholder, isClearable }) => /* @__PURE__ */ jsx(TableRow, {
         label,
-        subLabel: /* @__PURE__ */ jsx(View52, {
+        subLabel: /* @__PURE__ */ jsx(View53, {
           style: {
             marginTop: 8
           },
@@ -41149,7 +43938,7 @@ ${ruleJson}
   });
 
   // src/plugins/textreplace/ui/pages/Settings.tsx
-  function Settings10() {
+  function Settings11() {
     var storage = useTextReplaceSettings();
     var navigation2 = NavigationNative.useNavigation();
     var createNewRule = () => {
@@ -41174,11 +43963,11 @@ ${ruleJson}
         })
       });
     };
-    return /* @__PURE__ */ jsx(View53, {
+    return /* @__PURE__ */ jsx(View54, {
       style: {
         flex: 1
       },
-      children: /* @__PURE__ */ jsx(ScrollView44, {
+      children: /* @__PURE__ */ jsx(ScrollView45, {
         contentContainerStyle: {
           paddingBottom: 80
         },
@@ -41191,7 +43980,7 @@ ${ruleJson}
           children: [
             /* @__PURE__ */ jsx(TableRowGroup13, {
               title: "Rules",
-              children: storage.rules.length === 0 ? /* @__PURE__ */ jsx(View53, {
+              children: storage.rules.length === 0 ? /* @__PURE__ */ jsx(View54, {
                 style: {
                   padding: 16,
                   alignItems: "center"
@@ -41225,19 +44014,19 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView44, View53, TableRow6, Stack11, TableRowGroup13;
+  var ScrollView45, View54, TableRow6, Stack11, TableRowGroup13;
   var init_Settings8 = __esm({
     "src/plugins/textreplace/ui/pages/Settings.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_common();
       init_components();
-      init_storage34();
+      init_storage35();
       init_EditRule();
-      ({ ScrollView: ScrollView44, View: View53 } = ReactNative);
+      ({ ScrollView: ScrollView45, View: View54 } = ReactNative);
       ({ TableRow: TableRow6, Stack: Stack11, TableRowGroup: TableRowGroup13 } = components_exports);
     }
   });
@@ -41257,7 +44046,7 @@ ${ruleJson}
       init_Developers();
       init_MessageLongPressActionSheet();
       init_sendMessage2();
-      init_storage34();
+      init_storage35();
       init_Settings8();
       patches31 = [];
       textreplace_default = definePlugin({
@@ -41279,8 +44068,22 @@ ${ruleJson}
           for (var unpatch6 of patches31) unpatch6();
           patches31.length = 0;
         },
-        settings: Settings10
+        settings: Settings11
       });
+    }
+  });
+
+  // whose-code:@api/patcher|translator
+  var p50, after51, before52, instead52;
+  var init_patcher_translator = __esm({
+    "whose-code:@api/patcher|translator"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p50 = patcherFor("translator");
+      after51 = p50.after;
+      before52 = p50.before;
+      instead52 = p50.instead;
     }
   });
 
@@ -41571,7 +44374,7 @@ ${ruleJson}
 
   // src/plugins/translator/storage.ts
   var useTranslatorSettings, translatorSettings;
-  var init_storage35 = __esm({
+  var init_storage36 = __esm({
     "src/plugins/translator/storage.ts"() {
       "use strict";
       init_asyncIteratorSymbol();
@@ -41595,8 +44398,8 @@ ${ruleJson}
       init_promiseAllSettled();
       init_async_to_generator();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_translator();
       init_color();
       init_toasts();
       init_utils();
@@ -41606,7 +44409,7 @@ ${ruleJson}
       init_wrappers();
       init_api5();
       init_lang();
-      init_storage35();
+      init_storage36();
       LazyActionSheet6 = findByProps("openLazy", "hideActionSheet");
       separator = "\n";
       styles4 = {
@@ -41617,11 +44420,11 @@ ${ruleJson}
         }
       };
       cachedData = [];
-      ActionSheet_default2 = (() => before("openLazy", LazyActionSheet6, ([component, key, msg]) => {
+      ActionSheet_default2 = (() => before52("openLazy", LazyActionSheet6, ([component, key, msg]) => {
         var message = msg?.message;
         if (key !== "MessageLongPressActionSheet" || !message) return;
         component.then((instance) => {
-          var unpatch6 = after("default", instance, (_2, component2) => {
+          var unpatch6 = after51("default", instance, (_2, component2) => {
             React2.useEffect(() => {
               return () => {
                 unpatch6();
@@ -41731,7 +44534,7 @@ ${ruleJson}
     var [query, setQuery] = React2.useState("");
     var langs = settings3.translator === 0 ? DeepLLangs : GTranslateLangs;
     var filteredLangs = Object.entries(langs).filter(([key]) => key.toLowerCase().includes(query.toLowerCase()));
-    return /* @__PURE__ */ jsxs(ScrollView45, {
+    return /* @__PURE__ */ jsxs(ScrollView46, {
       style: {
         flex: 1
       },
@@ -41770,7 +44573,7 @@ ${ruleJson}
       ]
     });
   }
-  var ScrollView45;
+  var ScrollView46;
   var init_TargetLang = __esm({
     "src/plugins/translator/settings/TargetLang.tsx"() {
       "use strict";
@@ -41781,13 +44584,13 @@ ${ruleJson}
       init_common();
       init_components();
       init_lang();
-      init_storage35();
-      ({ ScrollView: ScrollView45 } = ReactNative);
+      init_storage36();
+      ({ ScrollView: ScrollView46 } = ReactNative);
     }
   });
 
   // src/plugins/translator/settings/index.tsx
-  function Settings11() {
+  function Settings12() {
     var navigation2 = NavigationNative.useNavigation();
     var settings3 = useTranslatorSettings();
     var showTranslatorSheet = () => {
@@ -41818,7 +44621,7 @@ ${ruleJson}
         ]
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView46, {
+    return /* @__PURE__ */ jsx(ScrollView47, {
       style: {
         flex: 1
       },
@@ -41871,20 +44674,20 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView46, Text8, showSimpleActionSheet8, hideActionSheet11;
-  var init_settings28 = __esm({
+  var ScrollView47, Text9, showSimpleActionSheet8, hideActionSheet11;
+  var init_settings29 = __esm({
     "src/plugins/translator/settings/index.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_metro();
       init_common();
       init_components();
-      init_storage35();
+      init_storage36();
       init_TargetLang();
-      ({ ScrollView: ScrollView46, Text: Text8 } = ReactNative);
+      ({ ScrollView: ScrollView47, Text: Text9 } = ReactNative);
       ({ showSimpleActionSheet: showSimpleActionSheet8 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet11 } = findByProps("openLazy", "hideActionSheet"));
     }
@@ -41904,7 +44707,7 @@ ${ruleJson}
       init_plugins3();
       init_Developers();
       init_ActionSheet3();
-      init_settings28();
+      init_settings29();
       patches32 = [];
       translator_default = definePlugin({
         name: "Translator",
@@ -41927,8 +44730,22 @@ ${ruleJson}
           }
           patches32.length = 0;
         },
-        settings: Settings11
+        settings: Settings12
       });
+    }
+  });
+
+  // whose-code:@api/patcher|unlimitedzoom
+  var p51, after52, before53, instead53;
+  var init_patcher_unlimitedzoom = __esm({
+    "whose-code:@api/patcher|unlimitedzoom"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p51 = patcherFor("unlimitedzoom");
+      after52 = p51.after;
+      before53 = p51.before;
+      instead53 = p51.instead;
     }
   });
 
@@ -41942,7 +44759,7 @@ ${ruleJson}
     return ret;
   }
   function hook(mod) {
-    unpatch5 = after("default", mod, patchRet);
+    unpatch5 = after52("default", mod, patchRet);
   }
   var NAME, unpatch5, cancelWait, unlimitedzoom_default;
   var init_unlimitedzoom = __esm({
@@ -41950,7 +44767,7 @@ ${ruleJson}
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      init_patcher();
+      init_patcher_unlimitedzoom();
       init_metro();
       init_modules2();
       init_plugins3();
@@ -41978,6 +44795,20 @@ ${ruleJson}
           cancelWait = null;
         }
       });
+    }
+  });
+
+  // whose-code:@api/patcher|viewraw
+  var p52, after53, before54, instead54;
+  var init_patcher_viewraw = __esm({
+    "whose-code:@api/patcher|viewraw"() {
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_profile();
+      p52 = patcherFor("viewraw");
+      after53 = p52.after;
+      before54 = p52.before;
+      instead54 = p52.instead;
     }
   });
 
@@ -42010,7 +44841,7 @@ ${ruleJson}
       message.id
     ]);
     return /* @__PURE__ */ jsx(Fragment, {
-      children: /* @__PURE__ */ jsx(ScrollView47, {
+      children: /* @__PURE__ */ jsx(ScrollView48, {
         style: {
           flex: 1,
           marginVertical: 10
@@ -42060,20 +44891,20 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView47;
+  var ScrollView48;
   var init_RawPage = __esm({
     "src/plugins/viewraw/patches/RawPage.tsx"() {
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
+      init_assets2();
       init_components2();
       init_toasts();
       init_common();
       init_components();
       init_cleanmessage();
-      ({ ScrollView: ScrollView47 } = ReactNative);
+      ({ ScrollView: ScrollView48 } = ReactNative);
     }
   });
 
@@ -42085,8 +44916,8 @@ ${ruleJson}
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
       init_jsxRuntime();
-      init_assets();
-      init_patcher();
+      init_assets2();
+      init_patcher_viewraw();
       init_utils();
       init_logger();
       init_metro();
@@ -42099,11 +44930,11 @@ ${ruleJson}
       Navigator = findByName("Navigator") ?? findByProps("Navigator")?.Navigator;
       ({ FormRow: FormRow2, FormIcon } = Forms);
       viewraw_default = (() => [
-        before("openLazy", LazyActionSheet7, ([component, key, msg]) => {
+        before54("openLazy", LazyActionSheet7, ([component, key, msg]) => {
           var message = msg?.message;
           if (key !== "MessageLongPressActionSheet" || !message) return;
           component.then((instance) => {
-            var unpatch6 = after("default", instance, (_2, component2) => {
+            var unpatch6 = after53("default", instance, (_2, component2) => {
               React2.useEffect(() => () => {
                 unpatch6();
               }, []);
@@ -42279,6 +45110,14 @@ ${ruleJson}
             return (init_settings4(), __toCommonJS(settings_exports)).default;
           } catch (error) {
             console.error("[Failed to compile 'core.settings' from './plugins/_core/settings':", error.message);
+            return null;
+          }
+        },
+        get "napatc1.batterysaver"() {
+          try {
+            return (init_batterysaver(), __toCommonJS(batterysaver_exports)).default;
+          } catch (error) {
+            console.error("[Failed to compile 'napatc1.batterysaver' from './plugins/_napatc1/batterysaver':", error.message);
             return null;
           }
         },
@@ -42923,11 +45762,11 @@ ${ruleJson}
       _setupPromise = null;
       BATCH_SIZE = 5;
       BATCH_DELAY_MS = 32;
-      usePluginSettings = create2()(persist((set, get) => ({
+      usePluginSettings = create2()(persist((set2, get) => ({
         settings: {},
         _hasHydrated: false,
         updatePluginSetting: (id, enabled) => {
-          set((state2) => ({
+          set2((state2) => ({
             settings: {
               ...state2.settings,
               [id]: {
@@ -42937,7 +45776,7 @@ ${ruleJson}
           }));
         },
         getPluginSetting: (id) => get().settings[id],
-        setHasHydrated: (state2) => set({
+        setHasHydrated: (state2) => set2({
           _hasHydrated: state2
         })
       }), {
@@ -43008,7 +45847,7 @@ ${ruleJson}
   init_asyncIteratorSymbol();
   init_promiseAllSettled();
   init_async_to_generator();
-  var { instead: instead3 } = require_dist();
+  var { instead: instead55 } = require_dist();
   globalThis.window = globalThis;
   function initializeRain() {
     return _async_to_generator(function* () {
@@ -43023,9 +45862,9 @@ ${ruleJson}
   }
   if (typeof globalThis.__r === "undefined") {
     deferredCalls = [];
-    unpatches9 = /* @__PURE__ */ new Set();
+    unpatches10 = /* @__PURE__ */ new Set();
     deferMethodExecution = (object, method, condition, resume, returnWith) => {
-      var restore = instead3(method, object, function(args, original) {
+      var restore = instead55(method, object, function(args, original) {
         if (!condition || condition(...args)) {
           var queue = {
             object,
@@ -43038,7 +45877,7 @@ ${ruleJson}
         }
         return original.apply(this, args);
       });
-      unpatches9.add(restore);
+      unpatches10.add(restore);
     };
     resumeDeferred = () => {
       for (var queue of deferredCalls) {
@@ -43073,8 +45912,8 @@ ${ruleJson}
       }
       var startDiscord = () => _async_to_generator(function* () {
         yield initializeRain();
-        unpatches9.forEach((fn) => fn());
-        unpatches9.clear();
+        unpatches10.forEach((fn) => fn());
+        unpatches10.clear();
         originalRequire(0);
         resumeDeferred();
         var { initPlugins: initPlugins2 } = (init_index(), __toCommonJS(index_exports));
@@ -43119,7 +45958,7 @@ ${ruleJson}
   }
   var _requireFunc;
   var deferredCalls;
-  var unpatches9;
+  var unpatches10;
   var deferMethodExecution;
   var resumeDeferred;
   var onceIndexRequired;

@@ -7,10 +7,10 @@
       "id": "0"
     }
   ],
-  "main": "index.js?v=5483f1add3bf",
-  "hash": "5483f1add3bf630b2e5dad8ee0b11d776a06153052fe987221d9ed38d9b55f4c",
+  "main": "index.js?v=622db38fbfc5",
+  "hash": "622db38fbfc5ab454f677a5e4af0678a7fc02c46562dd83b0de8c5d98dfddf57",
   "vendetta": {
     "icon": "ic_at_sign"
   },
-  "version": "0.3.0"
+  "version": "1.0.0"
 }

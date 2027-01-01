@@ -10,7 +10,7 @@
     const { React, ReactNative, FluxDispatcher } = metro.common;
     const { View, Text, Image, ScrollView, Switch, Pressable, Modal, Linking } = ReactNative;
 
-    const VERSION = "1.11.0";
+    const VERSION = "1.12.0";
     const status = { autoCollapse: "not started", hideIcons: "not started", column: "not started", nav: "unused" };
     const stats = { renders: 0, previewPatched: 0, hostAttached: 0, hostMounted: false, attachMode: "none" };
     const unpatches = [];
@@ -1120,6 +1120,7 @@
 
     function Settings() {
         const [, force] = React.useReducer((x) => x + 1, 0);
+        const [help, setHelp] = React.useState(false);
         const [scan, setScan] = React.useState(null);
         const runScan = () => {
             const out = safe(scanDiscord, "scan failed");
@@ -1186,19 +1187,20 @@
                       },
                   })
                 : null,
-            h(View, { style: { height: 16 } }),
-            line(`BetterFolders ${VERSION} diagnostics`),
-            line(`Folder column: ${status.column}`),
-            line(`Open server via: ${status.nav}`),
-            line(`Auto collapse: ${status.autoCollapse}`),
-            line(`Hide icons: ${status.hideIcons}`),
-            line(`popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}, last popup: ${stats.lastPopup || "none"}, origin ${stats.popupOrigin || "?"})`),
-            line(`badges: ${stats.badges || "sheet not opened yet"}`),
-            line(`server menu: ${stats.menuHook || "not started"} · ${stats.lastMenu || "not opened"} · Discord items ${stats.menuShape || "none seen"}`),
-            line(`bar items: ${stats.cells || "not started"} · drawn ${stats.cellRenders || 0} · folder icons ${stats.folderCells || 0} · props ${stats.cellProps || "?"}`),
-            line(`chat hook ${stats.msgHook} · chat renders ${stats.msgRenders || 0} · host ${stats.hostMounted ? "mounted" : "not mounted"}`),
-            line(`preloaded ${stats.preloaded || 0} · renders ${stats.renders} · preview ${stats.previewPatched} · attached ${stats.hostAttached} (${stats.attachMode}) · host ${stats.hostMounted ? "mounted" : "not mounted"}`),
-            h(
+            h(Pressable, { onPress: () => setHelp(!help), style: { paddingHorizontal: 16, paddingVertical: 14 } },
+                h(Text, { style: { color: COLORS.sub, fontSize: 13, fontWeight: "600" } }, help ? "Hide details" : "Something not working?")),
+            help && line(`BetterFolders ${VERSION} diagnostics`),
+            help && line(`Folder column: ${status.column}`),
+            help && line(`Open server via: ${status.nav}`),
+            help && line(`Auto collapse: ${status.autoCollapse}`),
+            help && line(`Hide icons: ${status.hideIcons}`),
+            help && line(`popup ${stats.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats.lastClose || "none"}, last popup: ${stats.lastPopup || "none"}, origin ${stats.popupOrigin || "?"})`),
+            help && line(`badges: ${stats.badges || "sheet not opened yet"}`),
+            help && line(`server menu: ${stats.menuHook || "not started"} · ${stats.lastMenu || "not opened"} · Discord items ${stats.menuShape || "none seen"}`),
+            help && line(`bar items: ${stats.cells || "not started"} · drawn ${stats.cellRenders || 0} · folder icons ${stats.folderCells || 0} · props ${stats.cellProps || "?"}`),
+            help && line(`chat hook ${stats.msgHook} · chat renders ${stats.msgRenders || 0} · host ${stats.hostMounted ? "mounted" : "not mounted"}`),
+            help && line(`preloaded ${stats.preloaded || 0} · renders ${stats.renders} · preview ${stats.previewPatched} · attached ${stats.hostAttached} (${stats.attachMode}) · host ${stats.hostMounted ? "mounted" : "not mounted"}`),
+            help && h(
                 Pressable,
                 {
                     onPress: runScan,
@@ -1206,7 +1208,7 @@
                 },
                 h(Text, { style: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" } }, "Scan Discord (copies result)"),
             ),
-            scan ? h(Text, { selectable: true, style: { color: COLORS.sub, fontSize: 11, paddingHorizontal: 16, paddingBottom: 40, fontFamily: "Menlo" } }, scan) : null,
+            help && scan ? h(Text, { selectable: true, style: { color: COLORS.sub, fontSize: 11, paddingHorizontal: 16, paddingBottom: 40, fontFamily: "Menlo" } }, scan) : null,
         );
     }
 

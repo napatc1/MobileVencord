@@ -2,6 +2,7 @@
 // Changes: Rain's imports, and modules are looked up lazily (Rain loads plugins before Discord's code).
 import { findAssetId } from "@api/assets";
 import { after, before, instead } from "@api/patcher";
+import { showToast } from "@api/ui/toasts";
 import findInReactTree from "@lib/utils/findInReactTree";
 import { findByPropsLazy } from "@metro";
 import { React } from "@metro/common";
@@ -376,6 +377,8 @@ async function fixUnknownMentions(message: any) {
     if (channelId && messageId) {
         await forceUIRefresh(channelId, message);
     }
+    const fixed = ids.filter(isUserCached).length;
+    showToast(fixed === ids.length ? `Fixed ${fixed} ${fixed === 1 ? "name" : "names"}` : `Fixed ${fixed} of ${ids.length}. Try again in a moment for the rest.`, getMentionIcon());
 }
 
 let unpatches: (() => void)[] = [];

@@ -11,7 +11,7 @@
     const { View, Text, Pressable, Linking, Image, ScrollView } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.3.0";
+    const VERSION = "1.0.0";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", muted: "#576175", box: "#1C1F26", border: "#2B303B", red: "#CA6E8C", ring: "#16181D" };
     const CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
 
@@ -92,6 +92,7 @@
         }).then((res) => {
             const body = (res && res.body) || {};
             const msgs = (body.messages || []).map((arr) => (Array.isArray(arr) ? arr.find((x) => x && x.hit) || arr[0] : arr)).filter(Boolean);
+            msgs.forEach(remember);
             return { msgs, total: body.total_results };
         });
     }
@@ -129,11 +130,19 @@
             const m = e && e.message;
             const channelId = (e && e.channelId) || (m && m.channel_id);
             const guildId = (e && e.guildId) || (m && m.guild_id);
-            if (!m || !m.id || !channelId || !guildId || e.optimistic) return;
+            if (!m || !m.id || !channelId || e.optimistic) return;
+            if (!guildId) {
+                // a DM or group chat: keep the words for the preview
+                if (storage.dms === false || !m.author || m.author.id === me()) return;
+                remember(m);
+                lastDm[channelId] = m.id;
+                return;
+            }
             const uid = me();
             if (!uid || (m.author && m.author.id === uid)) return;
             // only look up your roles when the message actually pings a role
             if (!pingsMe(m, uid, (m.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
+            remember(m);
             const list = livePings[channelId] || (livePings[channelId] = []);
             if (list.indexOf(m.id) === -1) list.push(m.id);
             if (list.length > 50) list.shift();
@@ -150,13 +159,19 @@
             return (cm && (cm._array || (cm.toArray && cm.toArray()))) || [];
         }, []);
         for (const m of msgs) {
-            if (m && newerThan(m.id, ack) && (!m.author || m.author.id !== uid) && pingsMe(m, uid, roles)) best = olderOf(best, m.id);
+            if (m && newerThan(m.id, ack) && (!m.author || m.author.id !== uid) && pingsMe(m, uid, roles)) {
+                remember(m);
+                best = olderOf(best, m.id);
+            }
         }
         // c) Discord's recent-mentions list (only ones you haven't read)
         safe(() => {
             const rm = store("RecentMentionsStore");
             const list = (rm.getMentions && rm.getMentions()) || [];
-            for (const m of list) if ((m.channel_id || m.channelId) === channelId && newerThan(m.id, ack)) best = olderOf(best, m.id);
+            for (const m of list) if ((m.channel_id || m.channelId) === channelId && newerThan(m.id, ack)) {
+                remember(m);
+                best = olderOf(best, m.id);
+            }
         });
         return best;
     }
@@ -219,6 +234,7 @@
                 status.lastSearch = notes.join(", ");
                 if (r) found[channelId] = { ack, result: r };
                 delete inFlight[channelId];
+                changed();
                 return r;
             }, () => {
                 delete inFlight[channelId];
@@ -281,6 +297,13 @@
     }
 
     function jumpToPing(guildId, channel) {
+        if (channel.dm) {
+            // DMs open at your first unread message by themselves
+            const ok = safe(() => { props("openUrl", "openUrl").openUrl(`https://discord.com/channels/@me/${channel.id}`); return true; }, false)
+                || safe(() => { Linking.openURL(`discord://-/channels/@me/${channel.id}`); return true; }, false);
+            status.lastJump = `DM -> ${ok ? "opened" : "no way to open it"}`;
+            return Promise.resolve();
+        }
         status.lastJump = `looking for the ping in #${channel.name}…`;
         const f = found[channel.id];
         if (!(f && f.result) && !cachedPing(guildId, channel.id, lastReadId(channel.id))) toast(`Ping Feed: finding the ping in #${channel.name}…`);
@@ -307,6 +330,88 @@
     }
 
     // ── the box ────────────────────────────────────────────────────────────
+    // ── who pinged you and what they said ──────────────────────────────────
+    const texts = {}; // message id -> "Name: message"
+    let textIds = [];
+    const watchers = new Set(); // boxes on screen: told when a preview or search result arrives
+    const changed = () => watchers.forEach((f) => safe(f));
+    function readable(m) {
+        const a = m.author || {};
+        const who = a.globalName || a.global_name || a.username || "Someone";
+        let t = String(m.content || "")
+            .replace(/<@!?(\d+)>/g, (_, id) => "@" + safe(() => { const u = store("UserStore").getUser(id); return u.globalName || u.username; }, "someone"))
+            .replace(/<@&\d+>/g, "@role")
+            .replace(/<#(\d+)>/g, (_, id) => "#" + safe(() => store("ChannelStore").getChannel(id).name, "channel"))
+            .replace(/<a?:(\w+):\d+>/g, ":$1:")
+            .replace(/\|\|[\s\S]+?\|\|/g, "[spoiler]")
+            .replace(/\s+/g, " ").trim();
+        if (!t) {
+            const files = m.attachments || [];
+            const stickers = m.sticker_items || m.stickerItems || [];
+            t = files.length ? (files.length > 1 ? `sent ${files.length} files` : "sent a file") : stickers.length ? "sent a sticker" : "sent a message";
+        }
+        return `${who}: ${t.length > 140 ? t.slice(0, 140) + "…" : t}`;
+    }
+    function remember(m) {
+        if (!m || !m.id || texts[m.id]) return;
+        const t = safe(() => readable(m), null);
+        if (!t) return;
+        texts[m.id] = t;
+        textIds.push(m.id);
+        if (textIds.length > 300) textIds.splice(0, 100).forEach((id) => delete texts[id]);
+    }
+    // the words of the same message a tap would take you to
+    function previewOf(guildId, channelId) {
+        const ack = lastReadId(channelId);
+        const f = found[channelId];
+        const id = cachedPing(guildId, channelId, ack) || (f && f.ack === ack && f.result && f.result.id);
+        return (id && texts[id]) || "";
+    }
+
+    // ── mark as read, with Discord's own function ──────────────────────────
+    function markRead(channelId) {
+        return safe(() => {
+            const channel = store("ChannelStore").getChannel(channelId);
+            const ack = props("ackChannel", "ackChannel", "bulkAck");
+            if (!channel || !ack) return false;
+            ack.ackChannel(channel);
+            delete livePings[channelId];
+            return true;
+        }, false);
+    }
+    function markOne(c) {
+        toast(markRead(c.id) ? `Marked ${c.dm ? c.name : "#" + c.name} as read` : "Couldn't mark it as read");
+    }
+    // one at a time, so Discord isn't hit with a burst of requests
+    function markAll(list) {
+        const todo = list.slice();
+        const total = todo.length;
+        let ok = 0;
+        const next = () => {
+            const c = todo.shift();
+            if (!c || stopped) return toast(ok === total ? `Marked ${ok} as read` : `Marked ${ok} of ${total} as read`);
+            if (markRead(c.id)) ok++;
+            setTimeout(next, 350);
+        };
+        next();
+    }
+    // asks once more before clearing everything
+    function MarkAll({ list }) {
+        const [sure, setSure] = React.useState(false);
+        React.useEffect(() => {
+            if (!sure) return undefined;
+            const t = setTimeout(() => setSure(false), 4000);
+            return () => clearTimeout(t);
+        }, [sure]);
+        return h(Pressable, { hitSlop: 10, onPress: () => { if (sure) markAll(list); setSure(!sure); }, style: { paddingVertical: 2 } },
+            h(Text, { style: { color: sure ? COLORS.red : COLORS.sub, fontSize: 12, fontWeight: "700" } }, sure ? `Tap again to clear ${list.length}` : "Mark all read"));
+    }
+    const ReadButton = ({ c }) =>
+        h(Pressable, {
+            hitSlop: 8, onPress: () => markOne(c), accessibilityLabel: "Mark as read",
+            style: ({ pressed }) => ({ width: 32, height: 32, marginLeft: 10, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.border, opacity: pressed ? 0.5 : 1 }),
+        }, h(Text, { style: { color: COLORS.text, fontSize: 15, fontWeight: "800" } }, "✓"));
+
     // Keep a value up to date with Discord's stores. They change on every message in every server, so
     // recalculate at most once every 800 ms, and only redraw if the result is really different.
     function useLive(names, compute, sig) {
@@ -332,8 +437,10 @@
             const subs = names.map((n) => [store(n), n === "SelectedGuildStore" ? now : later])
                 .filter(([s]) => s && typeof s.addChangeListener === "function");
             subs.forEach(([s, f]) => s.addChangeListener(f));
+            watchers.add(later);
             run();
             return () => {
+                watchers.delete(later);
                 if (wait) clearTimeout(wait);
                 subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
             };
@@ -347,6 +454,37 @@
             { style: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: COLORS.red, alignItems: "center", justifyContent: "center" } },
             h(Text, { style: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" } }, n > 99 ? "99+" : String(n)),
         );
+
+    // ── unread DMs and group chats ─────────────────────────────────────────
+    const nameOf = (u) => (u && (u.globalName || u.username)) || "Someone";
+    const lastDm = {}; // channel id -> message id
+    function dmPings() {
+        const all = safe(() => Object.values(store("ChannelStore").getMutablePrivateChannels() || {}), []);
+        const out = [];
+        for (const ch of all) {
+            const n = ch && mentionCount(ch.id);
+            if (!n || safe(() => store("UserGuildSettingsStore").isChannelMuted(null, ch.id), false)) continue;
+            const users = (ch.recipients || []).map((id) => safe(() => store("UserStore").getUser(id), null)).filter(Boolean);
+            const group = ch.type === 3;
+            const u = users[0];
+            const icon = group
+                ? (ch.icon ? `https://cdn.discordapp.com/channel-icons/${ch.id}/${ch.icon}.png?size=96` : null)
+                : u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=96` : null;
+            out.push({
+                id: ch.id, dm: true, count: n, icon, name: (group && ch.name) || users.slice(0, 3).map(nameOf).join(", ") || "Direct message",
+                category: group ? "Group chat" : "Direct message", guild: { id: "@me" },
+                newest: safe(() => store("ReadStateStore").lastMessageId(ch.id), null) || ch.lastMessageId || "0",
+            });
+        }
+        return out;
+    }
+    function dmPreview(channelId) {
+        const m = safe(() => store("MessageStore").getLastMessage(channelId), null);
+        if (m) remember(m);
+        const live = lastDm[channelId];
+        const id = m && (!live || newerThan(m.id, live)) ? m.id : live;
+        return (id && texts[id]) || "";
+    }
 
     // every channel with an unread ping, across all servers, newest first
     function allPings() {
@@ -363,19 +501,22 @@
                 out.push(Object.assign({ guild: g, newest }, c));
             }
         }
-        return out.sort((a, b) => (newerThan(a.newest, b.newest) ? -1 : a.newest === b.newest ? 0 : 1));
+        if (storage.dms !== false) out.push(...dmPings());
+        out.sort((a, b) => (newerThan(a.newest, b.newest) ? -1 : a.newest === b.newest ? 0 : 1));
+        out.slice(0, 15).forEach((p) => { p.preview = p.dm ? dmPreview(p.id) : previewOf(p.guild.id, p.id); });
+        return out;
     }
 
     const iconUrl = (g) => (g && g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=96` : null);
     const initials = (name) => String(name || "?").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 3);
 
     function Tile({ p }) {
-        const url = iconUrl(p.guild);
+        const url = p.dm ? p.icon : iconUrl(p.guild);
         return h(
             Pressable,
             {
                 onPress: () => jumpToPing(p.guild.id, p),
-                onLongPress: () => toast(`${p.guild.name || "Server"} · #${p.name}${p.category ? " (" + p.category + ")" : ""}`),
+                onLongPress: () => toast(p.preview || (p.dm ? p.name : `${p.guild.name || "Server"} · #${p.name}`)),
                 style: ({ pressed }) => ({ width: 66, alignItems: "center", marginRight: 4, opacity: pressed ? 0.6 : 1 }),
             },
             h(
@@ -384,7 +525,7 @@
                 url
                     ? h(Image, { source: { uri: url }, style: { width: 46, height: 46, borderRadius: 15 } })
                     : h(View, { style: { width: 46, height: 46, borderRadius: 15, backgroundColor: COLORS.border, alignItems: "center", justifyContent: "center" } },
-                        h(Text, { style: { color: COLORS.text, fontSize: 14, fontWeight: "700" } }, initials(p.guild.name))),
+                        h(Text, { style: { color: COLORS.text, fontSize: 14, fontWeight: "700" } }, initials(p.dm ? p.name : p.guild.name))),
                 h(
                     View,
                     {
@@ -396,17 +537,17 @@
                     h(Text, { style: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" } }, p.count > 99 ? "99+" : String(p.count)),
                 ),
             ),
-            h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 11, fontWeight: "600", marginTop: 6, maxWidth: 64 } }, `#${p.name}`),
+            h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 11, fontWeight: "600", marginTop: 6, maxWidth: 64 } }, p.dm ? p.name : `#${p.name}`),
         );
     }
 
     const FEED_STORES = ["ReadStateStore", "GuildReadStateStore", "GuildChannelStore", "GuildStore"];
-    const feedSig = (list) => list.map((p) => `${p.id}:${p.count}:${p.name}`).join();
+    const feedSig = (list) => list.map((p) => `${p.id}:${p.count}:${p.name}:${p.preview || ""}`).join();
     function useFeed() {
         const list = useLive(FEED_STORES, allPings, feedSig);
         // look up the newest 3 in the background so tapping is instant
         React.useEffect(() => {
-            safe(() => list.slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
+            safe(() => list.filter((p) => !p.dm).slice(0, 3).forEach((p) => prefetch(p.guild.id, [p])));
         }, [list]);
         return list;
     }
@@ -448,7 +589,7 @@
     const closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
 
     function Row({ p }) {
-        const url = iconUrl(p.guild);
+        const url = p.dm ? p.icon : iconUrl(p.guild);
         return h(
             Pressable,
             {
@@ -464,18 +605,20 @@
             url
                 ? h(Image, { source: { uri: url }, style: { width: 40, height: 40, borderRadius: 13 } })
                 : h(View, { style: { width: 40, height: 40, borderRadius: 13, backgroundColor: COLORS.border, alignItems: "center", justifyContent: "center" } },
-                    h(Text, { style: { color: COLORS.text, fontSize: 13, fontWeight: "700" } }, initials(p.guild.name))),
+                    h(Text, { style: { color: COLORS.text, fontSize: 13, fontWeight: "700" } }, initials(p.dm ? p.name : p.guild.name))),
             h(
                 View,
-                { style: { flex: 1, marginLeft: 12 } },
-                h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 15, fontWeight: "700" } }, p.guild.name || "Server"),
-                h(Text, { numberOfLines: 1, style: { color: COLORS.sub, fontSize: 13, marginTop: 1 } }, `#${p.name}${p.category ? "  ·  " + p.category : ""}`),
+                { style: { flex: 1, marginLeft: 12, marginRight: 8 } },
+                h(Text, { numberOfLines: 1, style: { color: COLORS.text, fontSize: 15, fontWeight: "700" } }, p.dm ? p.name : `#${p.name}`),
+                h(Text, { numberOfLines: 1, style: { color: COLORS.muted, fontSize: 12, marginTop: 1 } }, p.dm ? p.category : p.guild.name || "Server"),
+                p.preview ? h(Text, { numberOfLines: 2, style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, p.preview) : null,
             ),
             h(
                 View,
                 { style: { minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: COLORS.red, alignItems: "center", justifyContent: "center" } },
                 h(Text, { style: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" } }, p.count > 99 ? "99+" : String(p.count)),
             ),
+            h(ReadButton, { c: p }),
         );
     }
 
@@ -484,8 +627,9 @@
         const body = h(
             View,
             { style: { paddingBottom: 24 } },
-            h(Text, { style: { color: COLORS.red, fontSize: 12, fontWeight: "800", letterSpacing: 0.6, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 } },
-                list.length ? `PINGS FROM ALL SERVERS · ${list.length}` : "NO UNREAD PINGS"),
+            h(View, { style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 } },
+                h(Text, { style: { flex: 1, color: COLORS.red, fontSize: 12, fontWeight: "800", letterSpacing: 0.6 } }, list.length ? `PINGS · ${list.length}` : "ALL CAUGHT UP"),
+                list.length ? h(MarkAll, { list }) : null),
             h(ScrollView, { style: { maxHeight: 420 } }, list.slice(0, 50).map((p) => h(Row, { key: p.id, p }))),
             h(Text, { style: { color: COLORS.sub, fontSize: 12, paddingHorizontal: 16, paddingTop: 8 } }, "Swipe down to see your notifications."),
         );
@@ -604,10 +748,11 @@
 
     function Settings() {
         const [, force] = React.useReducer((x) => x + 1, 0);
+        const [help, setHelp] = React.useState(false);
         const line = (t) => h(Text, { style: { color: COLORS.sub, fontSize: 12, paddingHorizontal: 16, marginTop: 4 } }, t);
         return h(
-            View,
-            { style: { flex: 1, paddingTop: 12 } },
+            ScrollView,
+            { style: { flex: 1 }, contentContainerStyle: { paddingTop: 12, paddingBottom: 60 } },
             h(
                 Pressable,
                 {
@@ -621,10 +766,15 @@
                     View,
                     { style: { flex: 1 } },
                     h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "600" } }, "Show ping feed"),
-                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pings from every server. Tap one to jump straight to the ping."),
+                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Pings from every server. Tap one to jump to it, or ✓ to mark it as read."),
                 ),
                 h(ReactNative.Switch, { value: storage.enabled !== false, onValueChange: () => { storage.enabled = storage.enabled === false; force(); } }),
             ),
+            h(View, { style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12 } },
+                h(View, { style: { flex: 1 } },
+                    h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "600" } }, "Include DMs"),
+                    h(Text, { style: { color: COLORS.sub, fontSize: 13, marginTop: 2 } }, "Unread DMs and group chats too, except muted ones.")),
+                h(ReactNative.Switch, { value: storage.dms !== false, onValueChange: (v) => { storage.dms = v; changed(); force(); } })),
             h(Text, { style: { color: COLORS.sub, fontSize: 12, fontWeight: "800", letterSpacing: 0.6, paddingHorizontal: 16, marginTop: 12, marginBottom: 4 } }, "WHERE TO SHOW IT"),
             [["notifications", "Over notifications", "Slides up when you tap the bell (only when you have pings)."],
                 ["channels", "Channel list", "A strip at the top of every server's channel list."],
@@ -640,11 +790,13 @@
                 )),
             h(Pressable, { onPress: () => openFeedSheet(true), style: { margin: 16, padding: 12, borderRadius: 12, backgroundColor: COLORS.border, alignItems: "center" } },
                 h(Text, { style: { color: COLORS.text, fontSize: 15, fontWeight: "700" } }, "Show the overlay now")),
-            line(`Ping Feed ${VERSION} diagnostics`),
-            line(`bell hook: ${status.bell || "not started"} · last overlay: ${status.lastSheet || "never"}`),
-            line(`channel list hook: ${status.hook} · feed draws ${status.boxRenders} · channels from ${status.channelsSource}`),
-            line(`last jump: ${status.lastJump}`),
-            line(`last search: ${status.lastSearch || "none"}`),
+            h(Pressable, { onPress: () => setHelp(!help), style: { paddingHorizontal: 16, paddingVertical: 12 } },
+                h(Text, { style: { color: COLORS.sub, fontSize: 13, fontWeight: "600" } }, help ? "Hide details" : "Something not working?")),
+            help && line(`Ping Feed ${VERSION} diagnostics`),
+            help && line(`bell hook: ${status.bell || "not started"} · last overlay: ${status.lastSheet || "never"}`),
+            help && line(`channel list hook: ${status.hook} · feed draws ${status.boxRenders} · channels from ${status.channelsSource}`),
+            help && line(`last jump: ${status.lastJump}`),
+            help && line(`last search: ${status.lastSearch || "none"}`),
         );
     }
 
@@ -704,5 +856,6 @@
             status.bell = "not started";
         },
         settings: Settings,
+        health: () => (status.hook === "ok" || status.bell === "ok" ? { ok: true, text: "Working" } : { ok: false, text: "Starting: open a server or tap the bell once" }),
     };
 })()

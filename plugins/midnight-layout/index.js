@@ -9,7 +9,7 @@
     const { View, Text, ScrollView, Pressable, StyleSheet, ImageBackground, TextInput } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.7.0";
+    const VERSION = "0.8.0";
     // every module that can draw part of the main screens (server bar, channel list, DMs, chat, tabs)
     const RX = /(main_tabs_v2\/native|channel_list_v2\/native|guilds_bar\/native|guild_sidebar\/native|home\/native|home_drawer\/native|chat\/native|chat_input\/native|you_tab|user_profile\/native\/UserPanel|notifications\/native|private_channels)/i;
 
@@ -141,6 +141,7 @@
     }
 
     function Settings() {
+        const [help, setHelp] = React.useState(false);
         const [out, setOut] = React.useState(null);
         const [, force] = React.useReducer((x) => x + 1, 0);
         const btn = (label, onPress) =>
@@ -190,7 +191,9 @@
             h(Row, { label: "Rounded channel list", value: on("roundChannels"), onChange: (v) => { storage.roundChannels = v; force(); } }),
             h(Row, { label: "Rounded DMs list", value: on("roundDMs"), onChange: (v) => { storage.roundDMs = v; force(); } }),
             h(Text, { style: { color: "#576175", fontSize: 12, paddingHorizontal: 16 } }, "Changes show the next time each screen redraws (open another channel)."),
-            btn("Copy report", () => {
+            h(Pressable, { onPress: () => setHelp(!help), style: { paddingHorizontal: 16, paddingVertical: 14 } },
+                h(Text, { style: { color: "#8592AD", fontSize: 13, fontWeight: "600" } }, help ? "Hide details" : "Something not working?")),
+            help && btn("Copy report", () => {
                 if (!hooked.size) toast("Tip: tap Record screen parts first if Claude asked for the full list");
                 const r = report();
                 setOut(r);
@@ -200,13 +203,13 @@
                 }, false);
                 toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
             }),
-            btn("Record screen parts (slow, until restart)", () => {
+            help && btn("Record screen parts (slow, until restart)", () => {
                 const n = sweep();
                 toast(`Midnight Layout: ${n} new parts hooked (${hooked.size} total)`);
                 force();
             }),
-            h(Text, { style: { color: "#8592AD", fontSize: 12, padding: 16 } }, `${hooked.size} parts hooked`),
-            out ? h(Text, { selectable: true, style: { color: "#8592AD", fontSize: 11, paddingHorizontal: 16, paddingBottom: 40, fontFamily: "Menlo" } }, out) : null,
+            help && h(Text, { style: { color: "#8592AD", fontSize: 12, padding: 16 } }, `${hooked.size} parts hooked`),
+            help && out ? h(Text, { selectable: true, style: { color: "#8592AD", fontSize: 11, paddingHorizontal: 16, paddingBottom: 40, fontFamily: "Menlo" } }, out) : null,
         );
     }
 

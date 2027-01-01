@@ -8337,31 +8337,57 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.1444";
+      BUILD = "2027-01-01.2148";
     }
   });
 
   // src/plugins/_core/napatc1updater/index.ts
   var napatc1updater_exports = {};
   __export(napatc1updater_exports, {
-    default: () => napatc1updater_default
+    default: () => napatc1updater_default,
+    isUpdateReady: () => isUpdateReady,
+    updateNow: () => updateNow
   });
+  function newestBuild() {
+    return _async_to_generator(function* () {
+      var res = yield fetch(`${VERSION_URL}?t=${Date.now()}`);
+      var text = res.ok ? (yield res.text()).trim() : "";
+      if (!/^[\w.-]{1,40}$/.test(text)) throw new Error("couldn't read the newest version");
+      return text;
+    })();
+  }
+  function download(newest) {
+    return _async_to_generator(function* () {
+      yield update_default.nativeDownload();
+      told = newest;
+      readyAt = Date.now() + DOWNLOAD_TIME;
+    })();
+  }
+  function updateNow() {
+    return _async_to_generator(function* () {
+      var newest = yield newestBuild();
+      if (newest === BUILD) return "current";
+      if (newest !== told) yield download(newest);
+      clearTimeout(toastTimer);
+      var wait = readyAt - Date.now();
+      if (wait > 0) yield new Promise((r) => setTimeout(r, wait));
+      return "ready";
+    })();
+  }
   function check() {
     return _async_to_generator(function* () {
       if (Date.now() - checkedAt < EVERY) return;
       checkedAt = Date.now();
       try {
-        var res = yield fetch(`${VERSION_URL}?t=${checkedAt}`);
-        var newest = res.ok ? (yield res.text()).trim() : "";
-        if (!newest || newest.length > 40 || newest === BUILD || newest === told) return;
-        yield update_default.nativeDownload();
-        told = newest;
-        toastTimer = setTimeout(() => showToast("New Rain build ready: close Rain fully and open it again"), 12e3);
+        var newest = yield newestBuild();
+        if (newest === BUILD || newest === told) return;
+        yield download(newest);
+        toastTimer = setTimeout(() => showToast("New Rain build ready. Restart in Settings > My Plugins, or close and reopen Rain"), DOWNLOAD_TIME);
       } catch (unused) {
       }
     })();
   }
-  var VERSION_URL, EVERY, timer, toastTimer, sub, checkedAt, told, napatc1updater_default;
+  var VERSION_URL, EVERY, DOWNLOAD_TIME, timer, toastTimer, sub, checkedAt, told, readyAt, isUpdateReady, napatc1updater_default;
   var init_napatc1updater = __esm({
     "src/plugins/_core/napatc1updater/index.ts"() {
       "use strict";
@@ -8375,11 +8401,14 @@
       init_build();
       VERSION_URL = "https://mobilevencord.onrender.com/rain/version.txt";
       EVERY = 20 * 6e4;
+      DOWNLOAD_TIME = 12e3;
       timer = null;
       toastTimer = null;
       sub = null;
       checkedAt = 0;
       told = "";
+      readyAt = 0;
+      isUpdateReady = () => !!told && Date.now() >= readyAt;
       napatc1updater_default = definePlugin({
         name: "napatc1 Build Updater",
         description: "Keeps napatc1's Rain build up to date and tells you when to reopen the app.",
@@ -8390,7 +8419,7 @@
           }
         ],
         id: "core.napatc1updater",
-        version: "1.1.0",
+        version: "1.2.0",
         start() {
           checkedAt = 0;
           timer = setTimeout(check, 1e4);
@@ -9835,6 +9864,321 @@
       init_About();
       init_InfoCard();
       init_Developers2();
+    }
+  });
+
+  // src/plugins/_core/napatc1updater/page.tsx
+  var page_exports = {};
+  __export(page_exports, {
+    MINE: () => MINE,
+    default: () => MyPlugins
+  });
+  function Button2({ label, onPress, main }) {
+    return /* @__PURE__ */ jsx(Pressable2, {
+      onPress,
+      style: ({ pressed }) => ({
+        flex: 1,
+        padding: 13,
+        borderRadius: 12,
+        alignItems: "center",
+        backgroundColor: main ? C.accent : C.line,
+        opacity: pressed ? 0.7 : 1
+      }),
+      children: /* @__PURE__ */ jsx(Text3, {
+        style: {
+          color: "#FFFFFF",
+          fontSize: 15,
+          fontWeight: "700"
+        },
+        children: label
+      })
+    });
+  }
+  function Update() {
+    var [state2, setState] = React2.useState(isUpdateReady() ? "ready" : "");
+    var alive = React2.useRef(true);
+    React2.useEffect(() => () => {
+      alive.current = false;
+    }, []);
+    var look = () => {
+      if (state2 === "busy") return;
+      setState("busy");
+      updateNow().then((r) => alive.current && setState(r), () => alive.current && setState("failed"));
+    };
+    var text = {
+      "": "",
+      busy: "Checking. A new build takes about 15 seconds to download.",
+      current: "You have the newest build.",
+      ready: "A new build is ready. Restart to use it.",
+      failed: "Couldn't check. Look at your internet and try again."
+    }[state2];
+    return /* @__PURE__ */ jsxs(View15, {
+      style: {
+        padding: 14,
+        borderRadius: 16,
+        backgroundColor: C.box,
+        marginBottom: 18
+      },
+      children: [
+        /* @__PURE__ */ jsx(Text3, {
+          style: {
+            color: C.sub,
+            fontSize: 13
+          },
+          children: `Build ${BUILD}`
+        }),
+        text ? /* @__PURE__ */ jsx(Text3, {
+          style: {
+            color: C.text,
+            fontSize: 14,
+            marginTop: 4
+          },
+          children: text
+        }) : null,
+        /* @__PURE__ */ jsxs(View15, {
+          style: {
+            flexDirection: "row",
+            gap: 8,
+            marginTop: 12
+          },
+          children: [
+            state2 !== "ready" && /* @__PURE__ */ jsx(Button2, {
+              label: state2 === "busy" ? "Checking\u2026" : "Check for update",
+              main: true,
+              onPress: look
+            }),
+            /* @__PURE__ */ jsx(Button2, {
+              label: "Restart Rain",
+              main: state2 === "ready",
+              onPress: () => BundleUpdaterManager.reload()
+            })
+          ]
+        })
+      ]
+    });
+  }
+  function Plugin({ id, name, what, how }) {
+    var navigation2 = NavigationNative.useNavigation();
+    var plugin = pluginInstances.get(id);
+    var on2 = usePluginSettings((s) => s.settings[id]?.enabled ?? false);
+    var [busy, setBusy] = React2.useState(false);
+    if (!plugin) return null;
+    var health = on2 ? plugin.health?.() ?? {
+      ok: true,
+      text: "On"
+    } : null;
+    var toggle = (v2) => _async_to_generator(function* () {
+      if (busy) return;
+      setBusy(true);
+      try {
+        yield v2 ? startPlugin(id) : stopPlugin(id);
+      } catch (unused) {
+        showToast(`${name} couldn't be turned ${v2 ? "on" : "off"}`);
+      } finally {
+        setBusy(false);
+      }
+    })();
+    return /* @__PURE__ */ jsxs(View15, {
+      style: {
+        padding: 14,
+        borderRadius: 16,
+        backgroundColor: C.box,
+        marginBottom: 10
+      },
+      children: [
+        /* @__PURE__ */ jsxs(View15, {
+          style: {
+            flexDirection: "row",
+            alignItems: "center"
+          },
+          children: [
+            /* @__PURE__ */ jsxs(View15, {
+              style: {
+                flex: 1,
+                paddingRight: 12
+              },
+              children: [
+                /* @__PURE__ */ jsx(Text3, {
+                  style: {
+                    color: C.text,
+                    fontSize: 16,
+                    fontWeight: "700"
+                  },
+                  children: name
+                }),
+                /* @__PURE__ */ jsx(Text3, {
+                  style: {
+                    color: C.sub,
+                    fontSize: 13,
+                    marginTop: 1
+                  },
+                  children: what
+                })
+              ]
+            }),
+            /* @__PURE__ */ jsx(Switch, {
+              value: on2,
+              disabled: busy,
+              onValueChange: toggle
+            })
+          ]
+        }),
+        health && /* @__PURE__ */ jsx(Text3, {
+          style: {
+            color: C.text,
+            fontSize: 14,
+            lineHeight: 20,
+            marginTop: 8
+          },
+          children: how
+        }),
+        health && /* @__PURE__ */ jsxs(View15, {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            marginTop: 8
+          },
+          children: [
+            /* @__PURE__ */ jsx(Text3, {
+              style: {
+                flex: 1,
+                color: health.ok ? C.good : C.warn,
+                fontSize: 13,
+                fontWeight: "600"
+              },
+              children: health.text
+            }),
+            plugin.settings && /* @__PURE__ */ jsx(Pressable2, {
+              hitSlop: 12,
+              onPress: () => navigation2.push("RAIN_CUSTOM_PAGE", {
+                title: name,
+                render: plugin.settings
+              }),
+              children: /* @__PURE__ */ jsx(Text3, {
+                style: {
+                  color: "#7FB0F0",
+                  fontSize: 14,
+                  fontWeight: "700"
+                },
+                children: "Settings"
+              })
+            })
+          ]
+        })
+      ]
+    });
+  }
+  function MyPlugins() {
+    var [, tick] = React2.useReducer((x2) => x2 + 1, 0);
+    React2.useEffect(() => {
+      var t = setInterval(tick, 2e3);
+      return () => clearInterval(t);
+    }, []);
+    return /* @__PURE__ */ jsxs(ScrollView10, {
+      style: {
+        flex: 1
+      },
+      contentContainerStyle: {
+        padding: 16,
+        paddingBottom: 80
+      },
+      children: [
+        /* @__PURE__ */ jsx(Update, {}),
+        MINE.map(([id, name, what, how]) => /* @__PURE__ */ jsx(Plugin, {
+          id,
+          name,
+          what,
+          how
+        }, id))
+      ]
+    });
+  }
+  var View15, Text3, Pressable2, ScrollView10, Switch, C, MINE;
+  var init_page = __esm({
+    "src/plugins/_core/napatc1updater/page.tsx"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_async_to_generator();
+      init_jsxRuntime();
+      init_modules();
+      init_toasts();
+      init_common();
+      init_plugins3();
+      init_napatc1updater();
+      init_build();
+      ({ View: View15, Text: Text3, Pressable: Pressable2, ScrollView: ScrollView10, Switch } = ReactNative);
+      C = {
+        text: "#E3E8F4",
+        sub: "#8592AD",
+        accent: "#3673CB",
+        box: "#1C1F26",
+        line: "#2B303B",
+        good: "#6FBF8B",
+        warn: "#D9A860"
+      };
+      MINE = [
+        [
+          "napatc1.pingfeed",
+          "Ping Feed",
+          "Pings and DMs from everywhere",
+          "Tap the bell. Tap a ping to open it, or \u2713 to mark it as read."
+        ],
+        [
+          "napatc1.pingbox",
+          "Ping Box",
+          "Pings in the server you're in",
+          "Look at the top of a server's channel list."
+        ],
+        [
+          "napatc1.voicetranscriber",
+          "Voice Transcriber",
+          "Voice messages and videos as text",
+          "Hold a voice message or video, then tap Transcribe."
+        ],
+        [
+          "napatc1.liftbuttons",
+          "Lift Bottom Buttons",
+          "Fixes taps that don't work",
+          "Just leave it on."
+        ],
+        [
+          "napatc1.batterysaver",
+          "Battery Saver",
+          "Makes Discord lighter",
+          "Just leave it on. If it lags, open Settings and run the test."
+        ],
+        [
+          "napatc1.betterfolders",
+          "Better Folders",
+          "Opens server folders in a panel",
+          "Tap a folder. Use this or ServerDrawer, not both."
+        ],
+        [
+          "napatc1.validuser",
+          "ValidUser",
+          "Fixes @unknown-user",
+          "Hold the message, then tap Fix @Mentions."
+        ],
+        [
+          "napatc1.validchannel",
+          "ValidChannel",
+          "Fixes #unknown",
+          "Hold the message, then tap Fix #Channels."
+        ],
+        [
+          "napatc1.nosuggested",
+          "No Suggested",
+          "Hides the Suggested channels",
+          "Just leave it on."
+        ],
+        [
+          "napatc1.midnightlayout",
+          "Midnight Layout",
+          "Rounded panels",
+          "Just leave it on. Looks best with the Midnight theme."
+        ]
+      ];
     }
   });
 
@@ -12416,7 +12760,7 @@
   });
 
   // node_modules/@gullerya/object-observer/dist/object-observer.min.js
-  var m, x, E, T, K, c, $, N, Y, I, B, D, R, z, y, g, q, H, G, J, F, P, L, C, Q, X, Z, _, b, S, V, U, W, v;
+  var m, x, E, T, K, c, $, N, Y, I, B, D, R, z, y, g, q, H, G, J, F, P, L, C2, Q, X, Z, _, b, S, V, U, W, v;
   var init_object_observer_min = __esm({
     "node_modules/@gullerya/object-observer/dist/object-observer.min.js"() {
       init_asyncIteratorSymbol();
@@ -12623,7 +12967,7 @@
         }
         return this;
       };
-      C = function C2(t, e, r) {
+      C2 = function C3(t, e, r) {
         var n = this[c], i = n.target, l = i.length;
         t = t < 0 ? Math.max(l + t, 0) : t, e = e === void 0 ? 0 : e < 0 ? Math.max(l + e, 0) : Math.min(e, l), r = r === void 0 ? l : r < 0 ? Math.max(l + r, 0) : Math.min(r, l);
         var h = Math.min(r - e, l - t);
@@ -12674,14 +13018,14 @@
         reverse: F,
         sort: P,
         fill: L,
-        copyWithin: C,
+        copyWithin: C2,
         splice: Q
       };
       _ = {
         reverse: F,
         sort: P,
         fill: L,
-        copyWithin: C,
+        copyWithin: C2,
         set: X
       };
       b = function b2(t, e, r, n, i) {
@@ -14280,6 +14624,12 @@ Type: ${asset.type}`,
           }
         },
         {
+          key: "NAPATC1_PLUGINS",
+          title: () => "My Plugins",
+          icon: findAssetId2("StarIcon") ?? findAssetId2("PuzzlePieceIcon"),
+          render: () => Promise.resolve().then(() => (init_page(), page_exports))
+        },
+        {
           key: "RAIN_PLUGINS",
           title: () => Strings.PLUGINS,
           icon: findAssetId2("PuzzlePieceIcon"),
@@ -14852,16 +15202,16 @@ Type: ${asset.type}`,
       });
       force();
     };
-    var button = (label, onPress) => /* @__PURE__ */ jsx(Pressable3, {
+    var button = (label, onPress) => /* @__PURE__ */ jsx(Pressable4, {
       onPress,
       style: {
         marginTop: 14,
         padding: 14,
         borderRadius: 12,
-        backgroundColor: C3.accent,
+        backgroundColor: C4.accent,
         alignItems: "center"
       },
-      children: /* @__PURE__ */ jsx(Text3, {
+      children: /* @__PURE__ */ jsx(Text4, {
         style: {
           color: "#FFFFFF",
           fontSize: 16,
@@ -14870,30 +15220,30 @@ Type: ${asset.type}`,
         children: label
       })
     });
-    var toggle = (title, about, value, onChange) => /* @__PURE__ */ jsxs(View24, {
+    var toggle = (title, about, value, onChange) => /* @__PURE__ */ jsxs(View25, {
       style: {
         flexDirection: "row",
         alignItems: "center",
         marginBottom: 18
       },
       children: [
-        /* @__PURE__ */ jsxs(View24, {
+        /* @__PURE__ */ jsxs(View25, {
           style: {
             flex: 1,
             paddingRight: 12
           },
           children: [
-            /* @__PURE__ */ jsx(Text3, {
+            /* @__PURE__ */ jsx(Text4, {
               style: {
-                color: C3.text,
+                color: C4.text,
                 fontSize: 16,
                 fontWeight: "700"
               },
               children: title
             }),
-            /* @__PURE__ */ jsx(Text3, {
+            /* @__PURE__ */ jsx(Text4, {
               style: {
-                color: C3.sub,
+                color: C4.sub,
                 fontSize: 13,
                 marginTop: 2
               },
@@ -14901,13 +15251,13 @@ Type: ${asset.type}`,
             })
           ]
         }),
-        /* @__PURE__ */ jsx(Switch, {
+        /* @__PURE__ */ jsx(Switch2, {
           value,
           onValueChange: onChange
         })
       ]
     });
-    return /* @__PURE__ */ jsxs(ScrollView15, {
+    return /* @__PURE__ */ jsxs(ScrollView16, {
       style: {
         flex: 1
       },
@@ -14927,18 +15277,18 @@ Type: ${asset.type}`,
         toggle("Still pictures", "Avatars, server icons and decorations don't animate. Restart Discord to see it everywhere.", still2, (v2) => {
           batterySettings.still = v2;
         }),
-        /* @__PURE__ */ jsx(Text3, {
+        /* @__PURE__ */ jsx(Text4, {
           style: {
-            color: C3.text,
+            color: C4.text,
             fontSize: 16,
             fontWeight: "700",
             marginTop: 26
           },
           children: "Find what's slow"
         }),
-        /* @__PURE__ */ jsx(Text3, {
+        /* @__PURE__ */ jsx(Text4, {
           style: {
-            color: C3.sub,
+            color: C4.sub,
             fontSize: 13,
             marginTop: 2
           },
@@ -14947,9 +15297,9 @@ Type: ${asset.type}`,
         button(isTesting() ? "Testing\u2026" : `Start ${TEST_SECONDS}-second test`, start),
         lastResult && /* @__PURE__ */ jsxs(Fragment, {
           children: [
-            /* @__PURE__ */ jsx(Text3, {
+            /* @__PURE__ */ jsx(Text4, {
               style: {
-                color: C3.text,
+                color: C4.text,
                 fontSize: 15,
                 marginTop: 16
               },
@@ -14959,15 +15309,15 @@ Type: ${asset.type}`,
               clipboard.setString(lastResult.text);
               showToast("Copied. Paste it to Claude.");
             }),
-            /* @__PURE__ */ jsx(Text3, {
+            /* @__PURE__ */ jsx(Text4, {
               selectable: true,
               style: {
-                color: C3.sub,
+                color: C4.sub,
                 fontSize: 11,
                 marginTop: 14,
                 padding: 10,
                 borderRadius: 8,
-                backgroundColor: C3.box
+                backgroundColor: C4.box
               },
               children: lastResult.text
             })
@@ -14976,7 +15326,7 @@ Type: ${asset.type}`,
       ]
     });
   }
-  var View24, Text3, Pressable3, ScrollView15, Switch, C3, lastResult, verdict;
+  var View25, Text4, Pressable4, ScrollView16, Switch2, C4, lastResult, verdict;
   var init_settings5 = __esm({
     "src/plugins/_napatc1/batterysaver/settings.tsx"() {
       "use strict";
@@ -14988,8 +15338,8 @@ Type: ${asset.type}`,
       init_calm();
       init_storage5();
       init_test();
-      ({ View: View24, Text: Text3, Pressable: Pressable3, ScrollView: ScrollView15, Switch } = ReactNative);
-      C3 = {
+      ({ View: View25, Text: Text4, Pressable: Pressable4, ScrollView: ScrollView16, Switch: Switch2 } = ReactNative);
+      C4 = {
         text: "#E3E8F4",
         sub: "#8592AD",
         accent: "#3673CB",
@@ -15179,6 +15529,18 @@ Type: ${asset.type}`,
       id: `napatc1.${id}`,
       version: "1.1.0",
       settings: Settings13,
+      /** What the My Plugins page shows while the plugin is on. */
+      health() {
+        if (standDown?.()) return {
+          ok: false,
+          text: "Resting: another plugin does this job"
+        };
+        try {
+          return instance?.health?.() ?? null;
+        } catch (unused) {
+          return null;
+        }
+      },
       start() {
         return _async_to_generator(function* () {
           if (standDown?.()) return;
@@ -15230,8 +15592,8 @@ Type: ${asset.type}`,
       var { metro, patcher, plugin, logger: logger3 } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2, FluxDispatcher: FluxDispatcher2 } = metro.common;
-      var { View: View55, Text: Text10, Image: Image19, ScrollView: ScrollView49, Switch: Switch3, Pressable: Pressable11, Modal, Linking: Linking7 } = ReactNative2;
-      var VERSION2 = "1.11.0";
+      var { View: View56, Text: Text11, Image: Image19, ScrollView: ScrollView50, Switch: Switch4, Pressable: Pressable12, Modal, Linking: Linking7 } = ReactNative2;
+      var VERSION2 = "1.12.0";
       var status = {
         autoCollapse: "not started",
         hideIcons: "not started",
@@ -15386,7 +15748,7 @@ Type: ${asset.type}`,
         if (!g2) return null;
         var url2 = iconUrl(g2);
         var initials2 = (g2.name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 3);
-        return h(Pressable11, {
+        return h(Pressable12, {
           onPress: () => {
             (onClose || (() => setOpenFolder(null)))();
             setTimeout(() => openGuild(id), 80);
@@ -15395,7 +15757,7 @@ Type: ${asset.type}`,
             alignItems: "center",
             marginVertical: 5
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             position: "absolute",
             left: -6,
@@ -15414,7 +15776,7 @@ Type: ${asset.type}`,
             height: 48,
             borderRadius: selected ? 16 : 24
           }
-        }) : h(View55, {
+        }) : h(View56, {
           style: {
             width: 48,
             height: 48,
@@ -15423,7 +15785,7 @@ Type: ${asset.type}`,
             justifyContent: "center",
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 14,
@@ -15443,7 +15805,7 @@ Type: ${asset.type}`,
         var left = typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth;
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         return h(
-          View55,
+          View56,
           {
             style: {
               flex: 1,
@@ -15451,13 +15813,13 @@ Type: ${asset.type}`,
             }
           },
           // tap the server list area to close too
-          h(Pressable11, {
+          h(Pressable12, {
             style: {
               width: left
             },
             onPress: () => onClose()
           }),
-          h(View55, {
+          h(View56, {
             onLayout: onColumnLayout,
             style: {
               width: 68,
@@ -15481,14 +15843,14 @@ Type: ${asset.type}`,
               tintColor: tint,
               marginBottom: 8
             }
-          }), h(View55, {
+          }), h(View56, {
             style: {
               height: 1,
               marginHorizontal: 16,
               marginBottom: 6,
               backgroundColor: COLORS.border
             }
-          }), h(ScrollView49, {
+          }), h(ScrollView50, {
             contentContainerStyle: {
               paddingVertical: 4
             },
@@ -15499,7 +15861,7 @@ Type: ${asset.type}`,
             selected: id === selectedId,
             onClose
           })))),
-          h(Pressable11, {
+          h(Pressable12, {
             style: {
               flex: 1,
               backgroundColor: dimRight ? "#00000055" : "transparent"
@@ -15597,7 +15959,7 @@ Type: ${asset.type}`,
             y: o.y + y2
           }));
         }));
-        return h(Pressable11, {
+        return h(Pressable12, {
           ref: rootRef,
           onLayout: measure2,
           onPress: () => close(false),
@@ -15605,7 +15967,7 @@ Type: ${asset.type}`,
             width: win.width,
             height: win.height
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             position: "absolute",
             left: -offset.x,
@@ -15647,7 +16009,7 @@ Type: ${asset.type}`,
         ring: "#16181D",
         text: "#FFFFFF"
       };
-      var MentionBadge = ({ count, size }) => h(View55, {
+      var MentionBadge = ({ count, size }) => h(View56, {
         style: {
           position: "absolute",
           right: size === "big" ? -4 : -6,
@@ -15662,7 +16024,7 @@ Type: ${asset.type}`,
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text10, {
+      }, h(Text11, {
         style: {
           color: BADGE.text,
           fontSize: 12,
@@ -15681,7 +16043,7 @@ Type: ${asset.type}`,
           height: 56,
           borderRadius: selected ? 18 : 28
         };
-        return h(Pressable11, {
+        return h(Pressable12, {
           onPress: () => {
             closeSheet();
             setTimeout(() => openGuild(id), 120);
@@ -15694,7 +16056,7 @@ Type: ${asset.type}`,
             paddingVertical: 8
           }
         }, h(
-          View55,
+          View56,
           {
             style: {
               width: 56,
@@ -15706,7 +16068,7 @@ Type: ${asset.type}`,
               uri: url2
             },
             style: iconStyle
-          }) : h(View55, {
+          }) : h(View56, {
             style: [
               iconStyle,
               {
@@ -15715,7 +16077,7 @@ Type: ${asset.type}`,
                 alignItems: "center"
               }
             ]
-          }, h(Text10, {
+          }, h(Text11, {
             style: {
               color: COLORS.text,
               fontSize: 15,
@@ -15726,7 +16088,7 @@ Type: ${asset.type}`,
             count: mentions
           }) : null,
           // small white dot for unread without mentions, like the server bar's unread pill
-          unread ? h(View55, {
+          unread ? h(View56, {
             style: {
               position: "absolute",
               left: -10,
@@ -15737,7 +16099,7 @@ Type: ${asset.type}`,
               backgroundColor: COLORS.text
             }
           }) : null
-        ), h(Text10, {
+        ), h(Text11, {
           numberOfLines: 1,
           style: {
             color: selected || mentions || unread ? COLORS.text : COLORS.sub,
@@ -15761,18 +16123,18 @@ Type: ${asset.type}`,
         stats2.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
         var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
-        var body = !folder ? h(Text10, {
+        var body = !folder ? h(Text11, {
           style: {
             color: COLORS.sub,
             padding: 24,
             textAlign: "center"
           }
-        }, "Folder not found") : h(View55, {
+        }, "Folder not found") : h(View56, {
           style: {
             paddingHorizontal: 12,
             paddingBottom: 24
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -15788,7 +16150,7 @@ Type: ${asset.type}`,
             tintColor: tint,
             marginRight: 10
           }
-        }), h(Text10, {
+        }), h(Text11, {
           numberOfLines: 1,
           style: {
             flex: 1,
@@ -15796,7 +16158,7 @@ Type: ${asset.type}`,
             fontSize: 17,
             fontWeight: "700"
           }
-        }, folder.folderName || "Folder"), total2 ? h(View55, {
+        }, folder.folderName || "Folder"), total2 ? h(View56, {
           style: {
             minWidth: 24,
             height: 22,
@@ -15807,18 +16169,18 @@ Type: ${asset.type}`,
             justifyContent: "center",
             marginRight: 8
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: BADGE.text,
             fontSize: 12,
             fontWeight: "800"
           }
-        }, total2 > 99 ? "99+" : String(total2))) : null, h(Text10, {
+        }, total2 > 99 ? "99+" : String(total2))) : null, h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 13
           }
-        }, `${(folder.guildIds || []).length} servers`)), h(View55, {
+        }, `${(folder.guildIds || []).length} servers`)), h(View56, {
           style: {
             flexDirection: "row",
             flexWrap: "wrap"
@@ -15830,7 +16192,7 @@ Type: ${asset.type}`,
         }))));
         var AS = getActionSheet();
         stats2.lastPopup = AS ? "sheet shown" : "sheet shown (plain, ActionSheet missing)";
-        return AS ? h(AS, null, body) : h(View55, {
+        return AS ? h(AS, null, body) : h(View56, {
           style: {
             backgroundColor: COLORS.panel,
             borderTopLeftRadius: 16,
@@ -15933,7 +16295,7 @@ Type: ${asset.type}`,
         var g2 = safe2(() => GuildStore2.getGuild(guildId), null);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         var close = () => safe2(() => getSheets().hideActionSheet(SERVER_MENU_KEY));
-        var row = (label, onPress, opts) => h(Pressable11, {
+        var row = (label, onPress, opts) => h(Pressable12, {
           key: label,
           onPress,
           style: ({ pressed }) => ({
@@ -15944,7 +16306,7 @@ Type: ${asset.type}`,
             borderRadius: 12,
             backgroundColor: pressed ? COLORS.tile : COLORS.panel
           })
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: opts && opts.danger ? BADGE.red : COLORS.text,
             fontSize: 16,
@@ -15986,12 +16348,12 @@ Type: ${asset.type}`,
           danger: it.danger
         }));
         stats2.lastMenu = stats2.lastMenu || `menu opened (${discord.length} Discord items)`;
-        var body = h(View55, {
+        var body = h(View56, {
           style: {
             paddingTop: 4,
             paddingBottom: 24
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -16008,7 +16370,7 @@ Type: ${asset.type}`,
             borderRadius: 16,
             marginRight: 10
           }
-        }) : null, h(Text10, {
+        }) : null, h(Text11, {
           numberOfLines: 1,
           style: {
             flex: 1,
@@ -16016,12 +16378,12 @@ Type: ${asset.type}`,
             fontSize: 17,
             fontWeight: "700"
           }
-        }, g2 ? g2.name : "Server"), muted ? h(Text10, {
+        }, g2 ? g2.name : "Server"), muted ? h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12
           }
-        }, "Muted") : null), own, discord.length ? h(Text10, {
+        }, "Muted") : null), own, discord.length ? h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -16031,7 +16393,7 @@ Type: ${asset.type}`,
           }
         }, "More from Discord") : null, discord);
         var AS = getActionSheet();
-        return AS ? h(AS, null, body) : h(View55, {
+        return AS ? h(AS, null, body) : h(View56, {
           style: {
             backgroundColor: COLORS.panel,
             borderTopLeftRadius: 16,
@@ -16174,7 +16536,7 @@ Type: ${asset.type}`,
         if (typeof comp.type === "function") return patcher.after("type", comp, cb);
         return null;
       }
-      var folderIcon = (tint) => h(View55, {
+      var folderIcon = (tint) => h(View56, {
         style: {
           overflow: "hidden",
           borderRadius: 16,
@@ -16334,7 +16696,7 @@ Type: ${asset.type}`,
       var FolderCellOverlay = ({ folder }) => {
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         var total2 = (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0);
-        return h(View55, {
+        return h(View56, {
           pointerEvents: "none",
           // solid backing in the server bar's colour so none of Discord's mini icons show around
           // the edges (measured: folder square ~50pt wide; bar #16181D). Left 8pt stays clear for
@@ -16349,7 +16711,7 @@ Type: ${asset.type}`,
             alignItems: "center",
             justifyContent: "center"
           }
-        }, storage.folderNames !== false ? h(Text10, {
+        }, storage.folderNames !== false ? h(Text11, {
           numberOfLines: 1,
           style: {
             width: 56,
@@ -16359,7 +16721,7 @@ Type: ${asset.type}`,
             fontWeight: "700",
             marginBottom: 1
           }
-        }, folder.folderName || "Folder") : null, h(View55, {
+        }, folder.folderName || "Folder") : null, h(View56, {
           style: {
             width: storage.folderNames !== false ? 44 : 48,
             height: storage.folderNames !== false ? 44 : 48,
@@ -16375,7 +16737,7 @@ Type: ${asset.type}`,
             height: 22,
             tintColor: tint
           }
-        }), total2 ? h(View55, {
+        }), total2 ? h(View56, {
           style: {
             position: "absolute",
             right: -6,
@@ -16390,7 +16752,7 @@ Type: ${asset.type}`,
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: BADGE.text,
             fontSize: 10,
@@ -16417,7 +16779,7 @@ Type: ${asset.type}`,
           var folder = folders.find((f) => String(f.folderId) === String(fid));
           if (!folder) return res;
           stats2.folderCells = (stats2.folderCells || 0) + 1;
-          return h(View55, {
+          return h(View56, {
             style: {
               position: "relative"
             }
@@ -16610,7 +16972,7 @@ ${diag.barTree}`, `--- paths:`);
 ` + (out.slice(0, 120).join("\n") || "nothing found");
       }
       function Row({ label, sub: sub2, value, onChange }) {
-        return h(Pressable11, {
+        return h(Pressable12, {
           onPress: () => onChange(!value),
           style: {
             flexDirection: "row",
@@ -16618,30 +16980,30 @@ ${diag.barTree}`, `--- paths:`);
             paddingHorizontal: 16,
             paddingVertical: 14
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             flex: 1,
             paddingRight: 12
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, label), h(Text10, {
+        }, label), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, sub2)), h(Switch3, {
+        }, sub2)), h(Switch4, {
           value,
           onValueChange: onChange
         }));
       }
       function Stepper({ label, value, onChange }) {
-        var btn = (t, d) => h(Pressable11, {
+        var btn = (t, d) => h(Pressable12, {
           onPress: () => onChange(value + d),
           style: {
             paddingHorizontal: 14,
@@ -16650,20 +17012,20 @@ ${diag.barTree}`, `--- paths:`);
             backgroundColor: COLORS.tile,
             marginLeft: 8
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 16
           }
         }, t));
-        return h(View55, {
+        return h(View56, {
           style: {
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: 16,
             paddingVertical: 10
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             flex: 1,
             color: COLORS.text,
@@ -16673,6 +17035,7 @@ ${diag.barTree}`, `--- paths:`);
       }
       function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
+        var [help, setHelp] = React32.useState(false);
         var [scan, setScan] = React32.useState(null);
         var runScan = () => {
           var out = safe2(scanDiscord, "scan failed");
@@ -16690,7 +17053,7 @@ ${diag.barTree}`, `--- paths:`);
           if (key === "column" && v2) storage.columnFails = 0;
           force();
         };
-        var line = (t) => h(Text10, {
+        var line = (t) => h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -16698,7 +17061,7 @@ ${diag.barTree}`, `--- paths:`);
             marginTop: 4
           }
         }, t);
-        return h(ScrollView49, {
+        return h(ScrollView50, {
           style: {
             flex: 1,
             paddingTop: 10
@@ -16735,11 +17098,19 @@ ${diag.barTree}`, `--- paths:`);
             storage.folderNames = v2;
             force();
           }
-        }) : null, h(View55, {
+        }) : null, h(Pressable12, {
+          onPress: () => setHelp(!help),
           style: {
-            height: 16
+            paddingHorizontal: 16,
+            paddingVertical: 14
           }
-        }), line(`BetterFolders ${VERSION2} diagnostics`), line(`Folder column: ${status.column}`), line(`Open server via: ${status.nav}`), line(`Auto collapse: ${status.autoCollapse}`), line(`Hide icons: ${status.hideIcons}`), line(`popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}, last popup: ${stats2.lastPopup || "none"}, origin ${stats2.popupOrigin || "?"})`), line(`badges: ${stats2.badges || "sheet not opened yet"}`), line(`server menu: ${stats2.menuHook || "not started"} \xB7 ${stats2.lastMenu || "not opened"} \xB7 Discord items ${stats2.menuShape || "none seen"}`), line(`bar items: ${stats2.cells || "not started"} \xB7 drawn ${stats2.cellRenders || 0} \xB7 folder icons ${stats2.folderCells || 0} \xB7 props ${stats2.cellProps || "?"}`), line(`chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), line(`preloaded ${stats2.preloaded || 0} \xB7 renders ${stats2.renders} \xB7 preview ${stats2.previewPatched} \xB7 attached ${stats2.hostAttached} (${stats2.attachMode}) \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), h(Pressable11, {
+        }, h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            fontWeight: "600"
+          }
+        }, help ? "Hide details" : "Something not working?")), help && line(`BetterFolders ${VERSION2} diagnostics`), help && line(`Folder column: ${status.column}`), help && line(`Open server via: ${status.nav}`), help && line(`Auto collapse: ${status.autoCollapse}`), help && line(`Hide icons: ${status.hideIcons}`), help && line(`popup ${stats2.alertMode || "unused"} (alerts api ${getAlerts() ? "found" : "missing"}, last close: ${stats2.lastClose || "none"}, last popup: ${stats2.lastPopup || "none"}, origin ${stats2.popupOrigin || "?"})`), help && line(`badges: ${stats2.badges || "sheet not opened yet"}`), help && line(`server menu: ${stats2.menuHook || "not started"} \xB7 ${stats2.lastMenu || "not opened"} \xB7 Discord items ${stats2.menuShape || "none seen"}`), help && line(`bar items: ${stats2.cells || "not started"} \xB7 drawn ${stats2.cellRenders || 0} \xB7 folder icons ${stats2.folderCells || 0} \xB7 props ${stats2.cellProps || "?"}`), help && line(`chat hook ${stats2.msgHook} \xB7 chat renders ${stats2.msgRenders || 0} \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), help && line(`preloaded ${stats2.preloaded || 0} \xB7 renders ${stats2.renders} \xB7 preview ${stats2.previewPatched} \xB7 attached ${stats2.hostAttached} (${stats2.attachMode}) \xB7 host ${stats2.hostMounted ? "mounted" : "not mounted"}`), help && h(Pressable12, {
           onPress: runScan,
           style: {
             margin: 16,
@@ -16748,13 +17119,13 @@ ${diag.barTree}`, `--- paths:`);
             backgroundColor: COLORS.selected,
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
-        }, "Scan Discord (copies result)")), scan ? h(Text10, {
+        }, "Scan Discord (copies result)")), help && scan ? h(Text11, {
           selectable: true,
           style: {
             color: COLORS.sub,
@@ -17124,7 +17495,7 @@ ${diag.barTree}`, `--- paths:`);
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View55, Text: Text10, Pressable: Pressable11 } = ReactNative2;
+      var { View: View56, Text: Text11, Pressable: Pressable12 } = ReactNative2;
       var h = React32.createElement;
       var COLORS = {
         text: "#E3E8F4",
@@ -17206,10 +17577,10 @@ ${diag.barTree}`, `--- paths:`);
       }
       function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var { ScrollView: ScrollView49, Switch: Switch3 } = ReactNative2;
+        var { ScrollView: ScrollView50, Switch: Switch4 } = ReactNative2;
         var box = React32.useRef(null);
         var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
-        var button = (label, onPress, color2) => h(Pressable11, {
+        var button = (label, onPress, color2) => h(Pressable12, {
           onPress,
           style: {
             marginTop: 10,
@@ -17218,7 +17589,7 @@ ${diag.barTree}`, `--- paths:`);
             backgroundColor: color2 || COLORS.accent,
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontWeight: "700"
@@ -17240,7 +17611,27 @@ ${diag.barTree}`, `--- paths:`);
           toast(ok ? "Scanning for 30s: go spam the buttons that don't work" : "A scan is already running");
           force();
         };
-        return h(ScrollView49, {
+        var [help, setHelp] = React32.useState(false);
+        var small = (t, extra) => h(Text11, {
+          style: Object.assign({
+            color: COLORS.sub,
+            fontSize: 13,
+            lineHeight: 18,
+            marginTop: 2
+          }, extra)
+        }, t);
+        var title = (t) => h(Text11, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            fontWeight: "700"
+          }
+        }, t);
+        var copy = (text) => {
+          safe2(() => metro.common.clipboard.setString(text));
+          toast("Copied - paste it to Claude");
+        };
+        return h(ScrollView50, {
           style: {
             flex: 1
           },
@@ -17248,88 +17639,53 @@ ${diag.barTree}`, `--- paths:`);
             padding: 16,
             paddingBottom: 60
           }
-        }, h(View55, {
-          ref: box,
-          collapsable: false,
-          style: {
-            marginBottom: 20,
-            padding: 14,
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: COLORS.border
-          }
-        }, h(Text10, {
-          style: {
-            color: COLORS.text,
-            fontSize: 16,
-            fontWeight: "700"
-          }
-        }, "Tap scan"), h(Text10, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 13,
-            lineHeight: 18,
-            marginTop: 2
-          }
-        }, "Press Start, then go spam the buttons that don't work. After 30 seconds the result is copied by itself. It lists where you tapped and the names of those buttons, not your messages."), button(scanning() ? "Scanning..." : "Start 30-second scan", scan), storage.scan ? button("Copy last scan", () => {
-          safe2(() => metro.common.clipboard.setString(storage.scan));
-          toast("Copied - paste it to Claude");
-        }, COLORS.border) : null, storage.scan ? h(Text10, {
-          selectable: true,
-          numberOfLines: 8,
-          style: {
-            color: COLORS.sub,
-            fontSize: 11,
-            marginTop: 10,
-            fontFamily: "Menlo"
-          }
-        }, storage.scan) : null), h(View55, {
+        }, h(View56, {
           style: {
             flexDirection: "row",
             alignItems: "center",
-            marginBottom: 16
+            marginBottom: 22
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
-            flex: 1
+            flex: 1,
+            paddingRight: 12
           }
-        }, h(Text10, {
-          style: {
-            color: COLORS.text,
-            fontSize: 16,
-            fontWeight: "700"
-          }
-        }, "Fix missed taps"), h(Text10, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 13,
-            marginTop: 2
-          }
-        }, "Discord can wrongly think your finger left a button and ignore the tap, mostly on the bar at the bottom of your profile. This stops that.")), h(Switch3, {
+        }, title("Fix missed taps"), small("Discord sometimes ignores a tap, mostly at the bottom of your profile. This stops that."), status.saved ? small(`${status.saved} taps saved since Rain opened`, {
+          color: COLORS.text
+        }) : null), h(Switch4, {
           value: instant(),
           onValueChange: (v2) => {
             storage.instant = v2;
             force();
           }
-        })), h(Text10, {
-          style: {
-            color: COLORS.sub,
-            fontSize: 14,
-            lineHeight: 20,
-            marginBottom: 12
-          }
-        }, "Move the bar up (optional). Close and reopen your profile screen to see changes."), h(View55, {
+        })), title("Move the profile bar up"), small("For when the iPhone's home swipe gets in the way. Reopen your profile to see it."), h(View56, {
           style: {
             flexDirection: "row",
-            flexWrap: "wrap"
+            flexWrap: "wrap",
+            marginTop: 12
           }
         }, [
-          0,
-          16,
-          28,
-          40,
-          56
-        ].map((n) => h(Pressable11, {
+          [
+            0,
+            "Off"
+          ],
+          [
+            16,
+            "A little"
+          ],
+          [
+            28,
+            "Medium"
+          ],
+          [
+            40,
+            "High"
+          ],
+          [
+            56,
+            "Highest"
+          ]
+        ].map(([n, label]) => h(Pressable12, {
           key: n,
           onPress: () => {
             storage.lift = n;
@@ -17343,44 +17699,32 @@ ${diag.barTree}`, `--- paths:`);
             marginBottom: 8,
             backgroundColor: lift() === n ? COLORS.accent : COLORS.border
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontWeight: "700"
           }
-        }, n === 0 ? "Off" : `${n}`)))), h(Text10, {
+        }, label)))), h(Pressable12, {
+          onPress: () => setHelp(!help),
           style: {
-            color: COLORS.sub,
-            fontSize: 12,
-            marginTop: 12
+            paddingVertical: 14
           }
-        }, `missed-tap fix: ${status.taps} \xB7 taps saved: ${status.saved} \xB7 bar: ${status.hook}`), h(Pressable11, {
-          onPress: () => {
-            safe2(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
-${status.tree}`));
-            safe2(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
-          },
+        }, small(help ? "Hide details" : "Buttons still not working?", {
+          fontWeight: "600"
+        })), help ? h(View56, {
+          ref: box,
+          collapsable: false,
           style: {
-            marginTop: 12,
-            padding: 12,
-            borderRadius: 12,
-            backgroundColor: COLORS.accent,
-            alignItems: "center"
+            padding: 14,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: COLORS.border
           }
-        }, h(Text10, {
-          style: {
-            color: "#FFFFFF",
-            fontWeight: "700"
-          }
-        }, "Copy report")), status.tree ? h(Text10, {
-          selectable: true,
-          style: {
-            color: COLORS.sub,
-            fontSize: 11,
-            marginTop: 12,
-            fontFamily: "Menlo"
-          }
-        }, status.tree) : null);
+        }, title("Tap scan"), small("Press Start, then spam the buttons that don't work. After 30 seconds the result is copied by itself. It has where you tapped and the button names, not your messages."), button(scanning() ? "Scanning..." : "Start 30-second scan", scan), storage.scan ? button("Copy last scan", () => copy(storage.scan), COLORS.border) : null, button("Copy report", () => copy(`hook ${status.hook}, draws ${status.draws}, taps ${status.taps}, saved ${status.saved}
+${status.tree}`), COLORS.border), small(`missed-tap fix: ${status.taps} \xB7 bar: ${status.hook}`, {
+          fontSize: 11,
+          marginTop: 10
+        })) : null);
       }
       var timer22 = null, stopped = false;
       return {
@@ -17402,7 +17746,17 @@ ${status.tree}`));
           tapFix.splice(0).forEach((u) => safe2(u));
           unpatches10.splice(0).forEach((u) => safe2(u));
         },
-        settings: Settings13
+        settings: Settings13,
+        health: () => !instant() && !lift() ? {
+          ok: false,
+          text: "On, but both options are off"
+        } : instant() && status.taps !== "ok" ? {
+          ok: false,
+          text: "Starting"
+        } : {
+          ok: true,
+          text: status.saved ? `Working: ${status.saved} taps saved` : "Working"
+        }
       };
     })();
   }
@@ -17441,9 +17795,9 @@ ${status.tree}`));
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View55, Text: Text10, ScrollView: ScrollView49, Pressable: Pressable11, StyleSheet: StyleSheet5, ImageBackground: ImageBackground2, TextInput: TextInput6 } = ReactNative2;
+      var { View: View56, Text: Text11, ScrollView: ScrollView50, Pressable: Pressable12, StyleSheet: StyleSheet5, ImageBackground: ImageBackground2, TextInput: TextInput6 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.7.0";
+      var VERSION2 = "0.8.0";
       var RX = /(main_tabs_v2\/native|channel_list_v2\/native|guilds_bar\/native|guild_sidebar\/native|home\/native|home_drawer\/native|chat\/native|chat_input\/native|you_tab|user_profile\/native\/UserPanel|notifications\/native|private_channels)/i;
       var safe2 = (fn, fb) => {
         try {
@@ -17579,7 +17933,7 @@ ${status.tree}`));
 ` + lookReport() + "\n--- drawn parts:\n" + lines.filter((l) => !l.startsWith("0\xD7")).slice(0, 150).join("\n");
       }
       function Row({ label, value, onChange }) {
-        return h(Pressable11, {
+        return h(Pressable12, {
           onPress: () => onChange(!value),
           style: {
             flexDirection: "row",
@@ -17587,7 +17941,7 @@ ${status.tree}`));
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             flex: 1,
             color: "#E6EAF5",
@@ -17600,9 +17954,10 @@ ${status.tree}`));
         }));
       }
       function Settings13() {
+        var [help, setHelp] = React32.useState(false);
         var [out, setOut] = React32.useState(null);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var btn = (label, onPress) => h(Pressable11, {
+        var btn = (label, onPress) => h(Pressable12, {
           onPress,
           style: {
             margin: 16,
@@ -17612,18 +17967,18 @@ ${status.tree}`));
             backgroundColor: "#3673CB",
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
         }, label));
-        return h(ScrollView49, {
+        return h(ScrollView50, {
           style: {
             flex: 1
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#8592AD",
             fontSize: 14,
@@ -17637,12 +17992,12 @@ ${status.tree}`));
             storage.style = v2 ? "glass" : "midnight";
             force();
           }
-        }), isGlass() ? h(View55, {
+        }), isGlass() ? h(View56, {
           style: {
             paddingHorizontal: 16,
             paddingBottom: 8
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#8592AD",
             fontSize: 13,
@@ -17666,13 +18021,13 @@ ${status.tree}`));
             borderWidth: 1,
             borderColor: "#2B303B"
           }
-        }) : null, h(Text10, {
+        }) : null, h(Text11, {
           style: {
             color: "#8592AD",
             fontSize: 13,
             marginTop: 12
           }
-        }, `Panel darkness: ${glassAlpha()}%   \xB7   Wallpaper blur: ${glassBlur()}`), h(View55, {
+        }, `Panel darkness: ${glassAlpha()}%   \xB7   Wallpaper blur: ${glassBlur()}`), h(View56, {
           style: {
             flexDirection: "row",
             marginTop: 6
@@ -17706,7 +18061,7 @@ ${status.tree}`));
               force();
             }
           ]
-        ].map(([t, f]) => h(Pressable11, {
+        ].map(([t, f]) => h(Pressable12, {
           key: t,
           onPress: f,
           style: {
@@ -17716,12 +18071,12 @@ ${status.tree}`));
             borderRadius: 8,
             backgroundColor: "#2B303B"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#E3E8F4",
             fontSize: 12
           }
-        }, t)))), h(Text10, {
+        }, t)))), h(Text11, {
           style: {
             color: "#576175",
             fontSize: 12,
@@ -17755,13 +18110,25 @@ ${status.tree}`));
             storage.roundDMs = v2;
             force();
           }
-        }), h(Text10, {
+        }), h(Text11, {
           style: {
             color: "#576175",
             fontSize: 12,
             paddingHorizontal: 16
           }
-        }, "Changes show the next time each screen redraws (open another channel)."), btn("Copy report", () => {
+        }, "Changes show the next time each screen redraws (open another channel)."), h(Pressable12, {
+          onPress: () => setHelp(!help),
+          style: {
+            paddingHorizontal: 16,
+            paddingVertical: 14
+          }
+        }, h(Text11, {
+          style: {
+            color: "#8592AD",
+            fontSize: 13,
+            fontWeight: "600"
+          }
+        }, help ? "Hide details" : "Something not working?")), help && btn("Copy report", () => {
           if (!hooked.size) toast("Tip: tap Record screen parts first if Claude asked for the full list");
           var r = report();
           setOut(r);
@@ -17770,17 +18137,17 @@ ${status.tree}`));
             return true;
           }, false);
           toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
-        }), btn("Record screen parts (slow, until restart)", () => {
+        }), help && btn("Record screen parts (slow, until restart)", () => {
           var n = sweep();
           toast(`Midnight Layout: ${n} new parts hooked (${hooked.size} total)`);
           force();
-        }), h(Text10, {
+        }), help && h(Text11, {
           style: {
             color: "#8592AD",
             fontSize: 12,
             padding: 16
           }
-        }, `${hooked.size} parts hooked`), out ? h(Text10, {
+        }, `${hooked.size} parts hooked`), help && out ? h(Text11, {
           selectable: true,
           style: {
             color: "#8592AD",
@@ -17866,7 +18233,7 @@ ${status.tree}`));
           },
           extra && extra.outer
         ];
-        var inner2 = h(View55, {
+        var inner2 = h(View56, {
           style: [
             {
               flex: 1,
@@ -17887,7 +18254,7 @@ ${status.tree}`));
           resizeMode: "cover",
           style: outerStyle
         }, inner2);
-        return h(View55, {
+        return h(View56, {
           style: outerStyle
         }, inner2);
       };
@@ -18154,7 +18521,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { Text: Text10, Pressable: Pressable11, ScrollView: ScrollView49 } = ReactNative2;
+      var { Text: Text11, Pressable: Pressable12, ScrollView: ScrollView50 } = ReactNative2;
       var h = React32.createElement;
       var VERSION2 = "0.2.0";
       var COLORS = {
@@ -18254,7 +18621,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function Settings13() {
         var [out, setOut] = React32.useState(null);
-        var btn = (label, onPress) => h(Pressable11, {
+        var btn = (label, onPress) => h(Pressable12, {
           onPress,
           style: {
             margin: 16,
@@ -18264,18 +18631,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             backgroundColor: COLORS.btn,
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontSize: 16,
             fontWeight: "700"
           }
         }, label));
-        return h(ScrollView49, {
+        return h(ScrollView50, {
           style: {
             flex: 1
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
@@ -18291,7 +18658,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             return true;
           }, false);
           toast(ok ? "Report copied - paste it to Claude" : "Screenshot the report below");
-        }), out ? h(Text10, {
+        }), out ? h(Text11, {
           selectable: true,
           style: {
             color: COLORS.sub,
@@ -18394,9 +18761,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View55, Text: Text10, Pressable: Pressable11, Linking: Linking7 } = ReactNative2;
+      var { View: View56, Text: Text11, Pressable: Pressable12, Linking: Linking7 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "1.4.0";
+      var VERSION2 = "2.0.0";
       var COLORS = {
         text: "#E3E8F4",
         sub: "#8592AD",
@@ -18492,6 +18859,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }).then((res) => {
           var body = res && res.body || {};
           var msgs = (body.messages || []).map((arr) => Array.isArray(arr) ? arr.find((x2) => x2 && x2.hit) || arr[0] : arr).filter(Boolean);
+          msgs.forEach(remember);
           return {
             msgs,
             total: body.total_results
@@ -18534,6 +18902,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var uid = me();
           if (!uid || m2.author && m2.author.id === uid) return;
           if (!pingsMe(m2, uid, (m2.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
+          remember(m2);
           var list = livePings[channelId] || (livePings[channelId] = []);
           if (list.indexOf(m2.id) === -1) list.push(m2.id);
           if (list.length > 50) list.shift();
@@ -18549,12 +18918,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
-          if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
+          if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) {
+            remember(m2);
+            best = olderOf(best, m2.id);
+          }
         }
         safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
-          for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
+          for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) {
+            remember(m3);
+            best = olderOf(best, m3.id);
+          }
         });
         return best;
       }
@@ -18639,6 +19014,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             result: r
           };
           delete inFlight[channelId];
+          changed();
           return r;
         }, () => {
           delete inFlight[channelId];
@@ -18725,6 +19101,110 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (!via) toast("Ping Box: found the ping but couldn't open it");
         });
       }
+      var texts = {};
+      var textIds = [];
+      var watchers = /* @__PURE__ */ new Set();
+      var changed = () => watchers.forEach((f) => safe2(f));
+      function readable(m2) {
+        var a = m2.author || {};
+        var who = a.globalName || a.global_name || a.username || "Someone";
+        var t = String(m2.content || "").replace(/<@!?(\d+)>/g, (_2, id) => "@" + safe2(() => {
+          var u = store("UserStore").getUser(id);
+          return u.globalName || u.username;
+        }, "someone")).replace(/<@&\d+>/g, "@role").replace(/<#(\d+)>/g, (_2, id) => "#" + safe2(() => store("ChannelStore").getChannel(id).name, "channel")).replace(/<a?:(\w+):\d+>/g, ":$1:").replace(/\|\|[\s\S]+?\|\|/g, "[spoiler]").replace(/\s+/g, " ").trim();
+        if (!t) {
+          var files = m2.attachments || [];
+          var stickers = m2.sticker_items || m2.stickerItems || [];
+          t = files.length ? files.length > 1 ? `sent ${files.length} files` : "sent a file" : stickers.length ? "sent a sticker" : "sent a message";
+        }
+        return `${who}: ${t.length > 140 ? t.slice(0, 140) + "\u2026" : t}`;
+      }
+      function remember(m2) {
+        if (!m2 || !m2.id || texts[m2.id]) return;
+        var t = safe2(() => readable(m2), null);
+        if (!t) return;
+        texts[m2.id] = t;
+        textIds.push(m2.id);
+        if (textIds.length > 300) textIds.splice(0, 100).forEach((id) => delete texts[id]);
+      }
+      function previewOf(guildId, channelId) {
+        var ack = lastReadId(channelId);
+        var f = found[channelId];
+        var id = cachedPing(guildId, channelId, ack) || f && f.ack === ack && f.result && f.result.id;
+        return id && texts[id] || "";
+      }
+      function markRead(channelId) {
+        return safe2(() => {
+          var channel = store("ChannelStore").getChannel(channelId);
+          var ack = props("ackChannel", "ackChannel", "bulkAck");
+          if (!channel || !ack) return false;
+          ack.ackChannel(channel);
+          delete livePings[channelId];
+          return true;
+        }, false);
+      }
+      function markOne(c2) {
+        toast(markRead(c2.id) ? `Marked ${c2.dm ? c2.name : "#" + c2.name} as read` : "Couldn't mark it as read");
+      }
+      function markAll(list) {
+        var todo = list.slice();
+        var total2 = todo.length;
+        var ok = 0;
+        var next = () => {
+          var c2 = todo.shift();
+          if (!c2 || stopped) return toast(ok === total2 ? `Marked ${ok} as read` : `Marked ${ok} of ${total2} as read`);
+          if (markRead(c2.id)) ok++;
+          setTimeout(next, 350);
+        };
+        next();
+      }
+      function MarkAll({ list }) {
+        var [sure, setSure] = React32.useState(false);
+        React32.useEffect(() => {
+          if (!sure) return void 0;
+          var t = setTimeout(() => setSure(false), 4e3);
+          return () => clearTimeout(t);
+        }, [
+          sure
+        ]);
+        return h(Pressable12, {
+          hitSlop: 10,
+          onPress: () => {
+            if (sure) markAll(list);
+            setSure(!sure);
+          },
+          style: {
+            paddingVertical: 2
+          }
+        }, h(Text11, {
+          style: {
+            color: sure ? COLORS.red : COLORS.sub,
+            fontSize: 12,
+            fontWeight: "700"
+          }
+        }, sure ? `Tap again to clear ${list.length}` : "Mark all read"));
+      }
+      var ReadButton = ({ c: c2 }) => h(Pressable12, {
+        hitSlop: 8,
+        onPress: () => markOne(c2),
+        accessibilityLabel: "Mark as read",
+        style: ({ pressed }) => ({
+          width: 32,
+          height: 32,
+          marginLeft: 10,
+          borderRadius: 16,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: COLORS.border,
+          opacity: pressed ? 0.5 : 1
+        })
+      }, h(Text11, {
+        style: {
+          color: COLORS.text,
+          fontSize: 15,
+          fontWeight: "800"
+        }
+      }, "\u2713"));
       function useLive(names, compute, sig) {
         var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
@@ -18750,15 +19230,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             n === "SelectedGuildStore" ? now : later2
           ]).filter(([s]) => s && typeof s.addChangeListener === "function");
           subs.forEach(([s, f]) => s.addChangeListener(f));
+          watchers.add(later2);
           run();
           return () => {
+            watchers.delete(later2);
             if (wait) clearTimeout(wait);
             subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
           };
         }, []);
         return value;
       }
-      var Badge = ({ n }) => h(View55, {
+      var Badge = ({ n }) => h(View56, {
         style: {
           minWidth: 22,
           height: 22,
@@ -18768,7 +19250,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text10, {
+      }, h(Text11, {
         style: {
           color: "#FFFFFF",
           fontSize: 12,
@@ -18784,9 +19266,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var id = safe2(() => store("SelectedGuildStore").getGuildId(), null);
           return {
             guildId: id,
-            list: storage.enabled === false ? [] : pingedChannels(id)
+            list: storage.enabled === false ? [] : pingedChannels(id).map((c2, i) => i < 12 ? Object.assign(c2, {
+              preview: previewOf(id, c2.id)
+            }) : c2)
           };
-        }, (v2) => `${v2.guildId}|${v2.list.map((c2) => `${c2.id}:${c2.count}:${c2.name}`).join()}`);
+        }, (v2) => `${v2.guildId}|${v2.list.map((c2) => `${c2.id}:${c2.count}:${c2.name}:${c2.preview || ""}`).join()}`);
+        var [more, setMore] = React32.useState(false);
+        var [folded, setFolded] = React32.useState(storage.folded === true);
         status.boxRenders++;
         React32.useEffect(() => {
           if (list.length) safe2(() => prefetch(guildId, list));
@@ -18795,7 +19281,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           list
         ]);
         if (!list.length || storage.enabled === false) return null;
-        return h(View55, {
+        return h(View56, {
           style: {
             marginHorizontal: 8,
             marginTop: 6,
@@ -18806,16 +19292,32 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             borderWidth: 1,
             borderColor: COLORS.border
           }
-        }, h(Text10, {
+        }, h(View56, {
           style: {
-            color: COLORS.sub,
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 12,
+            paddingVertical: 3
+          }
+        }, h(Pressable12, {
+          hitSlop: 8,
+          style: {
+            flex: 1
+          },
+          onPress: () => {
+            storage.folded = !folded;
+            setFolded(!folded);
+          }
+        }, h(Text11, {
+          style: {
+            color: COLORS.red,
             fontSize: 11,
             fontWeight: "800",
-            letterSpacing: 0.6,
-            paddingHorizontal: 12,
-            paddingBottom: 4
+            letterSpacing: 0.6
           }
-        }, "PINGS"), list.slice(0, 6).map((c2) => h(Pressable11, {
+        }, `${folded ? "\u25B8" : "\u25BE"}  PINGS \xB7 ${list.length}`)), folded ? null : h(MarkAll, {
+          list
+        })), folded ? null : list.slice(0, more ? 30 : 4).map((c2) => h(Pressable12, {
           key: c2.id,
           onPress: () => jumpToPing(guildId, c2),
           style: ({ pressed }) => ({
@@ -18825,39 +19327,43 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 7,
             opacity: pressed ? 0.6 : 1
           })
-        }, h(Text10, {
+        }, h(View56, {
           style: {
-            color: COLORS.muted,
-            fontSize: 18,
+            flex: 1,
             marginRight: 8
           }
-        }, "#"), h(View55, {
-          style: {
-            flex: 1
-          }
-        }, h(Text10, {
+        }, h(Text11, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "600"
           }
-        }, c2.name), c2.category ? h(Text10, {
-          numberOfLines: 1,
+        }, `#${c2.name}`), c2.preview || c2.category ? h(Text11, {
+          numberOfLines: 2,
           style: {
-            color: COLORS.muted,
-            fontSize: 11
+            color: COLORS.sub,
+            fontSize: 12,
+            marginTop: 1
           }
-        }, c2.category) : null), h(Badge, {
+        }, c2.preview || c2.category) : null), h(Badge, {
           n: c2.count
-        }))), list.length > 6 ? h(Text10, {
+        }), h(ReadButton, {
+          c: c2
+        }))), !folded && list.length > 4 ? h(Pressable12, {
+          hitSlop: 6,
+          onPress: () => setMore(!more),
           style: {
-            color: COLORS.muted,
-            fontSize: 11,
             paddingHorizontal: 12,
-            paddingTop: 2
+            paddingVertical: 6
           }
-        }, `+${list.length - 6} more`) : null);
+        }, h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 12,
+            fontWeight: "700"
+          }
+        }, more ? "Show less" : `Show ${list.length - 4} more`)) : null);
       });
       var timer4 = null;
       var stopped = false;
@@ -18888,13 +19394,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         unpatches10.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
-          return h(View55, {
+          return h(View56, {
             style: {
               flex: 1
             }
           }, h(PingBox, {
             key: "ping-box"
-          }), h(View55, {
+          }), h(View56, {
             key: "list",
             style: {
               flex: 1
@@ -18906,7 +19412,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var line = (t) => h(Text10, {
+        var [help, setHelp] = React32.useState(false);
+        var line = (t) => h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -18914,12 +19421,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 4
           }
         }, t);
-        return h(View55, {
+        return h(View56, {
           style: {
             flex: 1,
             paddingTop: 12
           }
-        }, h(Pressable11, {
+        }, h(Pressable12, {
           onPress: () => {
             storage.enabled = storage.enabled === false;
             force();
@@ -18930,33 +19437,45 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             flex: 1
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, "Show ping box"), h(Text10, {
+        }, "Show ping box"), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, "Pinged channels at the top of each server's channel list. Tap one to jump to the ping.")), h(ReactNative2.Switch, {
+        }, "Pinged channels at the top of each server's channel list. Tap one to jump to the ping, or \u2713 to mark it as read. Tap PINGS to fold the box.")), h(ReactNative2.Switch, {
           value: storage.enabled !== false,
           onValueChange: () => {
             storage.enabled = storage.enabled === false;
             force();
           }
-        })), h(View55, {
+        })), h(View56, {
           style: {
             height: 12
           }
-        }), line(`Ping Box ${VERSION2} diagnostics`), line(`channel list hook: ${status.hook} \xB7 box draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
+        }), h(Pressable12, {
+          onPress: () => setHelp(!help),
+          style: {
+            paddingHorizontal: 16,
+            paddingVertical: 12
+          }
+        }, h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            fontWeight: "600"
+          }
+        }, help ? "Hide details" : "Something not working?")), help && line(`Ping Box ${VERSION2} diagnostics`), help && line(`channel list hook: ${status.hook} \xB7 box draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), help && line(`last jump: ${status.lastJump}`), help && line(`last search: ${status.lastSearch || "none"}`));
       }
       function selfRepair(NAME2) {
         var want = safe2(() => vendetta.plugin.manifest.version, null);
@@ -19006,7 +19525,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
-        settings: Settings13
+        settings: Settings13,
+        health: () => status.hook === "ok" ? {
+          ok: true,
+          text: "Working"
+        } : {
+          ok: false,
+          text: "Starting: open a server once"
+        }
       };
     })();
   }
@@ -19044,9 +19570,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View55, Text: Text10, Pressable: Pressable11, Linking: Linking7, Image: Image19, ScrollView: ScrollView49 } = ReactNative2;
+      var { View: View56, Text: Text11, Pressable: Pressable12, Linking: Linking7, Image: Image19, ScrollView: ScrollView50 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.3.0";
+      var VERSION2 = "1.0.0";
       var COLORS = {
         text: "#E3E8F4",
         sub: "#8592AD",
@@ -19142,6 +19668,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }).then((res) => {
           var body = res && res.body || {};
           var msgs = (body.messages || []).map((arr) => Array.isArray(arr) ? arr.find((x2) => x2 && x2.hit) || arr[0] : arr).filter(Boolean);
+          msgs.forEach(remember);
           return {
             msgs,
             total: body.total_results
@@ -19180,10 +19707,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var m2 = e && e.message;
           var channelId = e && e.channelId || m2 && m2.channel_id;
           var guildId = e && e.guildId || m2 && m2.guild_id;
-          if (!m2 || !m2.id || !channelId || !guildId || e.optimistic) return;
+          if (!m2 || !m2.id || !channelId || e.optimistic) return;
+          if (!guildId) {
+            if (storage.dms === false || !m2.author || m2.author.id === me()) return;
+            remember(m2);
+            lastDm[channelId] = m2.id;
+            return;
+          }
           var uid = me();
           if (!uid || m2.author && m2.author.id === uid) return;
           if (!pingsMe(m2, uid, (m2.mention_roles || []).length ? myRoleIds(guildId) : [])) return;
+          remember(m2);
           var list = livePings[channelId] || (livePings[channelId] = []);
           if (list.indexOf(m2.id) === -1) list.push(m2.id);
           if (list.length > 50) list.shift();
@@ -19199,12 +19733,18 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
-          if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
+          if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) {
+            remember(m2);
+            best = olderOf(best, m2.id);
+          }
         }
         safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
-          for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
+          for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) {
+            remember(m3);
+            best = olderOf(best, m3.id);
+          }
         });
         return best;
       }
@@ -19289,6 +19829,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             result: r
           };
           delete inFlight[channelId];
+          changed();
           return r;
         }, () => {
           delete inFlight[channelId];
@@ -19351,13 +19892,24 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return opened || (props("jump", "jumpToMessage") ? "jumpToMessage only" : null);
       }
       function jumpToPing(guildId, channel) {
+        if (channel.dm) {
+          var ok = safe2(() => {
+            props("openUrl", "openUrl").openUrl(`https://discord.com/channels/@me/${channel.id}`);
+            return true;
+          }, false) || safe2(() => {
+            Linking7.openURL(`discord://-/channels/@me/${channel.id}`);
+            return true;
+          }, false);
+          status.lastJump = `DM -> ${ok ? "opened" : "no way to open it"}`;
+          return Promise.resolve();
+        }
         status.lastJump = `looking for the ping in #${channel.name}\u2026`;
         var f = found[channel.id];
         if (!(f && f.result) && !cachedPing(guildId, channel.id, lastReadId(channel.id))) toast(`Ping Feed: finding the ping in #${channel.name}\u2026`);
         return findPingMessageId(guildId, channel.id).then((hit) => {
           if (!hit) {
             status.lastJump = `no message found for #${channel.name} (${status.lastSearch || "no search"}) -> opened channel`;
-            var ok = safe2(() => {
+            var ok2 = safe2(() => {
               props("openUrl", "openUrl").openUrl(`https://discord.com/channels/${guildId}/${channel.id}`);
               return true;
             }, false) || safe2(() => {
@@ -19367,7 +19919,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               props("trans", "transitionTo").transitionTo(`/channels/${guildId}/${channel.id}`);
               return true;
             }, false);
-            toast(`Ping Feed: couldn't find the exact ping in #${channel.name}${ok ? ", opened the channel" : ""} (${status.lastSearch || "no search"})`);
+            toast(`Ping Feed: couldn't find the exact ping in #${channel.name}${ok2 ? ", opened the channel" : ""} (${status.lastSearch || "no search"})`);
             return;
           }
           var via = navigate(guildId, channel.id, hit.id);
@@ -19375,6 +19927,110 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           if (!via) toast("Ping Feed: found the ping but couldn't open it");
         });
       }
+      var texts = {};
+      var textIds = [];
+      var watchers = /* @__PURE__ */ new Set();
+      var changed = () => watchers.forEach((f) => safe2(f));
+      function readable(m2) {
+        var a = m2.author || {};
+        var who = a.globalName || a.global_name || a.username || "Someone";
+        var t = String(m2.content || "").replace(/<@!?(\d+)>/g, (_2, id) => "@" + safe2(() => {
+          var u = store("UserStore").getUser(id);
+          return u.globalName || u.username;
+        }, "someone")).replace(/<@&\d+>/g, "@role").replace(/<#(\d+)>/g, (_2, id) => "#" + safe2(() => store("ChannelStore").getChannel(id).name, "channel")).replace(/<a?:(\w+):\d+>/g, ":$1:").replace(/\|\|[\s\S]+?\|\|/g, "[spoiler]").replace(/\s+/g, " ").trim();
+        if (!t) {
+          var files = m2.attachments || [];
+          var stickers = m2.sticker_items || m2.stickerItems || [];
+          t = files.length ? files.length > 1 ? `sent ${files.length} files` : "sent a file" : stickers.length ? "sent a sticker" : "sent a message";
+        }
+        return `${who}: ${t.length > 140 ? t.slice(0, 140) + "\u2026" : t}`;
+      }
+      function remember(m2) {
+        if (!m2 || !m2.id || texts[m2.id]) return;
+        var t = safe2(() => readable(m2), null);
+        if (!t) return;
+        texts[m2.id] = t;
+        textIds.push(m2.id);
+        if (textIds.length > 300) textIds.splice(0, 100).forEach((id) => delete texts[id]);
+      }
+      function previewOf(guildId, channelId) {
+        var ack = lastReadId(channelId);
+        var f = found[channelId];
+        var id = cachedPing(guildId, channelId, ack) || f && f.ack === ack && f.result && f.result.id;
+        return id && texts[id] || "";
+      }
+      function markRead(channelId) {
+        return safe2(() => {
+          var channel = store("ChannelStore").getChannel(channelId);
+          var ack = props("ackChannel", "ackChannel", "bulkAck");
+          if (!channel || !ack) return false;
+          ack.ackChannel(channel);
+          delete livePings[channelId];
+          return true;
+        }, false);
+      }
+      function markOne(c2) {
+        toast(markRead(c2.id) ? `Marked ${c2.dm ? c2.name : "#" + c2.name} as read` : "Couldn't mark it as read");
+      }
+      function markAll(list) {
+        var todo = list.slice();
+        var total2 = todo.length;
+        var ok = 0;
+        var next = () => {
+          var c2 = todo.shift();
+          if (!c2 || stopped) return toast(ok === total2 ? `Marked ${ok} as read` : `Marked ${ok} of ${total2} as read`);
+          if (markRead(c2.id)) ok++;
+          setTimeout(next, 350);
+        };
+        next();
+      }
+      function MarkAll({ list }) {
+        var [sure, setSure] = React32.useState(false);
+        React32.useEffect(() => {
+          if (!sure) return void 0;
+          var t = setTimeout(() => setSure(false), 4e3);
+          return () => clearTimeout(t);
+        }, [
+          sure
+        ]);
+        return h(Pressable12, {
+          hitSlop: 10,
+          onPress: () => {
+            if (sure) markAll(list);
+            setSure(!sure);
+          },
+          style: {
+            paddingVertical: 2
+          }
+        }, h(Text11, {
+          style: {
+            color: sure ? COLORS.red : COLORS.sub,
+            fontSize: 12,
+            fontWeight: "700"
+          }
+        }, sure ? `Tap again to clear ${list.length}` : "Mark all read"));
+      }
+      var ReadButton = ({ c: c2 }) => h(Pressable12, {
+        hitSlop: 8,
+        onPress: () => markOne(c2),
+        accessibilityLabel: "Mark as read",
+        style: ({ pressed }) => ({
+          width: 32,
+          height: 32,
+          marginLeft: 10,
+          borderRadius: 16,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: COLORS.border,
+          opacity: pressed ? 0.5 : 1
+        })
+      }, h(Text11, {
+        style: {
+          color: COLORS.text,
+          fontSize: 15,
+          fontWeight: "800"
+        }
+      }, "\u2713"));
       function useLive(names, compute, sig) {
         var [value, setValue] = React32.useState(compute);
         React32.useEffect(() => {
@@ -19400,15 +20056,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             n === "SelectedGuildStore" ? now : later2
           ]).filter(([s]) => s && typeof s.addChangeListener === "function");
           subs.forEach(([s, f]) => s.addChangeListener(f));
+          watchers.add(later2);
           run();
           return () => {
+            watchers.delete(later2);
             if (wait) clearTimeout(wait);
             subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
           };
         }, []);
         return value;
       }
-      var Badge = ({ n }) => h(View55, {
+      var Badge = ({ n }) => h(View56, {
         style: {
           minWidth: 22,
           height: 22,
@@ -19418,13 +20076,48 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           justifyContent: "center"
         }
-      }, h(Text10, {
+      }, h(Text11, {
         style: {
           color: "#FFFFFF",
           fontSize: 12,
           fontWeight: "800"
         }
       }, n > 99 ? "99+" : String(n)));
+      var nameOf3 = (u) => u && (u.globalName || u.username) || "Someone";
+      var lastDm = {};
+      function dmPings() {
+        var _loop2 = function(ch2) {
+          var n = ch2 && mentionCount(ch2.id);
+          if (!n || safe2(() => store("UserGuildSettingsStore").isChannelMuted(null, ch2.id), false)) return "continue";
+          var users = (ch2.recipients || []).map((id) => safe2(() => store("UserStore").getUser(id), null)).filter(Boolean);
+          var group = ch2.type === 3;
+          var u = users[0];
+          var icon = group ? ch2.icon ? `https://cdn.discordapp.com/channel-icons/${ch2.id}/${ch2.icon}.png?size=96` : null : u && u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=96` : null;
+          out.push({
+            id: ch2.id,
+            dm: true,
+            count: n,
+            icon,
+            name: group && ch2.name || users.slice(0, 3).map(nameOf3).join(", ") || "Direct message",
+            category: group ? "Group chat" : "Direct message",
+            guild: {
+              id: "@me"
+            },
+            newest: safe2(() => store("ReadStateStore").lastMessageId(ch2.id), null) || ch2.lastMessageId || "0"
+          });
+        };
+        var all = safe2(() => Object.values(store("ChannelStore").getMutablePrivateChannels() || {}), []);
+        var out = [];
+        for (var ch of all) _loop2(ch);
+        return out;
+      }
+      function dmPreview(channelId) {
+        var m2 = safe2(() => store("MessageStore").getLastMessage(channelId), null);
+        if (m2) remember(m2);
+        var live = lastDm[channelId];
+        var id = m2 && (!live || newerThan(m2.id, live)) ? m2.id : live;
+        return id && texts[id] || "";
+      }
       function allPings() {
         var _loop2 = function(g3) {
           var _loop3 = function(c3) {
@@ -19443,22 +20136,27 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var grs = store("GuildReadStateStore");
         var out = [];
         for (var g2 of guilds) _loop2(g2);
-        return out.sort((a, b3) => newerThan(a.newest, b3.newest) ? -1 : a.newest === b3.newest ? 0 : 1);
+        if (storage.dms !== false) out.push(...dmPings());
+        out.sort((a, b3) => newerThan(a.newest, b3.newest) ? -1 : a.newest === b3.newest ? 0 : 1);
+        out.slice(0, 15).forEach((p53) => {
+          p53.preview = p53.dm ? dmPreview(p53.id) : previewOf(p53.guild.id, p53.id);
+        });
+        return out;
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
       var initials2 = (name) => String(name || "?").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 3);
       function Tile({ p: p53 }) {
-        var url2 = iconUrl(p53.guild);
-        return h(Pressable11, {
+        var url2 = p53.dm ? p53.icon : iconUrl(p53.guild);
+        return h(Pressable12, {
           onPress: () => jumpToPing(p53.guild.id, p53),
-          onLongPress: () => toast(`${p53.guild.name || "Server"} \xB7 #${p53.name}${p53.category ? " (" + p53.category + ")" : ""}`),
+          onLongPress: () => toast(p53.preview || (p53.dm ? p53.name : `${p53.guild.name || "Server"} \xB7 #${p53.name}`)),
           style: ({ pressed }) => ({
             width: 66,
             alignItems: "center",
             marginRight: 4,
             opacity: pressed ? 0.6 : 1
           })
-        }, h(View55, {
+        }, h(View56, {
           style: {
             width: 46,
             height: 46
@@ -19472,7 +20170,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             height: 46,
             borderRadius: 15
           }
-        }) : h(View55, {
+        }) : h(View56, {
           style: {
             width: 46,
             height: 46,
@@ -19481,13 +20179,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 14,
             fontWeight: "700"
           }
-        }, initials2(p53.guild.name))), h(View55, {
+        }, initials2(p53.dm ? p53.name : p53.guild.name))), h(View56, {
           style: {
             position: "absolute",
             right: -5,
@@ -19502,13 +20200,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontSize: 10,
             fontWeight: "800"
           }
-        }, p53.count > 99 ? "99+" : String(p53.count)))), h(Text10, {
+        }, p53.count > 99 ? "99+" : String(p53.count)))), h(Text11, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
@@ -19517,7 +20215,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 6,
             maxWidth: 64
           }
-        }, `#${p53.name}`));
+        }, p53.dm ? p53.name : `#${p53.name}`));
       }
       var FEED_STORES = [
         "ReadStateStore",
@@ -19525,11 +20223,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         "GuildChannelStore",
         "GuildStore"
       ];
-      var feedSig = (list) => list.map((p53) => `${p53.id}:${p53.count}:${p53.name}`).join();
+      var feedSig = (list) => list.map((p53) => `${p53.id}:${p53.count}:${p53.name}:${p53.preview || ""}`).join();
       function useFeed() {
         var list = useLive(FEED_STORES, allPings, feedSig);
         React32.useEffect(() => {
-          safe2(() => list.slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
+          safe2(() => list.filter((p53) => !p53.dm).slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
             p53
           ])));
         }, [
@@ -19542,7 +20240,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var list = useFeed();
         status.boxRenders++;
         if (!list.length) return null;
-        return h(View55, {
+        return h(View56, {
           style: {
             marginHorizontal: 8,
             marginTop: 6,
@@ -19554,7 +20252,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             borderWidth: 1,
             borderColor: COLORS.border
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.red,
             fontSize: 11,
@@ -19563,7 +20261,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 12,
             paddingBottom: 6
           }
-        }, `PING FEED \xB7 ${list.length}`), h(ScrollView49, {
+        }, `PING FEED \xB7 ${list.length}`), h(ScrollView50, {
           horizontal: true,
           showsHorizontalScrollIndicator: false,
           contentContainerStyle: {
@@ -19582,8 +20280,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var getActionSheet = () => safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
       var closeSheet = () => safe2(() => getSheets().hideActionSheet(SHEET_KEY));
       function Row({ p: p53 }) {
-        var url2 = iconUrl(p53.guild);
-        return h(Pressable11, {
+        var url2 = p53.dm ? p53.icon : iconUrl(p53.guild);
+        return h(Pressable12, {
           onPress: () => {
             closeSheet();
             setTimeout(() => jumpToPing(p53.guild.id, p53), 300);
@@ -19604,7 +20302,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             height: 40,
             borderRadius: 13
           }
-        }) : h(View55, {
+        }) : h(View56, {
           style: {
             width: 40,
             height: 40,
@@ -19613,32 +20311,40 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 13,
             fontWeight: "700"
           }
-        }, initials2(p53.guild.name))), h(View55, {
+        }, initials2(p53.dm ? p53.name : p53.guild.name))), h(View56, {
           style: {
             flex: 1,
-            marginLeft: 12
+            marginLeft: 12,
+            marginRight: 8
           }
-        }, h(Text10, {
+        }, h(Text11, {
           numberOfLines: 1,
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "700"
           }
-        }, p53.guild.name || "Server"), h(Text10, {
+        }, p53.dm ? p53.name : `#${p53.name}`), h(Text11, {
           numberOfLines: 1,
+          style: {
+            color: COLORS.muted,
+            fontSize: 12,
+            marginTop: 1
+          }
+        }, p53.dm ? p53.category : p53.guild.name || "Server"), p53.preview ? h(Text11, {
+          numberOfLines: 2,
           style: {
             color: COLORS.sub,
             fontSize: 13,
-            marginTop: 1
+            marginTop: 2
           }
-        }, `#${p53.name}${p53.category ? "  \xB7  " + p53.category : ""}`)), h(View55, {
+        }, p53.preview) : null), h(View56, {
           style: {
             minWidth: 24,
             height: 24,
@@ -19648,38 +20354,48 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             alignItems: "center",
             justifyContent: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: "#FFFFFF",
             fontSize: 12,
             fontWeight: "800"
           }
-        }, p53.count > 99 ? "99+" : String(p53.count))));
+        }, p53.count > 99 ? "99+" : String(p53.count))), h(ReadButton, {
+          c: p53
+        }));
       }
       function FeedSheet() {
         var list = useFeed();
-        var body = h(View55, {
+        var body = h(View56, {
           style: {
             paddingBottom: 24
           }
-        }, h(Text10, {
+        }, h(View56, {
           style: {
-            color: COLORS.red,
-            fontSize: 12,
-            fontWeight: "800",
-            letterSpacing: 0.6,
+            flexDirection: "row",
+            alignItems: "center",
             paddingHorizontal: 16,
             paddingTop: 4,
             paddingBottom: 6
           }
-        }, list.length ? `PINGS FROM ALL SERVERS \xB7 ${list.length}` : "NO UNREAD PINGS"), h(ScrollView49, {
+        }, h(Text11, {
+          style: {
+            flex: 1,
+            color: COLORS.red,
+            fontSize: 12,
+            fontWeight: "800",
+            letterSpacing: 0.6
+          }
+        }, list.length ? `PINGS \xB7 ${list.length}` : "ALL CAUGHT UP"), list.length ? h(MarkAll, {
+          list
+        }) : null), h(ScrollView50, {
           style: {
             maxHeight: 420
           }
         }, list.slice(0, 50).map((p53) => h(Row, {
           key: p53.id,
           p: p53
-        }))), h(Text10, {
+        }))), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -19688,7 +20404,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           }
         }, "Swipe down to see your notifications."));
         var AS = getActionSheet();
-        return AS ? h(AS, null, body) : h(View55, {
+        return AS ? h(AS, null, body) : h(View56, {
           style: {
             backgroundColor: COLORS.box,
             borderTopLeftRadius: 16,
@@ -19793,13 +20509,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         unpatches10.push(patcher.after("default", exp, (args, res) => {
           if (!res) return res;
-          return h(View55, {
+          return h(View56, {
             style: {
               flex: 1
             }
           }, h(PingFeed, {
             key: "ping-feed"
-          }), h(View55, {
+          }), h(View56, {
             key: "list-feed",
             style: {
               flex: 1
@@ -19811,7 +20527,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var line = (t) => h(Text10, {
+        var [help, setHelp] = React32.useState(false);
+        var line = (t) => h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -19819,12 +20536,15 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             marginTop: 4
           }
         }, t);
-        return h(View55, {
+        return h(ScrollView50, {
           style: {
-            flex: 1,
-            paddingTop: 12
+            flex: 1
+          },
+          contentContainerStyle: {
+            paddingTop: 12,
+            paddingBottom: 60
           }
-        }, h(Pressable11, {
+        }, h(Pressable12, {
           onPress: () => {
             storage.enabled = storage.enabled === false;
             force();
@@ -19835,29 +20555,59 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 12
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             flex: 1
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 16,
             fontWeight: "600"
           }
-        }, "Show ping feed"), h(Text10, {
+        }, "Show ping feed"), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 13,
             marginTop: 2
           }
-        }, "Pings from every server. Tap one to jump straight to the ping.")), h(ReactNative2.Switch, {
+        }, "Pings from every server. Tap one to jump to it, or \u2713 to mark it as read.")), h(ReactNative2.Switch, {
           value: storage.enabled !== false,
           onValueChange: () => {
             storage.enabled = storage.enabled === false;
             force();
           }
-        })), h(Text10, {
+        })), h(View56, {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 16,
+            paddingVertical: 12
+          }
+        }, h(View56, {
+          style: {
+            flex: 1
+          }
+        }, h(Text11, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            fontWeight: "600"
+          }
+        }, "Include DMs"), h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            marginTop: 2
+          }
+        }, "Unread DMs and group chats too, except muted ones.")), h(ReactNative2.Switch, {
+          value: storage.dms !== false,
+          onValueChange: (v2) => {
+            storage.dms = v2;
+            changed();
+            force();
+          }
+        })), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -19883,7 +20633,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             "Both",
             ""
           ]
-        ].map(([k, title, sub2]) => h(Pressable11, {
+        ].map(([k, title, sub2]) => h(Pressable12, {
           key: k,
           onPress: () => {
             storage.where = k;
@@ -19895,7 +20645,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingHorizontal: 16,
             paddingVertical: 10
           }
-        }, h(View55, {
+        }, h(View56, {
           style: {
             width: 20,
             height: 20,
@@ -19906,30 +20656,30 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             justifyContent: "center",
             marginRight: 12
           }
-        }, where() === k ? h(View55, {
+        }, where() === k ? h(View56, {
           style: {
             width: 10,
             height: 10,
             borderRadius: 5,
             backgroundColor: COLORS.red
           }
-        }) : null), h(View55, {
+        }) : null), h(View56, {
           style: {
             flex: 1
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "600"
           }
-        }, title), sub2 ? h(Text10, {
+        }, title), sub2 ? h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
             marginTop: 1
           }
-        }, sub2) : null))), h(Pressable11, {
+        }, sub2) : null))), h(Pressable12, {
           onPress: () => openFeedSheet(true),
           style: {
             margin: 16,
@@ -19938,13 +20688,25 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             backgroundColor: COLORS.border,
             alignItems: "center"
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.text,
             fontSize: 15,
             fontWeight: "700"
           }
-        }, "Show the overlay now")), line(`Ping Feed ${VERSION2} diagnostics`), line(`bell hook: ${status.bell || "not started"} \xB7 last overlay: ${status.lastSheet || "never"}`), line(`channel list hook: ${status.hook} \xB7 feed draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
+        }, "Show the overlay now")), h(Pressable12, {
+          onPress: () => setHelp(!help),
+          style: {
+            paddingHorizontal: 16,
+            paddingVertical: 12
+          }
+        }, h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            fontWeight: "600"
+          }
+        }, help ? "Hide details" : "Something not working?")), help && line(`Ping Feed ${VERSION2} diagnostics`), help && line(`bell hook: ${status.bell || "not started"} \xB7 last overlay: ${status.lastSheet || "never"}`), help && line(`channel list hook: ${status.hook} \xB7 feed draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), help && line(`last jump: ${status.lastJump}`), help && line(`last search: ${status.lastSearch || "none"}`));
       }
       function selfRepair(NAME2) {
         var want = safe2(() => vendetta.plugin.manifest.version, null);
@@ -19999,7 +20761,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           status.hook = "not started";
           status.bell = "not started";
         },
-        settings: Settings13
+        settings: Settings13,
+        health: () => status.hook === "ok" || status.bell === "ok" ? {
+          ok: true,
+          text: "Working"
+        } : {
+          ok: false,
+          text: "Starting: open a server or tap the bell once"
+        }
       };
     })();
   }
@@ -20551,6 +21320,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       if (channelId && messageId) {
         yield forceUIRefresh(channelId, message);
       }
+      var fixed = ids.filter(isUserCached).length;
+      showToast(fixed === ids.length ? `Fixed ${fixed} ${fixed === 1 ? "name" : "names"}` : `Fixed ${fixed} of ${ids.length}. Try again in a moment for the rest.`, getMentionIcon());
     })();
   }
   var logger2, getAssetIDByName, ActionSheet3, ActionSheetRowModule2, Dispatcher2, RestAPI2, GatewayConnection, SelectedGuildStore2, UserStore2, UserUtils, AvatarUtils, mentionIconCache, getMentionIcon, sleep2, MENTION_REGEX, IS_COMPONENTS_V2, unpatches3, validuser_default;
@@ -20562,6 +21333,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_async_to_generator();
       init_assets2();
       init_patcher_validuser();
+      init_toasts();
       init_findInReactTree();
       init_metro();
       init_common();
@@ -20680,9 +21452,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var { metro, patcher, plugin } = vendetta;
       var { storage } = plugin;
       var { React: React32, ReactNative: ReactNative2 } = metro.common;
-      var { View: View55, Text: Text10, Pressable: Pressable11, ScrollView: ScrollView49, TextInput: TextInput6, Linking: Linking7, ActivityIndicator: ActivityIndicator3, Image: Image19 } = ReactNative2;
+      var { View: View56, Text: Text11, Pressable: Pressable12, ScrollView: ScrollView50, TextInput: TextInput6, Linking: Linking7, ActivityIndicator: ActivityIndicator3, Image: Image19 } = ReactNative2;
       var h = React32.createElement;
-      var VERSION2 = "0.1.0";
+      var VERSION2 = "1.0.0";
       var API = "https://api.groq.com/openai/v1";
       var COLORS = {
         text: "#E3E8F4",
@@ -20732,6 +21504,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return list.find((a2) => {
             if (!a2 || !a2.url) return false;
             var type = String(a2.content_type || a2.contentType || "");
+            if (type === "video/mp4" || type === "video/webm") return !(a2.size > 25 * 1024 * 1024);
             return !!a2.waveform || type.indexOf("audio/") === 0 || /\.(ogg|mp3|m4a|wav|flac|mpga)$/i.test(a2.filename || "");
           });
         };
@@ -20790,7 +21563,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           throw new Error(msg);
         });
       }
-      var Button3 = ({ label, onPress, main }) => h(Pressable11, {
+      var Button4 = ({ label, onPress, main }) => h(Pressable12, {
         onPress,
         style: {
           flex: 1,
@@ -20800,13 +21573,108 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           alignItems: "center",
           backgroundColor: main ? COLORS.accent : COLORS.btn
         }
-      }, h(Text10, {
+      }, h(Text11, {
         style: {
           color: "#FFFFFF",
           fontSize: 15,
           fontWeight: "700"
         }
       }, label));
+      var checkKey = (key) => fetch(`${API}/models`, {
+        headers: {
+          Authorization: "Bearer " + key
+        }
+      }).then((r) => r.ok ? null : explain(r.status), () => "Couldn't reach Groq. Check your internet.");
+      function pasteKey() {
+        return Promise.resolve().then(() => metro.common.clipboard.getString()).catch(() => "").then((text) => {
+          var key = (String(text || "").match(/gsk_[A-Za-z0-9]{20,}/) || [])[0];
+          if (!key) return {
+            error: "There's no Groq key on your clipboard. It starts with gsk_. Copy it on Groq's page, then tap Paste key."
+          };
+          return checkKey(key).then((error) => {
+            if (error) return {
+              error
+            };
+            storage.key = key;
+            return {
+              key
+            };
+          });
+        });
+      }
+      function KeySetup({ onDone }) {
+        var [state2, setState] = React32.useState({});
+        var paste = () => {
+          if (state2.busy) return;
+          setState({
+            busy: true
+          });
+          pasteKey().then((r) => {
+            setState(r);
+            if (r.key) onDone(r.key);
+          });
+        };
+        return h(View56, null, h(Text11, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            lineHeight: 23,
+            paddingHorizontal: 16
+          }
+        }, "You need a free key, just once:\n1. Tap Get key and sign in to Groq.\n2. Tap Create API Key, then copy it.\n3. Come back and tap Paste key."), h(View56, {
+          style: {
+            flexDirection: "row",
+            paddingHorizontal: 12,
+            paddingTop: 14
+          }
+        }, h(Button4, {
+          label: "Get key",
+          onPress: () => safe2(() => Linking7.openURL("https://console.groq.com/keys"))
+        }), h(Button4, {
+          label: state2.busy ? "Checking\u2026" : "Paste key",
+          main: true,
+          onPress: paste
+        })), state2.error ? h(Text11, {
+          style: {
+            color: COLORS.red,
+            fontSize: 14,
+            lineHeight: 20,
+            paddingHorizontal: 16,
+            paddingTop: 12
+          }
+        }, state2.error) : null, h(Text11, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 12,
+            lineHeight: 17,
+            paddingHorizontal: 16,
+            paddingTop: 12
+          }
+        }, "Your key is saved only on this phone. Tapping Transcribe sends that one message to Groq. Nothing else is sent."));
+      }
+      function SetupThenResult({ audio }) {
+        var [ready, setReady] = React32.useState(!!getKey());
+        if (ready) return h(ResultSheet, {
+          audio
+        });
+        var AS = safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+        var body = h(View56, {
+          style: {
+            paddingTop: 4,
+            paddingBottom: 28
+          }
+        }, h(KeySetup, {
+          onDone: () => setReady(true)
+        }));
+        return AS ? h(AS, null, body) : h(View56, {
+          style: {
+            backgroundColor: COLORS.box,
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            paddingTop: 12
+          }
+        }, body);
+      }
       function ResultSheet({ audio }) {
         var [english, setEnglish] = React32.useState(false);
         var [attempt, setAttempt] = React32.useState(0);
@@ -20832,21 +21700,21 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ]);
         var title = english ? "TRANSCRIPT \xB7 ENGLISH" : "TRANSCRIPT";
         var content;
-        if (state2.loading) content = h(View55, {
+        if (state2.loading) content = h(View56, {
           style: {
             padding: 28,
             alignItems: "center"
           }
         }, h(ActivityIndicator3, {
           color: COLORS.accent
-        }), h(Text10, {
+        }), h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 14,
             marginTop: 10
           }
         }, "Listening\u2026"));
-        else if (state2.error) content = h(Text10, {
+        else if (state2.error) content = h(Text11, {
           style: {
             color: COLORS.red,
             fontSize: 15,
@@ -20855,11 +21723,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 12
           }
         }, state2.error);
-        else content = h(ScrollView49, {
+        else content = h(ScrollView50, {
           style: {
             maxHeight: 340
           }
-        }, h(Text10, {
+        }, h(Text11, {
           selectable: true,
           style: {
             color: COLORS.text,
@@ -20869,11 +21737,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingVertical: 8
           }
         }, state2.text || "(No speech found in this message.)"));
-        var body = h(View55, {
+        var body = h(View56, {
           style: {
             paddingBottom: 28
           }
-        }, h(Text10, {
+        }, h(Text11, {
           style: {
             color: COLORS.sub,
             fontSize: 12,
@@ -20883,17 +21751,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingTop: 4,
             paddingBottom: 4
           }
-        }, title), content, h(View55, {
+        }, title), content, h(View56, {
           style: {
             flexDirection: "row",
             paddingHorizontal: 12,
             paddingTop: 12
           }
-        }, state2.error ? h(Button3, {
+        }, state2.error ? h(Button4, {
           label: "Try again",
           main: true,
           onPress: () => setAttempt(attempt + 1)
-        }) : null, state2.text ? h(Button3, {
+        }) : null, state2.text ? h(Button4, {
           label: "Copy",
           main: true,
           onPress: () => {
@@ -20903,12 +21771,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }, false);
             toast(ok ? "Copied" : "Couldn't copy");
           }
-        }) : null, state2.text ? h(Button3, {
+        }) : null, state2.text ? h(Button4, {
           label: english ? "Original" : "To English",
           onPress: () => setEnglish(!english)
         }) : null));
         var AS = safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
-        return AS ? h(AS, null, body) : h(View55, {
+        return AS ? h(AS, null, body) : h(View56, {
           style: {
             backgroundColor: COLORS.box,
             borderTopLeftRadius: 16,
@@ -20920,12 +21788,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function start(audio) {
         var sheets = getSheets();
         safe2(() => sheets.hideActionSheet());
-        if (!getKey()) {
-          toast("Add your free Groq key in Voice Transcriber's settings first");
-          return;
-        }
         setTimeout(() => safe2(() => sheets.openLazy(Promise.resolve({
-          default: ResultSheet
+          default: SetupThenResult
         }), SHEET_KEY, {
           audio
         })), 350);
@@ -21007,7 +21871,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function Settings13() {
         var [key, setKey] = React32.useState(getKey());
         var [check2, setCheck] = React32.useState("");
-        var p53 = (t, extra) => h(Text10, {
+        var p53 = (t, extra) => h(Text11, {
           style: Object.assign({
             color: COLORS.sub,
             fontSize: 14,
@@ -21020,13 +21884,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             return;
           }
           setCheck("Checking\u2026");
-          fetch(`${API}/models`, {
-            headers: {
-              Authorization: "Bearer " + getKey()
-            }
-          }).then((r) => setCheck(r.ok ? "\u2713 Key works. You're ready to go." : explain(r.status)), () => setCheck("Couldn't reach Groq. Check your internet."));
+          checkKey(getKey()).then((error) => setCheck(error || "\u2713 Key works. You're ready to go."));
         };
-        return h(ScrollView49, {
+        return h(ScrollView50, {
           style: {
             flex: 1
           },
@@ -21035,17 +21895,21 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             paddingBottom: 60
           },
           keyboardShouldPersistTaps: "handled"
-        }, p53("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."), h(View55, {
+        }, key ? p53("\u2713 You have a key. Long-press a voice message or a video and tap Transcribe.", {
+          color: COLORS.text
+        }) : h(View56, {
           style: {
-            flexDirection: "row",
-            marginTop: 14,
-            marginHorizontal: -4
+            marginHorizontal: -16
           }
-        }, h(Button3, {
-          label: "Get a free key",
-          main: true,
-          onPress: () => safe2(() => Linking7.openURL("https://console.groq.com/keys"))
-        })), h(TextInput6, {
+        }, h(KeySetup, {
+          onDone: (k) => {
+            setKey(k);
+            setCheck("\u2713 Key works. Now long-press a voice message and tap Transcribe.");
+          }
+        })), p53("Or type it:", {
+          marginTop: 18,
+          fontSize: 12
+        }), h(TextInput6, {
           value: key,
           placeholder: "gsk_\u2026",
           placeholderTextColor: COLORS.sub,
@@ -21058,20 +21922,20 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             setCheck("");
           },
           style: {
-            marginTop: 14,
+            marginTop: 6,
             padding: 14,
             borderRadius: 12,
             backgroundColor: COLORS.btn,
             color: COLORS.text,
             fontSize: 15
           }
-        }), h(View55, {
+        }), h(View56, {
           style: {
             flexDirection: "row",
             marginTop: 14,
             marginHorizontal: -4
           }
-        }, h(Button3, {
+        }, h(Button4, {
           label: "Test key",
           onPress: test
         })), check2 ? p53(check2, {
@@ -21104,7 +21968,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
-        settings: Settings13
+        settings: Settings13,
+        health: () => !getKey() ? {
+          ok: false,
+          text: "Needs a free key: tap Settings"
+        } : status.hook.indexOf("ok") === 0 ? {
+          ok: true,
+          text: "Working"
+        } : {
+          ok: false,
+          text: "Starting"
+        }
       };
     })();
   }
@@ -21714,7 +22588,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var selectedId = getAnimalSourceId(animal.id);
       return animal.sources.find((source) => source.id === selectedId) ?? animal.sources[0];
     };
-    return /* @__PURE__ */ jsx(ScrollView17, {
+    return /* @__PURE__ */ jsx(ScrollView18, {
       style: {
         flex: 1
       },
@@ -21760,7 +22634,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       })
     });
   }
-  var import_react18, ScrollView17, View26, AnimalSettingsPage;
+  var import_react18, ScrollView18, View27, AnimalSettingsPage;
   var init_settings7 = __esm({
     "src/plugins/animalcommands/settings.tsx"() {
       "use strict";
@@ -21772,7 +22646,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       import_react18 = __toESM(require_react());
       init_sources();
       init_storage7();
-      ({ ScrollView: ScrollView17, View: View26 } = ReactNative);
+      ({ ScrollView: ScrollView18, View: View27 } = ReactNative);
       AnimalSettingsPage = ({ animalId }) => {
         var settings3 = useAnimalCommandsSettings();
         var animal = sources.find((entry) => entry.id === animalId);
@@ -21780,7 +22654,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ensureAnimalDefaults();
         }, []);
         if (!animal) {
-          return /* @__PURE__ */ jsx(View26, {
+          return /* @__PURE__ */ jsx(View27, {
             style: {
               flex: 1,
               alignItems: "center",
@@ -21813,11 +22687,11 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             }
           });
         };
-        return /* @__PURE__ */ jsx(View26, {
+        return /* @__PURE__ */ jsx(View27, {
           style: {
             flex: 1
           },
-          children: /* @__PURE__ */ jsx(ScrollView17, {
+          children: /* @__PURE__ */ jsx(ScrollView18, {
             contentContainerStyle: {
               paddingBottom: 24
             },
@@ -23221,7 +24095,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ...res,
           props: {
             ...res.props,
-            children: /* @__PURE__ */ jsx(View27, {
+            children: /* @__PURE__ */ jsx(View28, {
               style: {
                 width: "100%",
                 height: "100%"
@@ -23239,7 +24113,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           ...res,
           props: {
             ...res.props,
-            children: /* @__PURE__ */ jsxs(View27, {
+            children: /* @__PURE__ */ jsxs(View28, {
               style: {
                 width: "100%",
                 height: "100%"
@@ -23271,7 +24145,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     return res;
   }
   function createIconElement(asset, hasNameplate) {
-    return /* @__PURE__ */ jsx(View27, {
+    return /* @__PURE__ */ jsx(View28, {
       style: {
         display: "flex",
         flexDirection: "row",
@@ -23314,7 +24188,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       onLongPress
     };
   }
-  var Image10, View27, LinearGradient, FadeOverlay, triggerHapticFeedback, HapticFeedbackTypes, getRootNavigationRef, Navigation, ForLaterModalModule;
+  var Image10, View28, LinearGradient, FadeOverlay, triggerHapticFeedback, HapticFeedbackTypes, getRootNavigationRef, Navigation, ForLaterModalModule;
   var init_shared2 = __esm({
     "src/plugins/betteryoubar/patches/shared.tsx"() {
       "use strict";
@@ -23326,7 +24200,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_common();
       init_wrappers();
       init_storage11();
-      ({ Image: Image10, View: View27 } = ReactNative);
+      ({ Image: Image10, View: View28 } = ReactNative);
       LinearGradient = findByName("LinearGradient");
       FadeOverlay = ({ color: color2 }) => /* @__PURE__ */ jsx(LinearGradient, {
         pointerEvents: "none",
@@ -23506,7 +24380,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var { avatarSize } = args[0] || {};
           var leftOffset = avatarSize ?? 60;
           var bgColor = resolveSemanticColor(semanticColors.MOBILE_FLOATINGBAR_BACKGROUND ?? semanticColors.MOBILE_FLOATINGBAR_BACKGROUND_NAMEPLATE ?? semanticColors.BACKGROUND_TERTIARY);
-          return /* @__PURE__ */ jsxs(View28, {
+          return /* @__PURE__ */ jsxs(View29, {
             style: {
               position: "absolute",
               top: 0,
@@ -23517,7 +24391,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             pointerEvents: "none",
             children: [
               res,
-              /* @__PURE__ */ jsxs(View28, {
+              /* @__PURE__ */ jsxs(View29, {
                 style: {
                   position: "absolute",
                   top: 0,
@@ -23585,7 +24459,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
     }
     return patches34;
   }
-  var Image11, View28;
+  var Image11, View29;
   var init_future = __esm({
     "src/plugins/betteryoubar/patches/future.tsx"() {
       "use strict";
@@ -23598,7 +24472,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       init_common();
       init_storage11();
       init_shared2();
-      ({ Image: Image11, View: View28 } = ReactNative);
+      ({ Image: Image11, View: View29 } = ReactNative);
     }
   });
 
@@ -25535,7 +26409,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         justifyContent: "center",
         overflow: settings3.collapseWhileTyping ? "hidden" : "visible"
       },
-      children: /* @__PURE__ */ jsx(Pressable4, {
+      children: /* @__PURE__ */ jsx(Pressable5, {
         onPress: handlePress,
         onLongPress: handleLongPress,
         children: Avatar2 && /* @__PURE__ */ jsx(Avatar2, {
@@ -25548,7 +26422,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, textListeners, wrapped, sendBtnRef, Pressable4, View29, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches6, chatboxavatar_default;
+  var import_react23, Flux2, ChatInputActions2, ChatInputSendButton2, hasText, textListeners, wrapped, sendBtnRef, Pressable5, View30, Animated, avatarCollapse, Avatar2, SelfPresenceStore, showUserProfileActionSheet4, ProfileNavigation, showYouAccountActionSheetByProp, unpatches6, chatboxavatar_default;
   var init_chatboxavatar = __esm({
     "src/plugins/chatboxavatar/index.tsx"() {
       "use strict";
@@ -25571,7 +26445,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       hasText = false;
       textListeners = /* @__PURE__ */ new Set();
       wrapped = /* @__PURE__ */ new WeakSet();
-      ({ Pressable: Pressable4, View: View29, Animated } = ReactNative);
+      ({ Pressable: Pressable5, View: View30, Animated } = ReactNative);
       avatarCollapse = new Animated.Value(0);
       Avatar2 = findByPropsLazy("default", "AvatarSizes", "getStatusSize")?.default;
       SelfPresenceStore = findByStoreName("SelfPresenceStore");
@@ -25619,7 +26493,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return _async_to_generator(function* () {
             if (!ChatInputActions2?.type || !ChatInputSendButton2?.type) return;
             unpatches6.push(after22("render", ChatInputActions2.type, (args, ret) => {
-              return /* @__PURE__ */ import_react23.default.createElement(View29, {
+              return /* @__PURE__ */ import_react23.default.createElement(View30, {
                 style: {
                   flexDirection: "row",
                   alignItems: "center"
@@ -26335,7 +27209,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     default: () => dashless_default,
     traverseAndModify: () => traverseAndModify
   });
-  var View32, patches14, dashless_default, looksLikeName, traverseAndModify;
+  var View33, patches14, dashless_default, looksLikeName, traverseAndModify;
   var init_dashless = __esm({
     "src/plugins/dashless/index.ts"() {
       "use strict";
@@ -26345,7 +27219,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_wrappers();
       init_plugins3();
       init_Developers();
-      ({ View: View32 } = findByProps("View", "Text"));
+      ({ View: View33 } = findByProps("View", "Text"));
       patches14 = [];
       dashless_default = definePlugin({
         name: "Dashless",
@@ -26356,7 +27230,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         id: "dashless",
         version: "1.0.0",
         eagerStart() {
-          patches14.push(after25("render", View32.prototype || View32, (_2, res) => {
+          patches14.push(after25("render", View33.prototype || View33, (_2, res) => {
             var next = traverseAndModify(res);
             return next === res ? void 0 : next;
           }));
@@ -27781,12 +28655,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       onPress: onPress ? (...args) => hapticFeedbackWrapper(onPress, ...args) : void 0,
       onLongPress: onLongPress ? (...args) => hapticFeedbackWrapper(onLongPress, ...args) : void 0,
       disabled,
-      children: /* @__PURE__ */ jsx(View35, {
+      children: /* @__PURE__ */ jsx(View36, {
         style: [
           styles5.container,
           selected ? styles5.selected : null
         ],
-        children: /* @__PURE__ */ jsx(View35, {
+        children: /* @__PURE__ */ jsx(View36, {
           style: [
             styles5.inner,
             (disabled || lookDisabled) && styles5.disabled
@@ -27796,7 +28670,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var View35, TouchableOpacity2, triggerHapticFeedback2, HapticFeedbackTypes2, useStyles9, hapticFeedbackWrapper;
+  var View36, TouchableOpacity2, triggerHapticFeedback2, HapticFeedbackTypes2, useStyles9, hapticFeedbackWrapper;
   var init_Card = __esm({
     "src/plugins/decor/ui/components/Card.tsx"() {
       "use strict";
@@ -27807,7 +28681,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_styles();
       init_metro();
       init_common();
-      ({ View: View35, TouchableOpacity: TouchableOpacity2 } = ReactNative);
+      ({ View: View36, TouchableOpacity: TouchableOpacity2 } = ReactNative);
       ({ triggerHapticFeedback: triggerHapticFeedback2, HapticFeedbackTypes: HapticFeedbackTypes2 } = findByProps("triggerHapticFeedback"));
       useStyles9 = createStyles((_2) => ({
         container: {
@@ -27881,14 +28755,14 @@ ${pendingInsertLink}` : pendingInsertLink;
     var select = useCurrentUserDecorationsStore((state2) => state2.select);
     var navigation2 = NavigationNative.useNavigation();
     var styles5 = useStyles10();
-    return /* @__PURE__ */ jsxs(View36, {
+    return /* @__PURE__ */ jsxs(View37, {
       children: [
-        /* @__PURE__ */ jsxs(View36, {
+        /* @__PURE__ */ jsxs(View37, {
           children: [
             /* @__PURE__ */ jsx(FormTitle, {
               title: preset.name
             }),
-            preset.description && /* @__PURE__ */ jsx(Text5, {
+            preset.description && /* @__PURE__ */ jsx(Text6, {
               style: [
                 TextStyleSheet2["text-sm/medium"],
                 {
@@ -27911,7 +28785,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               navigation2.pop();
             }
           }),
-          ItemSeparatorComponent: () => /* @__PURE__ */ jsx(View36, {
+          ItemSeparatorComponent: () => /* @__PURE__ */ jsx(View37, {
             style: {
               width: 4
             }
@@ -27925,7 +28799,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var FormTitle, View36, FlatList2, Image14, TextStyleSheet2, Text5, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils2, defaultAvatars;
+  var FormTitle, View37, FlatList2, Image14, TextStyleSheet2, Text6, SummarizedIconRow, OverflowCircle, Avatar3, useStyles10, UserUtils2, defaultAvatars;
   var init_Preset = __esm({
     "src/plugins/decor/ui/components/Preset.tsx"() {
       "use strict";
@@ -27941,8 +28815,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_CurrentUserDecorationsStore();
       init_DecorationCard();
       ({ FormTitle } = Forms);
-      ({ View: View36, FlatList: FlatList2, Image: Image14 } = ReactNative);
-      ({ TextStyleSheet: TextStyleSheet2, Text: Text5 } = findByProps("TextStyleSheet"));
+      ({ View: View37, FlatList: FlatList2, Image: Image14 } = ReactNative);
+      ({ TextStyleSheet: TextStyleSheet2, Text: Text6 } = findByProps("TextStyleSheet"));
       ({ default: SummarizedIconRow, OverflowCircle } = findByName("SummarizedIconRow", false));
       ({ type: Avatar3 } = findByProps("AvatarSizes"));
       useStyles10 = createStyles((_2) => ({
@@ -28028,7 +28902,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       source: findAssetId2("ic_warning_24px"),
       variant: "danger"
     }) : void 0;
-    return /* @__PURE__ */ jsxs(View38, {
+    return /* @__PURE__ */ jsxs(View39, {
       style: {
         gap: 24
       },
@@ -28036,14 +28910,14 @@ ${pendingInsertLink}` : pendingInsertLink;
         /* @__PURE__ */ jsx(AvatarDecorationPreviews, {
           pendingAvatarDecoration: selectedDecoration ? discordifyDecoration_default(selectedDecoration) : null
         }),
-        selectedDecoration && /* @__PURE__ */ jsxs(View38, {
+        selectedDecoration && /* @__PURE__ */ jsxs(View39, {
           style: styles5.selectedMetaContainer,
           children: [
-            /* @__PURE__ */ jsx(Text6, {
+            /* @__PURE__ */ jsx(Text7, {
               style: TextStyleSheet3["text-lg/semibold"],
               children: selectedDecoration.alt
             }),
-            decorPreset && /* @__PURE__ */ jsxs(Text6, {
+            decorPreset && /* @__PURE__ */ jsxs(Text7, {
               style: [
                 TextStyleSheet3.eyebrow,
                 styles5.presetLabel
@@ -28054,11 +28928,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 " Preset"
               ]
             }),
-            /* @__PURE__ */ jsxs(Text6, {
+            /* @__PURE__ */ jsxs(Text7, {
               style: TextStyleSheet3["text-md/normal"],
               children: [
                 "Created by ",
-                /* @__PURE__ */ jsx(Pressable6, {
+                /* @__PURE__ */ jsx(Pressable7, {
                   onPress: () => UserStore.getUser(selectedDecoration.authorId) ? showUserProfile({
                     userId: selectedDecoration.authorId
                   }) : UserUtils3.getUser(selectedDecoration.authorId).then(() => showUserProfile({
@@ -28083,7 +28957,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }),
               disabled: isDisabled,
               onPress: () => selectDecoration(isSelected ? null : decoration),
-              trailing: isSelected ? () => /* @__PURE__ */ jsx(Text6, {
+              trailing: isSelected ? () => /* @__PURE__ */ jsx(Text7, {
                 style: [
                   TextStyleSheet3["text-sm/normal"],
                   {
@@ -28106,7 +28980,7 @@ ${pendingInsertLink}` : pendingInsertLink;
               }),
               disabled: isDisabled || !selectedDecoration,
               onPress: () => selectDecoration(null),
-              trailing: !selectedDecoration ? () => /* @__PURE__ */ jsx(Text6, {
+              trailing: !selectedDecoration ? () => /* @__PURE__ */ jsx(Text7, {
                 style: [
                   TextStyleSheet3["text-sm/normal"],
                   {
@@ -28149,7 +29023,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       ]
     });
   }
-  var View38, ActivityIndicator2, Pressable6, TextStyleSheet3, Text6, Parser2, showUserProfile, UserUtils3, useStyles11;
+  var View39, ActivityIndicator2, Pressable7, TextStyleSheet3, Text7, Parser2, showUserProfile, UserUtils3, useStyles11;
   var init_DecorationPicker = __esm({
     "src/plugins/decor/ui/components/DecorationPicker.tsx"() {
       "use strict";
@@ -28170,8 +29044,8 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_CreateDecoration();
       init_Presets();
       init_AvatarDecorationPreviews();
-      ({ View: View38, ActivityIndicator: ActivityIndicator2, Pressable: Pressable6 } = ReactNative);
-      ({ TextStyleSheet: TextStyleSheet3, Text: Text6 } = findByProps("TextStyleSheet"));
+      ({ View: View39, ActivityIndicator: ActivityIndicator2, Pressable: Pressable7 } = ReactNative);
+      ({ TextStyleSheet: TextStyleSheet3, Text: Text7 } = findByProps("TextStyleSheet"));
       Parser2 = findByProps("parse", "parseToAST");
       ({ showUserProfile } = findByProps("showUserProfile"));
       UserUtils3 = findByProps("getUser", "fetchCurrentUser");
@@ -30099,9 +30973,9 @@ ${pendingInsertLink}` : pendingInsertLink;
             }
           });
           var PressableModule = findByDisplayName("Pressable", false) ?? findByDisplayName("Pressable");
-          var Pressable11 = PressableModule?.default ?? PressableModule;
-          if (!Pressable11) return;
-          var target = Pressable11.type ? Pressable11 : Pressable11.default ?? Pressable11;
+          var Pressable12 = PressableModule?.default ?? PressableModule;
+          if (!Pressable12) return;
+          var target = Pressable12.type ? Pressable12 : Pressable12.default ?? Pressable12;
           unpatch2 = before32("type", target, (args) => {
             if (!args || !args[0]) return;
             var [props] = args;
@@ -33844,7 +34718,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   });
 
   // src/plugins/multiscrobbler/ui/pages/pages/components/TableComponents.tsx
-  var ScrollView34, Card7, TableRowGroup8, TableSwitchRow7, TableCheckboxRow2, TableRadioRow4, TableRadioGroup4, Stack8, TableRow3, TextInput3;
+  var ScrollView35, Card7, TableRowGroup8, TableSwitchRow7, TableCheckboxRow2, TableRadioRow4, TableRadioGroup4, Stack8, TableRow3, TextInput3;
   var init_TableComponents = __esm({
     "src/plugins/multiscrobbler/ui/pages/pages/components/TableComponents.tsx"() {
       "use strict";
@@ -33852,7 +34726,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_promiseAllSettled();
       init_SliderRow();
       init_metro();
-      ({ ScrollView: ScrollView34 } = findByProps("ScrollView"));
+      ({ ScrollView: ScrollView35 } = findByProps("ScrollView"));
       ({ Card: Card7, TableRowGroup: TableRowGroup8, TableSwitchRow: TableSwitchRow7, TableCheckboxRow: TableCheckboxRow2, TableRadioRow: TableRadioRow4, TableRadioGroup: TableRadioGroup4, Stack: Stack8, TableRow: TableRow3 } = findByProps("Card", "TableSwitchRow", "TableCheckboxRow", "TableRowGroup", "Stack", "TableRow", "TableRadioRow", "TableRadioGroup"));
       ({ TextInput: TextInput3 } = findByProps("TextInput"));
     }
@@ -33862,7 +34736,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   function DisplaySettingsPage() {
     var settings3 = useMultiScrobblerSettings();
     var isLibreFm = settings3.service === "librefm";
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -33980,7 +34854,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       showToast("App removed from ignore list", findAssetId2("Check"));
       triggerImmediateUpdate();
     };
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34089,7 +34963,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34176,7 +35050,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34263,7 +35137,7 @@ ${pendingInsertLink}` : pendingInsertLink;
         showToast("\u274C Connection error", findAssetId2("XIcon"));
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34338,7 +35212,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   // src/plugins/multiscrobbler/ui/pages/pages/LoggingSettingsPage.tsx
   function LoggingSettingsPage() {
     var settings3 = useMultiScrobblerSettings();
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34836,7 +35710,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!settings3.listeningTo) return;
       setStorage("showTimestamp", !settings3.showTimestamp);
     };
-    return /* @__PURE__ */ jsxs(ScrollView34, {
+    return /* @__PURE__ */ jsxs(ScrollView35, {
       style: {
         flex: 1
       },
@@ -34928,7 +35802,7 @@ ${pendingInsertLink}` : pendingInsertLink;
           return "\u2753 Unknown";
       }
     };
-    return /* @__PURE__ */ jsx(ScrollView34, {
+    return /* @__PURE__ */ jsx(ScrollView35, {
       style: {
         flex: 1
       },
@@ -36650,7 +37524,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       if (!image) return res;
       var url2 = typeof image === "number" ? `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(user.id) >> 22n) % 6}.png` : image?.replace(".webp", ".png");
       delete res.props.style;
-      return React.createElement(Pressable8, {
+      return React.createElement(Pressable9, {
         onPress: ({ nativeEvent }) => guildSpecific ? openModal(guildSpecific, nativeEvent) : openModal(url2, nativeEvent),
         onLongPress: ({ nativeEvent }) => openModal(url2, nativeEvent),
         style
@@ -36662,12 +37536,12 @@ ${pendingInsertLink}` : pendingInsertLink;
       var bannerSource = bannerHeight?.bannerSource;
       if (typeof bannerSource?.uri !== "string" || !res) return res;
       var url2 = `${bannerSource.uri.split("?")[0]}?size=4096`;
-      return React.createElement(Pressable8, {
+      return React.createElement(Pressable9, {
         onPress: ({ nativeEvent }) => openModal(url2, nativeEvent)
       }, res);
     });
   }
-  var Pressable8, ProfileBanner, HeaderAvatar, openMediaModal, hideActionSheet7, getChannelId, getGuildId2;
+  var Pressable9, ProfileBanner, HeaderAvatar, openMediaModal, hideActionSheet7, getChannelId, getGuildId2;
   var init_picturelinks = __esm({
     "src/plugins/picturelinks/patches/picturelinks.ts"() {
       "use strict";
@@ -36678,7 +37552,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_metro();
       init_common();
       init_stores();
-      ({ Pressable: Pressable8 } = findByProps("Button", "Text", "View"));
+      ({ Pressable: Pressable9 } = findByProps("Button", "Text", "View"));
       ProfileBanner = findByName("ProfileBanner", false);
       HeaderAvatar = findByFilePath("modules/profile_customization/native/HeaderAvatar.tsx").default;
       ({ openMediaModal } = findByProps("openMediaModal"));
@@ -36894,7 +37768,7 @@ ${pendingInsertLink}` : pendingInsertLink;
     var iconSize = props.iconSize ?? 16;
     var path = IconPaths[platform];
     if (!Svg || !path) return null;
-    return /* @__PURE__ */ jsx(View47, {
+    return /* @__PURE__ */ jsx(View48, {
       children: /* @__PURE__ */ jsx(Svg, {
         width: iconSize,
         height: iconSize,
@@ -36906,7 +37780,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       })
     });
   }
-  var View47, Svg, Path, IconPaths;
+  var View48, Svg, Path, IconPaths;
   var init_StatusIcon = __esm({
     "src/plugins/platformindicators/StatusIcon.tsx"() {
       "use strict";
@@ -36915,7 +37789,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_jsxRuntime();
       init_metro();
       init_common();
-      ({ View: View47 } = ReactNative);
+      ({ View: View48 } = ReactNative);
       Svg = findByName("Svg", false)?.default;
       Path = findByName("Svg", false)?.Path;
       IconPaths = {
@@ -36991,7 +37865,7 @@ ${pendingInsertLink}` : pendingInsertLink;
   __export(platformindicators_exports, {
     default: () => platformindicators_default
   });
-  var View48, Text8, unpatches9, patchedHeaders, platformindicators_default;
+  var View49, Text9, unpatches9, patchedHeaders, platformindicators_default;
   var init_platformindicators = __esm({
     "src/plugins/platformindicators/index.tsx"() {
       "use strict";
@@ -37011,7 +37885,7 @@ ${pendingInsertLink}` : pendingInsertLink;
       init_settings26();
       init_StatusIcons();
       init_storage28();
-      ({ View: View48, Text: Text8 } = ReactNative);
+      ({ View: View49, Text: Text9 } = ReactNative);
       unpatches9 = [];
       patchedHeaders = /* @__PURE__ */ new WeakSet();
       platformindicators_default = definePlugin({
@@ -37046,7 +37920,7 @@ ${pendingInsertLink}` : pendingInsertLink;
                         unpatchTV2HdrV2();
                         if (!findInReactTree(res3, (c2) => c2.key === "DMTabsV2Header-v2")) {
                           res3.props.children[0].props.children.push(/* @__PURE__ */ jsx(PresenceUpdatedContainer_default, {
-                            children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
+                            children: debugLabels ? /* @__PURE__ */ jsx(Text9, {
                               children: "DTV2H-v2"
                             }) : /* @__PURE__ */ jsx(StatusIcons, {
                               userId
@@ -37057,13 +37931,13 @@ ${pendingInsertLink}` : pendingInsertLink;
                     } else {
                       var arrowId = findAssetId2("arrow-right");
                       var container1 = findInReactTree(dmTopBar, (m2) => m2.props?.children[1]?.props?.source === arrowId);
-                      container1?.props?.children?.push(/* @__PURE__ */ jsx(View48, {
+                      container1?.props?.children?.push(/* @__PURE__ */ jsx(View49, {
                         style: {
                           flexDirection: "row",
                           justifyContent: "center",
                           alignContent: "flex-start"
                         },
-                        children: /* @__PURE__ */ jsx(View48, {
+                        children: /* @__PURE__ */ jsx(View49, {
                           style: {
                             flexDirection: "row"
                           }
@@ -37128,11 +38002,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 if (!statusIconsView) {
                   var row = findInReactTree(res, (c2) => c2.props?.style?.flexDirection === "row");
                   if (row) {
-                    row.props.children.splice(2, 0, /* @__PURE__ */ jsx(View48, {
+                    row.props.children.splice(2, 0, /* @__PURE__ */ jsx(View49, {
                       style: {
                         flexDirection: "row"
                       },
-                      children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
+                      children: debugLabels ? /* @__PURE__ */ jsx(Text9, {
                         children: "GMRSIV"
                       }) : /* @__PURE__ */ jsx(StatusIcons, {
                         userId: user.id
@@ -37148,18 +38022,18 @@ ${pendingInsertLink}` : pendingInsertLink;
               if (!platformIndicatorSettings.userList) return;
               var modifiedStatusIcons = findInReactTree(res?.props?.label, (c2) => c2.key === "TabsV2MemberListStatusIconsView");
               if (!modifiedStatusIcons) {
-                res.props.label = /* @__PURE__ */ jsxs(View48, {
+                res.props.label = /* @__PURE__ */ jsxs(View49, {
                   style: {
                     flexDirection: "row",
                     alignItems: "center"
                   },
                   children: [
                     res.props.label,
-                    /* @__PURE__ */ jsx(View48, {
+                    /* @__PURE__ */ jsx(View49, {
                       style: {
                         flexDirection: "row"
                       },
-                      children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
+                      children: debugLabels ? /* @__PURE__ */ jsx(Text9, {
                         children: "TV2MLSIV"
                       }) : /* @__PURE__ */ jsx(StatusIcons, {
                         userId: user.id
@@ -37185,11 +38059,11 @@ ${pendingInsertLink}` : pendingInsertLink;
                 var userId = channel.recipients[0];
                 var textContainer = findInReactTree(res, (m2) => m2.props?.children?.[0]?.props?.variant === "redesign/channel-title/semibold");
                 if (textContainer) {
-                  textContainer.props.children.push(/* @__PURE__ */ jsx(View48, {
+                  textContainer.props.children.push(/* @__PURE__ */ jsx(View49, {
                     style: {
                       flexDirection: "row"
                     },
-                    children: debugLabels ? /* @__PURE__ */ jsx(Text8, {
+                    children: debugLabels ? /* @__PURE__ */ jsx(Text9, {
                       children: "TV2RDMLI"
                     }) : /* @__PURE__ */ jsx(StatusIcons, {
                       userId
@@ -38713,7 +39587,7 @@ render().catch(error => {
   });
 
   // src/plugins/reviewdb/lib/redesign.ts
-  var rain, NotFound, findProp2, findPropPolyfill, TextInput5, Button2;
+  var rain, NotFound, findProp2, findPropPolyfill, TextInput5, Button3;
   var init_redesign2 = __esm({
     "src/plugins/reviewdb/lib/redesign.ts"() {
       "use strict";
@@ -38735,7 +39609,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       findProp2 = (...props) => findByProps(...props)?.[props[0]];
       findPropPolyfill = (isFunction, ...props) => findProp2(...props) ?? NotFound(props[0], isFunction);
       TextInput5 = findPropPolyfill(false, "TextInput");
-      Button2 = findPropPolyfill(false, "Button");
+      Button3 = findPropPolyfill(false, "Button");
     }
   });
 
@@ -38760,7 +39634,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             value: reviewText,
             onChange: (i) => setReviewText(i)
           }),
-          /* @__PURE__ */ jsx(Button2, {
+          /* @__PURE__ */ jsx(Button3, {
             size: "sm",
             style: {
               ...styles5.sendButton,
@@ -41073,7 +41947,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var { useNavigatorBackPressHandler } = findByProps("useNavigatorBackPressHandler");
     var { Gesture, GestureDetector } = findByProps("Gesture", "GestureDetector");
     var { AnimatedView, AnimatedPressable, useDrawerMotion, usePageMotion, useFolderPageMotion, useFolderOverlayMotion } = createDrawerMotion(Gesture);
-    var { Image: Image19, Pressable: Pressable11, ScrollView: ScrollView49, Text: Text10, View: View55, TextInput: TextInput6 } = Native;
+    var { Image: Image19, Pressable: Pressable12, ScrollView: ScrollView50, Text: Text11, View: View56, TextInput: TextInput6 } = Native;
     var { DragTarget, usePreview } = createDragMotion({
       Gesture,
       GestureDetector
@@ -41081,7 +41955,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var DrawerCell = /* @__PURE__ */ (0, import_react43.memo)((props) => props.render.current(props));
     function Badge({ state: state2, compact }) {
       var styles5 = useStyles15();
-      if (state2.mentionCount) return /* @__PURE__ */ jsx(View55, {
+      if (state2.mentionCount) return /* @__PURE__ */ jsx(View56, {
         style: [
           styles5.mentionBadge,
           {
@@ -41091,7 +41965,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             right: compact ? -4 : -5
           }
         ],
-        children: /* @__PURE__ */ jsx(Text10, {
+        children: /* @__PURE__ */ jsx(Text11, {
           style: {
             color: rawColors.WHITE,
             fontSize: compact ? 9 : 10,
@@ -41100,7 +41974,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           children: state2.mentionCount > 99 ? "99+" : state2.mentionCount
         })
       });
-      return state2.unread ? /* @__PURE__ */ jsx(View55, {
+      return state2.unread ? /* @__PURE__ */ jsx(View56, {
         style: [
           styles5.unreadBadge,
           {
@@ -41133,7 +42007,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var radius = !item.kind ? size / 2 : size >= 44 ? 16 : folder ? 9 : Math.max(5, Math.round(size * 0.28));
       var fill = item.kind === "guild" ? rawColors.BRAND_500 : background;
       if (folder) fill = item.color === void 0 ? folderBackground : `#${item.color.toString(16).padStart(6, "0")}`;
-      return /* @__PURE__ */ jsxs(View55, {
+      return /* @__PURE__ */ jsxs(View56, {
         style: {
           ...CENTER,
           position: "relative",
@@ -41143,7 +42017,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           backgroundColor: uri ? void 0 : fill
         },
         children: [
-          folder ? item.children.slice(0, 4).map((guild, index) => /* @__PURE__ */ jsx(View55, {
+          folder ? item.children.slice(0, 4).map((guild, index) => /* @__PURE__ */ jsx(View56, {
             style: {
               [index % 2 ? "right" : "left"]: 6,
               [index < 2 ? "top" : "bottom"]: 6,
@@ -41179,7 +42053,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 }
               })
             ]
-          }) : /* @__PURE__ */ jsx(Text10, {
+          }) : /* @__PURE__ */ jsx(Text11, {
             numberOfLines: 1,
             style: {
               color: item.kind ? rawColors.WHITE : foreground,
@@ -41188,7 +42062,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             },
             children: initials(item.name)
           }),
-          selected ? /* @__PURE__ */ jsx(View55, {
+          selected ? /* @__PURE__ */ jsx(View56, {
             pointerEvents: "none",
             style: [
               styles5.compactSelection,
@@ -41221,7 +42095,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         compact: !!compactSize,
         selected: !!compactSize && selected
       });
-      if (compactSize) return /* @__PURE__ */ jsx(Pressable11, {
+      if (compactSize) return /* @__PURE__ */ jsx(Pressable12, {
         ...menu,
         accessibilityRole: "button",
         onPress,
@@ -41241,7 +42115,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var highlighted = selected || merging;
       var content = /* @__PURE__ */ jsxs(Fragment, {
         children: [
-          list || previewWidth ? artwork : /* @__PURE__ */ jsx(View55, {
+          list || previewWidth ? artwork : /* @__PURE__ */ jsx(View56, {
             style: [
               styles5.selectionRing,
               {
@@ -41251,7 +42125,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             ],
             children: artwork
           }),
-          /* @__PURE__ */ jsx(Text10, {
+          /* @__PURE__ */ jsx(Text11, {
             ellipsizeMode: list ? void 0 : "tail",
             numberOfLines: 1,
             style: [
@@ -41276,7 +42150,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }) : null
         ]
       });
-      if (previewWidth) return /* @__PURE__ */ jsx(View55, {
+      if (previewWidth) return /* @__PURE__ */ jsx(View56, {
         style: [
           styles5.previewFrame,
           list ? [
@@ -41288,7 +42162,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         ],
         children: content
       });
-      return /* @__PURE__ */ jsx(Pressable11, {
+      return /* @__PURE__ */ jsx(Pressable12, {
         ref: menu?.ref,
         accessibilityActions: menu?.accessibilityActions,
         onAccessibilityAction: menu?.onAccessibilityAction,
@@ -41322,7 +42196,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var styles5 = useStyles15();
       var TEXT_DEFAULT = useToken(semanticColors.TEXT_DEFAULT);
       var [editing, setEditing] = (0, import_react43.useState)("idle");
-      if (editing !== "idle") return /* @__PURE__ */ jsxs(View55, {
+      if (editing !== "idle") return /* @__PURE__ */ jsxs(View56, {
         style,
         children: [
           /* @__PURE__ */ jsx(TextInput6, {
@@ -41342,7 +42216,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               }
             }
           }),
-          editing === "error" ? /* @__PURE__ */ jsx(Text10, {
+          editing === "error" ? /* @__PURE__ */ jsx(Text11, {
             style: {
               color: TEXT_DEFAULT,
               fontSize: 12
@@ -41351,12 +42225,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }) : null
         ]
       });
-      return /* @__PURE__ */ jsx(Pressable11, {
+      return /* @__PURE__ */ jsx(Pressable12, {
         accessibilityRole: "button",
         accessibilityLabel: `Rename folder: ${folder.name ?? "Folder"}`,
         onPress: () => setEditing("editing"),
         style,
-        children: /* @__PURE__ */ jsx(Text10, {
+        children: /* @__PURE__ */ jsx(Text11, {
           numberOfLines: 1,
           style: styles5.folderTitle,
           children: folder.name || "Folder"
@@ -41368,10 +42242,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var background = useToken(semanticColors.BACKGROUND_SECONDARY_ALT);
       var foreground = useToken(semanticColors.TEXT_DEFAULT);
       var muted = useToken(semanticColors.TEXT_MUTED);
-      return /* @__PURE__ */ jsx(View55, {
+      return /* @__PURE__ */ jsx(View56, {
         accessibilityRole: "tablist",
         style: filter ? styles5.filterTabs : styles5.viewTabs,
-        children: options.map(([id, label, accessibilityLabel = label]) => /* @__PURE__ */ jsx(Pressable11, {
+        children: options.map(([id, label, accessibilityLabel = label]) => /* @__PURE__ */ jsx(Pressable12, {
           accessibilityLabel,
           accessibilityRole: "tab",
           accessibilityState: {
@@ -41384,7 +42258,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               backgroundColor: value === id ? background : "transparent"
             }
           ],
-          children: /* @__PURE__ */ jsx(Text10, {
+          children: /* @__PURE__ */ jsx(Text11, {
             numberOfLines: filter ? void 0 : 1,
             style: {
               color: value === id ? foreground : muted,
@@ -41596,7 +42470,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               }
             ],
             children: [
-              /* @__PURE__ */ jsx(ScrollView49, {
+              /* @__PURE__ */ jsx(ScrollView50, {
                 horizontal: true,
                 pagingEnabled: true,
                 ref: folderPager,
@@ -41606,7 +42480,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                   width: folderSize
                 },
                 onMomentumScrollEnd: (event) => setFolderPage(clamp(Math.round(event.nativeEvent.contentOffset.x / folderSize), 0, Math.max(0, pages.length - 1))),
-                children: pages.map((page, pageIndex) => /* @__PURE__ */ jsx(View55, {
+                children: pages.map((page, pageIndex) => /* @__PURE__ */ jsx(View56, {
                   style: [
                     styles5.folderPage,
                     {
@@ -41621,10 +42495,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 folder,
                 style: styles5.folderHeading
               }, folder.id),
-              pages.length > 1 ? /* @__PURE__ */ jsx(View55, {
+              pages.length > 1 ? /* @__PURE__ */ jsx(View56, {
                 pointerEvents: "box-none",
                 style: styles5.pageDots,
-                children: pages.map((_page, index) => /* @__PURE__ */ jsx(Pressable11, {
+                children: pages.map((_page, index) => /* @__PURE__ */ jsx(Pressable12, {
                   accessibilityRole: "button",
                   accessibilityLabel: `Folder page ${index + 1}`,
                   accessibilityState: {
@@ -41841,7 +42715,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           accessibilityElementsHidden: page !== view,
           importantForAccessibility: page === view ? "auto" : "no-hide-descendants",
           children: [
-            /* @__PURE__ */ jsxs(View55, {
+            /* @__PURE__ */ jsxs(View56, {
               style: styles5.searchRow,
               children: [
                 /* @__PURE__ */ jsx(TextInput6, {
@@ -41876,7 +42750,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 })
               ]
             }),
-            /* @__PURE__ */ jsx(View55, {
+            /* @__PURE__ */ jsx(View56, {
               style: {
                 flex: 1
               },
@@ -41895,9 +42769,9 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                   children: /* @__PURE__ */ jsx(FlashList, {
                     data: items,
                     numColumns: columns,
-                    ListEmptyComponent: /* @__PURE__ */ jsx(View55, {
+                    ListEmptyComponent: /* @__PURE__ */ jsx(View56, {
                       style: styles5.emptyContainer,
-                      children: /* @__PURE__ */ jsx(Text10, {
+                      children: /* @__PURE__ */ jsx(Text11, {
                         style: styles5.emptyText,
                         children: query.trim() ? `No ${viewLabel} match your search` : filter === "unread" ? "You're all caught up" : `No ${viewLabel} to show`
                       })
@@ -41917,7 +42791,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                       var atTop = contentOffset.y <= 0;
                       setListAtTop((previous) => previous === atTop ? previous : atTop);
                     },
-                    renderItem: ({ item, index }) => /* @__PURE__ */ jsx(View55, {
+                    renderItem: ({ item, index }) => /* @__PURE__ */ jsx(View56, {
                       style: {
                         marginLeft: index % columns * columnOffset,
                         width: grid ? ITEM_WIDTH : "100%",
@@ -41938,7 +42812,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           ]
         }, page);
       };
-      return signal.aborted ? null : /* @__PURE__ */ jsxs(View55, {
+      return signal.aborted ? null : /* @__PURE__ */ jsxs(View56, {
         onLayout: ({ nativeEvent: { layout } }) => {
           if (layout.width > 0 && layout.height > 0) setViewport(layout);
           if (layout.width > 0) onWidthChange(layout.width);
@@ -41957,7 +42831,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             backdropStyle: folderMotion.backdropStyle,
             panelStyle: folderMotion.panelStyle
           }, overlayFolder.id),
-          /* @__PURE__ */ jsx(View55, {
+          /* @__PURE__ */ jsx(View56, {
             pointerEvents: "box-none",
             style: {
               position: "absolute",
@@ -41984,13 +42858,13 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                   },
                   resize.panelStyle
                 ],
-                children: /* @__PURE__ */ jsxs(View55, {
+                children: /* @__PURE__ */ jsxs(View56, {
                   style: {
                     height: drawerHeight,
                     overflow: "hidden"
                   },
                   children: [
-                    /* @__PURE__ */ jsx(Pressable11, {
+                    /* @__PURE__ */ jsx(Pressable12, {
                       accessibilityRole: "button",
                       accessibilityState: {
                         expanded
@@ -42011,7 +42885,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                       onAccessibilityAction: () => setDrawerOpen(!expanded),
                       onPress: () => setDrawerOpen(!expanded),
                       style: styles5.handle,
-                      children: /* @__PURE__ */ jsx(View55, {
+                      children: /* @__PURE__ */ jsx(View56, {
                         style: styles5.handleBar
                       })
                     }),
@@ -42023,7 +42897,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                         styles5.compactFace,
                         resize.compactStyle
                       ],
-                      children: /* @__PURE__ */ jsxs(View55, {
+                      children: /* @__PURE__ */ jsxs(View56, {
                         style: [
                           styles5.dockRow,
                           {
@@ -42035,7 +42909,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                             length: dockSpecs.itemCountNoExtras
                           }, (_2, index) => {
                             var node = data2.nodes[index];
-                            if (!node || node.kind === "folder" && !node.children.length) return /* @__PURE__ */ jsx(View55, {
+                            if (!node || node.kind === "folder" && !node.children.length) return /* @__PURE__ */ jsx(View56, {
                               accessibilityElementsHidden: true,
                               importantForAccessibility: "no-hide-descendants",
                               style: {
@@ -42046,7 +42920,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                             }, `spacer-${index}`);
                             return renderItem(node, false, dockSpecs.itemSize);
                           }),
-                          /* @__PURE__ */ jsx(View55, {
+                          /* @__PURE__ */ jsx(View56, {
                             style: [
                               styles5.dockDivider,
                               {
@@ -42054,7 +42928,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                               }
                             ]
                           }),
-                          /* @__PURE__ */ jsxs(Pressable11, {
+                          /* @__PURE__ */ jsxs(Pressable12, {
                             accessibilityRole: "button",
                             onPress: () => changeView("dms", true),
                             accessibilityLabel: `Direct Messages${data2.directMessageBadge.mentionCount > 0 ? `, ${data2.directMessageBadge.mentionCount} mentions` : data2.directMessageBadge.unread ? ", unread" : ""}`,
@@ -42095,12 +42969,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                         styles5.expandedFace,
                         resize.expandedStyle
                       ],
-                      children: /* @__PURE__ */ jsxs(View55, {
+                      children: /* @__PURE__ */ jsxs(View56, {
                         style: {
                           height: drawerHeight - 16
                         },
                         children: [
-                          /* @__PURE__ */ jsxs(View55, {
+                          /* @__PURE__ */ jsxs(View56, {
                             style: styles5.header,
                             children: [
                               drawerFolder ? /* @__PURE__ */ jsxs(import_react43.Fragment, {
@@ -42152,7 +43026,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                           }),
                           /* @__PURE__ */ jsx(GestureDetector, {
                             gesture: pages.gesture,
-                            children: /* @__PURE__ */ jsx(View55, {
+                            children: /* @__PURE__ */ jsx(View56, {
                               collapsable: false,
                               style: {
                                 flex: 1,
@@ -42201,7 +43075,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               animate: expanded && foreground
             })
           }) : null,
-          active3?.source.kind === "guild" && active3.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View55, {
+          active3?.source.kind === "guild" && active3.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View56, {
             ref: drag.exitTarget,
             collapsable: false,
             onLayout: drag.measureExit,
@@ -42217,7 +43091,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 bottom: bottomInset + 24
               }
             ],
-            children: /* @__PURE__ */ jsx(View55, {
+            children: /* @__PURE__ */ jsx(View56, {
               style: {
                 height: 42,
                 justifyContent: "center",
@@ -43823,7 +44697,7 @@ ${ruleJson}
 \`\`\``);
       showToast(`Rule ${localRule.name} copied to clipboard`, findAssetId2("CopyIcon"));
     };
-    return /* @__PURE__ */ jsx(ScrollView44, {
+    return /* @__PURE__ */ jsx(ScrollView45, {
       style: {
         flex: 1
       },
@@ -43906,7 +44780,7 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView44, View53, Keyboard2, InputRow2;
+  var ScrollView45, View54, Keyboard2, InputRow2;
   var init_EditRule = __esm({
     "src/plugins/textreplace/ui/pages/EditRule.tsx"() {
       "use strict";
@@ -43919,10 +44793,10 @@ ${ruleJson}
       init_common();
       init_components();
       init_storage35();
-      ({ ScrollView: ScrollView44, View: View53, Keyboard: Keyboard2 } = ReactNative);
+      ({ ScrollView: ScrollView45, View: View54, Keyboard: Keyboard2 } = ReactNative);
       InputRow2 = ({ label, value, onChange, placeholder, isClearable }) => /* @__PURE__ */ jsx(TableRow, {
         label,
-        subLabel: /* @__PURE__ */ jsx(View53, {
+        subLabel: /* @__PURE__ */ jsx(View54, {
           style: {
             marginTop: 8
           },
@@ -43963,11 +44837,11 @@ ${ruleJson}
         })
       });
     };
-    return /* @__PURE__ */ jsx(View54, {
+    return /* @__PURE__ */ jsx(View55, {
       style: {
         flex: 1
       },
-      children: /* @__PURE__ */ jsx(ScrollView45, {
+      children: /* @__PURE__ */ jsx(ScrollView46, {
         contentContainerStyle: {
           paddingBottom: 80
         },
@@ -43980,7 +44854,7 @@ ${ruleJson}
           children: [
             /* @__PURE__ */ jsx(TableRowGroup13, {
               title: "Rules",
-              children: storage.rules.length === 0 ? /* @__PURE__ */ jsx(View54, {
+              children: storage.rules.length === 0 ? /* @__PURE__ */ jsx(View55, {
                 style: {
                   padding: 16,
                   alignItems: "center"
@@ -44014,7 +44888,7 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView45, View54, TableRow6, Stack11, TableRowGroup13;
+  var ScrollView46, View55, TableRow6, Stack11, TableRowGroup13;
   var init_Settings8 = __esm({
     "src/plugins/textreplace/ui/pages/Settings.tsx"() {
       "use strict";
@@ -44026,7 +44900,7 @@ ${ruleJson}
       init_components();
       init_storage35();
       init_EditRule();
-      ({ ScrollView: ScrollView45, View: View54 } = ReactNative);
+      ({ ScrollView: ScrollView46, View: View55 } = ReactNative);
       ({ TableRow: TableRow6, Stack: Stack11, TableRowGroup: TableRowGroup13 } = components_exports);
     }
   });
@@ -44534,7 +45408,7 @@ ${ruleJson}
     var [query, setQuery] = React2.useState("");
     var langs = settings3.translator === 0 ? DeepLLangs : GTranslateLangs;
     var filteredLangs = Object.entries(langs).filter(([key]) => key.toLowerCase().includes(query.toLowerCase()));
-    return /* @__PURE__ */ jsxs(ScrollView46, {
+    return /* @__PURE__ */ jsxs(ScrollView47, {
       style: {
         flex: 1
       },
@@ -44573,7 +45447,7 @@ ${ruleJson}
       ]
     });
   }
-  var ScrollView46;
+  var ScrollView47;
   var init_TargetLang = __esm({
     "src/plugins/translator/settings/TargetLang.tsx"() {
       "use strict";
@@ -44585,7 +45459,7 @@ ${ruleJson}
       init_components();
       init_lang();
       init_storage36();
-      ({ ScrollView: ScrollView46 } = ReactNative);
+      ({ ScrollView: ScrollView47 } = ReactNative);
     }
   });
 
@@ -44621,7 +45495,7 @@ ${ruleJson}
         ]
       });
     };
-    return /* @__PURE__ */ jsx(ScrollView47, {
+    return /* @__PURE__ */ jsx(ScrollView48, {
       style: {
         flex: 1
       },
@@ -44674,7 +45548,7 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView47, Text9, showSimpleActionSheet8, hideActionSheet11;
+  var ScrollView48, Text10, showSimpleActionSheet8, hideActionSheet11;
   var init_settings29 = __esm({
     "src/plugins/translator/settings/index.tsx"() {
       "use strict";
@@ -44687,7 +45561,7 @@ ${ruleJson}
       init_components();
       init_storage36();
       init_TargetLang();
-      ({ ScrollView: ScrollView47, Text: Text9 } = ReactNative);
+      ({ ScrollView: ScrollView48, Text: Text10 } = ReactNative);
       ({ showSimpleActionSheet: showSimpleActionSheet8 } = findByProps("showSimpleActionSheet"));
       ({ hideActionSheet: hideActionSheet11 } = findByProps("openLazy", "hideActionSheet"));
     }
@@ -44841,7 +45715,7 @@ ${ruleJson}
       message.id
     ]);
     return /* @__PURE__ */ jsx(Fragment, {
-      children: /* @__PURE__ */ jsx(ScrollView48, {
+      children: /* @__PURE__ */ jsx(ScrollView49, {
         style: {
           flex: 1,
           marginVertical: 10
@@ -44891,7 +45765,7 @@ ${ruleJson}
       })
     });
   }
-  var ScrollView48;
+  var ScrollView49;
   var init_RawPage = __esm({
     "src/plugins/viewraw/patches/RawPage.tsx"() {
       "use strict";
@@ -44904,7 +45778,7 @@ ${ruleJson}
       init_common();
       init_components();
       init_cleanmessage();
-      ({ ScrollView: ScrollView48 } = ReactNative);
+      ({ ScrollView: ScrollView49 } = ReactNative);
     }
   });
 

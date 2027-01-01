@@ -9,7 +9,7 @@
     const { View, Text, Pressable, ScrollView, TextInput, Linking, ActivityIndicator, Image } = ReactNative;
     const h = React.createElement;
 
-    const VERSION = "0.1.0";
+    const VERSION = "1.0.0";
     const API = "https://api.groq.com/openai/v1";
     const COLORS = { text: "#E3E8F4", sub: "#8592AD", accent: "#3673CB", btn: "#3A4150", box: "#17181D", red: "#E0708A" };
     const SHEET_KEY = "voice-transcriber-sheet";
@@ -44,6 +44,8 @@
             return list.find((a) => {
                 if (!a || !a.url) return false;
                 const type = String(a.content_type || a.contentType || "");
+                // videos too, in the formats and size Groq takes
+                if (type === "video/mp4" || type === "video/webm") return !(a.size > 25 * 1024 * 1024);
                 return !!a.waveform || type.indexOf("audio/") === 0 || /\.(ogg|mp3|m4a|wav|flac|mpga)$/i.test(a.filename || "");
             });
         };
@@ -110,6 +112,48 @@
             style: { flex: 1, padding: 13, borderRadius: 12, marginHorizontal: 4, alignItems: "center", backgroundColor: main ? COLORS.accent : COLORS.btn },
         }, h(Text, { style: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" } }, label));
 
+    // ── adding the key: one button to get it, one to paste it ──
+    const checkKey = (key) => fetch(`${API}/models`, { headers: { Authorization: "Bearer " + key } }).then(
+        (r) => (r.ok ? null : explain(r.status)),
+        () => "Couldn't reach Groq. Check your internet.",
+    );
+    function pasteKey() {
+        return Promise.resolve().then(() => metro.common.clipboard.getString()).catch(() => "").then((text) => {
+            const key = (String(text || "").match(/gsk_[A-Za-z0-9]{20,}/) || [])[0];
+            if (!key) return { error: "There's no Groq key on your clipboard. It starts with gsk_. Copy it on Groq's page, then tap Paste key." };
+            return checkKey(key).then((error) => {
+                if (error) return { error };
+                storage.key = key;
+                return { key };
+            });
+        });
+    }
+    function KeySetup({ onDone }) {
+        const [state, setState] = React.useState({});
+        const paste = () => {
+            if (state.busy) return;
+            setState({ busy: true });
+            pasteKey().then((r) => { setState(r); if (r.key) onDone(r.key); });
+        };
+        return h(View, null,
+            h(Text, { style: { color: COLORS.text, fontSize: 16, lineHeight: 23, paddingHorizontal: 16 } },
+                "You need a free key, just once:\n1. Tap Get key and sign in to Groq.\n2. Tap Create API Key, then copy it.\n3. Come back and tap Paste key."),
+            h(View, { style: { flexDirection: "row", paddingHorizontal: 12, paddingTop: 14 } },
+                h(Button, { label: "Get key", onPress: () => safe(() => Linking.openURL("https://console.groq.com/keys")) }),
+                h(Button, { label: state.busy ? "Checking…" : "Paste key", main: true, onPress: paste })),
+            state.error ? h(Text, { style: { color: COLORS.red, fontSize: 14, lineHeight: 20, paddingHorizontal: 16, paddingTop: 12 } }, state.error) : null,
+            h(Text, { style: { color: COLORS.sub, fontSize: 12, lineHeight: 17, paddingHorizontal: 16, paddingTop: 12 } },
+                "Your key is saved only on this phone. Tapping Transcribe sends that one message to Groq. Nothing else is sent."));
+    }
+
+    function SetupThenResult({ audio }) {
+        const [ready, setReady] = React.useState(!!getKey());
+        if (ready) return h(ResultSheet, { audio });
+        const AS = safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
+        const body = h(View, { style: { paddingTop: 4, paddingBottom: 28 } }, h(KeySetup, { onDone: () => setReady(true) }));
+        return AS ? h(AS, null, body) : h(View, { style: { backgroundColor: COLORS.box, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12 } }, body);
+    }
+
     function ResultSheet({ audio }) {
         const [english, setEnglish] = React.useState(false);
         const [attempt, setAttempt] = React.useState(0);
@@ -153,12 +197,8 @@
     function start(audio) {
         const sheets = getSheets();
         safe(() => sheets.hideActionSheet());
-        if (!getKey()) {
-            toast("Add your free Groq key in Voice Transcriber's settings first");
-            return;
-        }
         // let the long-press menu finish closing before ours opens
-        setTimeout(() => safe(() => sheets.openLazy(Promise.resolve({ default: ResultSheet }), SHEET_KEY, { audio })), 350);
+        setTimeout(() => safe(() => sheets.openLazy(Promise.resolve({ default: SetupThenResult }), SHEET_KEY, { audio })), 350);
     }
 
     // ── the long-press menu ──
@@ -223,15 +263,12 @@
         const test = () => {
             if (!getKey()) { setCheck("Paste your key first."); return; }
             setCheck("Checking…");
-            fetch(`${API}/models`, { headers: { Authorization: "Bearer " + getKey() } }).then(
-                (r) => setCheck(r.ok ? "✓ Key works. You're ready to go." : explain(r.status)),
-                () => setCheck("Couldn't reach Groq. Check your internet."),
-            );
+            checkKey(getKey()).then((error) => setCheck(error || "✓ Key works. You're ready to go."));
         };
         return h(ScrollView, { style: { flex: 1 }, contentContainerStyle: { padding: 16, paddingBottom: 60 }, keyboardShouldPersistTaps: "handled" },
-            p("1. Get a free key from Groq (sign in, tap Create API Key, copy it).\n2. Paste it below.\n3. Long-press a voice message and tap Transcribe."),
-            h(View, { style: { flexDirection: "row", marginTop: 14, marginHorizontal: -4 } },
-                h(Button, { label: "Get a free key", main: true, onPress: () => safe(() => Linking.openURL("https://console.groq.com/keys")) })),
+            key ? p("✓ You have a key. Long-press a voice message or a video and tap Transcribe.", { color: COLORS.text })
+                : h(View, { style: { marginHorizontal: -16 } }, h(KeySetup, { onDone: (k) => { setKey(k); setCheck("✓ Key works. Now long-press a voice message and tap Transcribe."); } })),
+            p("Or type it:", { marginTop: 18, fontSize: 12 }),
             h(TextInput, {
                 value: key,
                 placeholder: "gsk_…",
@@ -240,7 +277,7 @@
                 autoCapitalize: "none",
                 autoCorrect: false,
                 onChangeText: (v) => { setKey(v); storage.key = v.trim(); setCheck(""); },
-                style: { marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: COLORS.btn, color: COLORS.text, fontSize: 15 },
+                style: { marginTop: 6, padding: 14, borderRadius: 12, backgroundColor: COLORS.btn, color: COLORS.text, fontSize: 15 },
             }),
             h(View, { style: { flexDirection: "row", marginTop: 14, marginHorizontal: -4 } }, h(Button, { label: "Test key", onPress: test })),
             check ? p(check, { marginTop: 10, color: COLORS.text }) : null,
@@ -268,5 +305,6 @@
             status.hook = "not started";
         },
         settings: Settings,
+        health: () => (!getKey() ? { ok: false, text: "Needs a free key: tap Settings" } : status.hook.indexOf("ok") === 0 ? { ok: true, text: "Working" } : { ok: false, text: "Starting" }),
     };
 })()

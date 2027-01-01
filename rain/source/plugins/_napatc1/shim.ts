@@ -9,7 +9,9 @@ import { findByProps, findByStoreName } from "@metro";
 import { clipboard, FluxDispatcher, React, ReactNative } from "@metro/common";
 import { exportsByPath, onPathLoaded } from "@metro/internals/paths";
 
-type KettuPlugin = { onLoad?: () => void; onUnload?: () => void; settings?: any; };
+type KettuPlugin = { onLoad?: () => void; onUnload?: () => void; settings?: any; health?: () => Health; };
+/** One line for the My Plugins page. */
+export type Health = { ok: boolean; text: string; };
 
 const author = [{ name: "napatc1", id: 0n }];
 
@@ -74,6 +76,11 @@ export function kettuPlugin(id: string, name: string, description: string, facto
         id: `napatc1.${id}`,
         version: "1.1.0",
         settings: Settings,
+        /** What the My Plugins page shows while the plugin is on. */
+        health(): Health | null {
+            if (standDown?.()) return { ok: false, text: "Resting: another plugin does this job" };
+            try { return instance?.health?.() ?? null; } catch { return null; }
+        },
         async start() {
             if (standDown?.()) return;
             try {

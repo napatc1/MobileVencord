@@ -7,10 +7,10 @@
       "id": "843448897737064448"
     }
   ],
-  "main": "index.js?v=40988bcd7920",
-  "hash": "40988bcd7920d83305bafd2237a1175549286fe2c06bd99df0844220a250c328",
+  "main": "index.js?v=ff9b1932fa93",
+  "hash": "ff9b1932fa9388933ade549217774d488737211d55847c19b512aa5d8a4c7f22",
   "vendetta": {
     "icon": "img_guild_folder"
   },
-  "version": "1.11.0"
+  "version": "1.12.0"
 }

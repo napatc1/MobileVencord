@@ -106,6 +106,23 @@ index 9c37bff..5fb7ef8 100644
              }
  
              // Fallback to default
+diff --git a/src/plugins/_core/settings/index.tsx b/src/plugins/_core/settings/index.tsx
+index 50ca635..be2593e 100644
+--- a/src/plugins/_core/settings/index.tsx
++++ b/src/plugins/_core/settings/index.tsx
+@@ -44,6 +44,12 @@ function initSettings() {
+                     return `(${version})`;
+                 }
+             },
++            {
++                key: "NAPATC1_PLUGINS",
++                title: () => "My Plugins",
++                icon: findAssetId("StarIcon") ?? findAssetId("PuzzlePieceIcon"),
++                render: () => import("@plugins/_core/napatc1updater/page"),
++            },
+             {
+                 key: "RAIN_PLUGINS",
+                 title: () => Strings.PLUGINS,
 diff --git a/src/plugins/bypassuploadlimit/index.ts b/src/plugins/bypassuploadlimit/index.ts
 index b2748eb..0eaff25 100644
 --- a/src/plugins/bypassuploadlimit/index.ts
