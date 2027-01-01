@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.1432";
+      BUILD = "2027-01-01.1444";
     }
   });
 
@@ -14381,7 +14381,7 @@ Type: ${asset.type}`,
       init_storage();
       ({ useStore: useBatterySettings, settings: batterySettings } = createPluginStore("napatc1.batterysaver", {
         still: true,
-        calm: true,
+        noMotion: false,
         motionBefore: "",
         group: true
       }));
@@ -14398,7 +14398,7 @@ Type: ${asset.type}`,
     });
   }
   function applyCalm() {
-    if (!batterySettings.calm || batterySettings.motionBefore) return;
+    if (!batterySettings.noMotion || batterySettings.motionBefore) return;
     var now = current();
     if (!now) return;
     batterySettings.motionBefore = now;
@@ -14410,7 +14410,7 @@ Type: ${asset.type}`,
     batterySettings.motionBefore = "";
     if (before55 !== "reduce" && current() === "reduce") set(before55);
   }
-  var current;
+  var current, syncCalm;
   var init_calm = __esm({
     "src/plugins/_napatc1/batterysaver/calm.ts"() {
       "use strict";
@@ -14420,6 +14420,7 @@ Type: ${asset.type}`,
       init_common();
       init_storage5();
       current = () => findByStoreName("AccessibilityStore")?.rawPrefersReducedMotion;
+      syncCalm = () => batterySettings.noMotion ? applyCalm() : undoCalm();
     }
   });
 
@@ -14798,7 +14799,7 @@ Type: ${asset.type}`,
             `Battery Saver test \xB7 ${Math.round(seconds)}s \xB7 busy ${busy}% \xB7 freezes ${freezes} \xB7 longest ${worst} ms \xB7 ${Math.round(events2 / seconds)} events/s`,
             `freezes: ${slow.join(", ") || "none"}`,
             ...discord,
-            `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} \xB7 calm ${batterySettings.calm} \xB7 group ${batterySettings.group}`,
+            `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} \xB7 no animations ${batterySettings.noMotion} \xB7 group ${batterySettings.group}`,
             `plugin time: ${plugins.times.join(", ") || "none"}`,
             `full searches: ${plugins.searches.join(", ") || "none"}`,
             `build: ${BUILD}`,
@@ -14835,7 +14836,7 @@ Type: ${asset.type}`,
 
   // src/plugins/_napatc1/batterysaver/settings.tsx
   function Settings() {
-    var { still: still2, calm, group } = useBatterySettings();
+    var { still: still2, noMotion, group } = useBatterySettings();
     var [, force] = React2.useReducer((x2) => x2 + 1, 0);
     var mounted = React2.useRef(true);
     React2.useEffect(() => () => {
@@ -14915,8 +14916,8 @@ Type: ${asset.type}`,
         paddingBottom: 60
       },
       children: [
-        toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", calm, (v2) => {
-          batterySettings.calm = v2;
+        toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", noMotion, (v2) => {
+          batterySettings.noMotion = v2;
           if (v2) applyCalm();
           else undoCalm();
         }),
@@ -15067,7 +15068,7 @@ Type: ${asset.type}`,
       init_test();
       batterysaver_default = definePlugin({
         name: "Battery Saver",
-        description: "Makes Discord lighter: no animations, still pictures, fewer screen updates. Also has a 20-second test that finds what's making it slow.",
+        description: "Makes Discord lighter: still pictures and fewer screen updates. Also has a 20-second test that finds what's making it slow.",
         author: [
           {
             name: "napatc1",
@@ -15080,7 +15081,7 @@ Type: ${asset.type}`,
         start() {
           startStillImages();
           startGrouping();
-          timer3 = setTimeout(applyCalm, 6e3);
+          timer3 = setTimeout(syncCalm, 6e3);
         },
         stop() {
           clearTimeout(timer3);

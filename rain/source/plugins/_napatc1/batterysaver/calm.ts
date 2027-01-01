@@ -14,12 +14,15 @@ function set(value: string) {
 }
 
 export function applyCalm() {
-    if (!batterySettings.calm || batterySettings.motionBefore) return;
+    if (!batterySettings.noMotion || batterySettings.motionBefore) return;
     const now = current();
     if (!now) return;
     batterySettings.motionBefore = now;
     if (now !== "reduce") set("reduce");
 }
+
+/** After Discord has loaded its settings: make the motion setting match the switch. */
+export const syncCalm = () => batterySettings.noMotion ? applyCalm() : undoCalm();
 
 export function undoCalm() {
     const before = batterySettings.motionBefore;

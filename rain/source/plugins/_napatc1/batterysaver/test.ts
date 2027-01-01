@@ -82,7 +82,7 @@ export function runTest(): Promise<TestResult> {
                     `Battery Saver test · ${Math.round(seconds)}s · busy ${busy}% · freezes ${freezes} · longest ${worst} ms · ${Math.round(events / seconds)} events/s`,
                     `freezes: ${slow.join(", ") || "none"}`,
                     ...discord,
-                    `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} · calm ${batterySettings.calm} · group ${batterySettings.group}`,
+                    `grouped: ${groupStats.held - held} updates into ${groupStats.sent - sent} · no animations ${batterySettings.noMotion} · group ${batterySettings.group}`,
                     `plugin time: ${plugins.times.join(", ") || "none"}`,
                     `full searches: ${plugins.searches.join(", ") || "none"}`,
                     `build: ${BUILD}`,

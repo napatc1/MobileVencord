@@ -15,7 +15,7 @@ const verdict = (r: TestResult) =>
             : "Running smoothly.";
 
 export default function Settings() {
-    const { still, calm, group } = useBatterySettings();
+    const { still, noMotion, group } = useBatterySettings();
     const [, force] = React.useReducer((x: number) => x + 1, 0);
     const mounted = React.useRef(true);
     React.useEffect(() => () => { mounted.current = false; }, []);
@@ -48,8 +48,8 @@ export default function Settings() {
 
     return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-            {toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", calm, v => {
-                batterySettings.calm = v;
+            {toggle("No animations", "Turns on Discord's own reduced motion setting. GIFs, emoji and stickers wait for a tap.", noMotion, v => {
+                batterySettings.noMotion = v;
                 if (v) applyCalm();
                 else undoCalm();
             })}
