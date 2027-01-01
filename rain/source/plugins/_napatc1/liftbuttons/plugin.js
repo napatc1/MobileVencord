@@ -1,6 +1,8 @@
 // @ts-nocheck
 // Lift Bottom Buttons: makes the Quests / Shop / Nitro / Settings bar on your profile open as soon as you
 // touch it, and can move it up away from the iPhone's swipe-home area.
+import { noteOpened, scanning, startScan, stopScan } from "./scan.js";
+
 export default function (vendetta) {
     return (() => {
       "use strict";
@@ -67,6 +69,7 @@ export default function (vendetta) {
             touch.at = Date.now();
             touch.opened = true;
             status.touches++;
+            noteOpened();
             return press.apply(self, args);
           };
           return React.cloneElement(el, {
@@ -162,6 +165,25 @@ export default function (vendetta) {
       function Settings() {
         let [, force] = React.useReducer((x2) => x2 + 1, 0);
         let { ScrollView: ScrollView, Switch: Switch } = ReactNative;
+        let box = React.useRef(null);
+        let toast = (m) => safe(() => vendetta.ui.toasts.showToast(m));
+        let button = (label, onPress, color) => h(Pressable, {
+          onPress,
+          style: { marginTop: 10, padding: 13, borderRadius: 12, backgroundColor: color || COLORS.accent, alignItems: "center" }
+        }, h(Text, { style: { color: "#FFFFFF", fontWeight: "700" } }, label));
+        let scan = () => {
+          let ok = startScan({
+            patcher, ReactNative, ref: box.current, seconds: 30,
+            info: () => `hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, opened ${status.touches}, lift ${lift()}, instant ${instant()}`,
+            done: (text, taps) => {
+              storage.scan = text;
+              safe(() => metro.common.clipboard.setString(text));
+              toast(`Scan done: ${taps} taps. Copied, paste it to Claude`);
+            }
+          });
+          toast(ok ? "Scanning for 30s: go spam the buttons that don't work" : "A scan is already running");
+          force();
+        };
         return h(ScrollView, {
           style: {
             flex: 1
@@ -171,6 +193,15 @@ export default function (vendetta) {
             paddingBottom: 60
           }
         }, h(View, {
+          ref: box,
+          collapsable: false,
+          style: { marginBottom: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border }
+        }, h(Text, { style: { color: COLORS.text, fontSize: 16, fontWeight: "700" } }, "Tap scan"),
+        h(Text, { style: { color: COLORS.sub, fontSize: 13, lineHeight: 18, marginTop: 2 } },
+          "Press Start, then go spam the buttons that don't work. After 30 seconds the result is copied by itself. It lists where you tapped and the names of those buttons, not your messages."),
+        button(scanning() ? "Scanning..." : "Start 30-second scan", scan),
+        storage.scan ? button("Copy last scan", () => { safe(() => metro.common.clipboard.setString(storage.scan)); toast("Copied - paste it to Claude"); }, COLORS.border) : null,
+        storage.scan ? h(Text, { selectable: true, numberOfLines: 8, style: { color: COLORS.sub, fontSize: 11, marginTop: 10, fontFamily: "Menlo" } }, storage.scan) : null), h(View, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -282,6 +313,7 @@ ${status.tree}`));
         },
         onUnload() {
           stopped = true;
+          stopScan();
           if (timer2) clearTimeout(timer2);
           unpatches.splice(0).forEach((u) => safe(u));
         },

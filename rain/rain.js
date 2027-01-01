@@ -8337,7 +8337,7 @@
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
-      BUILD = "2027-01-01.0019";
+      BUILD = "2027-01-01.1205";
     }
   });
 
@@ -14928,7 +14928,7 @@ Type: ${asset.type}`,
         selected: "#3673CB",
         tile: "#2B303B"
       };
-      var safe = (fn, fallback) => {
+      var safe2 = (fn, fallback) => {
         try {
           var r = fn();
           return r === void 0 ? fallback : r;
@@ -14936,12 +14936,12 @@ Type: ${asset.type}`,
           return fallback;
         }
       };
-      var asset = (name) => safe(() => vendetta.ui.assets.getAssetIDByName(name));
-      var toast = (msg) => safe(() => vendetta.ui.toasts.showToast(msg, asset("img_guild_folder")));
+      var asset = (name) => safe2(() => vendetta.ui.assets.getAssetIDByName(name));
+      var toast = (msg) => safe2(() => vendetta.ui.toasts.showToast(msg, asset("img_guild_folder")));
       var h = React32.createElement;
-      var ExpandedStore = safe(() => metro.findByStoreName("ExpandedGuildFolderStore"));
-      var GuildStore2 = safe(() => metro.findByStoreName("GuildStore"));
-      var SelectedGuildStore3 = safe(() => metro.findByStoreName("SelectedGuildStore"));
+      var ExpandedStore = safe2(() => metro.findByStoreName("ExpandedGuildFolderStore"));
+      var GuildStore2 = safe2(() => metro.findByStoreName("GuildStore"));
+      var SelectedGuildStore3 = safe2(() => metro.findByStoreName("SelectedGuildStore"));
       var folderSources = [
         () => metro.findByStoreName("SortedGuildStore"),
         () => metro.findByStoreName("UserSettingsProtoStore"),
@@ -14949,8 +14949,8 @@ Type: ${asset.type}`,
       ];
       function getFolders() {
         var _loop2 = function(src2) {
-          var store = safe(src2);
-          var list = safe(() => store.getGuildFolders());
+          var store = safe2(src2);
+          var list = safe2(() => store.getGuildFolders());
           if (Array.isArray(list)) return {
             v: list
           };
@@ -14961,8 +14961,8 @@ Type: ${asset.type}`,
         }
         return null;
       }
-      var getFolder = (id) => safe(() => (getFolders() || []).find((f) => f.folderId === id), null);
-      var isExpanded = (id) => !!safe(() => ExpandedStore.isFolderExpanded(id), false);
+      var getFolder = (id) => safe2(() => (getFolders() || []).find((f) => f.folderId === id), null);
+      var isExpanded = (id) => !!safe2(() => ExpandedStore.isFolderExpanded(id), false);
       var internalToggle = false;
       var toggle = (folderId) => {
         internalToggle = true;
@@ -14976,7 +14976,7 @@ Type: ${asset.type}`,
         }
       };
       function refreshFolders() {
-        safe(() => (getFolders() || []).filter((f) => f.folderId && !isExpanded(f.folderId)).forEach(({ folderId }) => {
+        safe2(() => (getFolders() || []).filter((f) => f.folderId && !isExpanded(f.folderId)).forEach(({ folderId }) => {
           toggle(folderId);
           toggle(folderId);
         }));
@@ -15016,7 +15016,7 @@ Type: ${asset.type}`,
       var openFolderId = null;
       var setOpenFolder = (id) => {
         openFolderId = id;
-        listeners3.forEach((l) => safe(l));
+        listeners3.forEach((l) => safe2(l));
       };
       var useOpenFolder = () => {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
@@ -15033,7 +15033,7 @@ Type: ${asset.type}`,
         var onToggle = ({ folderId: thisId }) => {
           if (internalToggle) return;
           setTimeout(() => {
-            safe(() => {
+            safe2(() => {
               if (storage.column && (stats.hostMounted || stats.alertMode !== "failed")) {
                 if (isExpanded(thisId)) toggle(thisId);
                 if (stats.hostMounted) setOpenFolder(openFolderId === thisId ? null : thisId);
@@ -15055,7 +15055,7 @@ Type: ${asset.type}`,
       }
       var iconUrl = (g2) => g2 && g2.icon ? `https://cdn.discordapp.com/icons/${g2.id}/${g2.icon}.png?size=96` : null;
       function GuildTile({ id, selected, onClose }) {
-        var g2 = safe(() => GuildStore2.getGuild(id), null);
+        var g2 = safe2(() => GuildStore2.getGuild(id), null);
         if (!g2) return null;
         var url2 = iconUrl(g2);
         var initials2 = (g2.name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 3);
@@ -15112,7 +15112,7 @@ Type: ${asset.type}`,
         });
       }
       function ColumnBody({ folder, onClose, dimRight, onColumnLayout }) {
-        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
+        var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var left = typeof storage.columnLeft === "number" ? storage.columnLeft : barWidth;
         var tint = typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         return h(
@@ -15201,14 +15201,14 @@ Type: ${asset.type}`,
       }
       var alertsCache = null;
       var getAlerts = () => {
-        if (!alertsCache) alertsCache = safe(() => metro.findByProps("openLazy", "close"), null);
+        if (!alertsCache) alertsCache = safe2(() => metro.findByProps("openLazy", "close"), null);
         return alertsCache;
       };
       var alertOpenFor = null;
       function closeAlertColumn() {
         alertOpenFor = null;
         var A = getAlerts();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           A.close();
           return true;
         }, false);
@@ -15224,7 +15224,7 @@ Type: ${asset.type}`,
         var shown = React32.useRef(false);
         var closed = React32.useRef(false);
         var folder = getFolder(folderId);
-        var win = safe(() => ReactNative2.Dimensions.get("window"), {
+        var win = safe2(() => ReactNative2.Dimensions.get("window"), {
           width: 414,
           height: 896
         });
@@ -15233,7 +15233,7 @@ Type: ${asset.type}`,
           closed.current = true;
           setOpen(false);
           closeAlertColumn();
-          if (openFolderNormally) setTimeout(() => safe(() => !isExpanded(folderId) && toggle(folderId)), 150);
+          if (openFolderNormally) setTimeout(() => safe2(() => !isExpanded(folderId) && toggle(folderId)), 150);
         };
         React32.useEffect(() => {
           if (!folder) {
@@ -15262,7 +15262,7 @@ Type: ${asset.type}`,
           };
         }, []);
         if (!open || !folder) return null;
-        var measure = () => safe(() => rootRef.current.measureInWindow((x2, y2) => {
+        var measure = () => safe2(() => rootRef.current.measureInWindow((x2, y2) => {
           if (typeof x2 !== "number" || typeof y2 !== "number") return;
           stats.popupOrigin = `${Math.round(x2)},${Math.round(y2)}`;
           if (Math.abs(x2) > 0.5 || Math.abs(y2) > 0.5) setOffset((o) => ({
@@ -15291,7 +15291,7 @@ Type: ${asset.type}`,
           dimRight: false,
           onClose: () => close(false),
           onColumnLayout: (e) => {
-            var w = safe(() => e.nativeEvent.layout.width, 0);
+            var w = safe2(() => e.nativeEvent.layout.width, 0);
             if (w > 0 && !shown.current) {
               shown.current = true;
               storage.columnFails = 0;
@@ -15303,18 +15303,18 @@ Type: ${asset.type}`,
       var SHEET_KEY = "betterfolders-folder";
       var sheetsCache = null;
       var getSheets = () => {
-        if (!sheetsCache) sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null);
+        if (!sheetsCache) sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null);
         return sheetsCache;
       };
-      var getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
-      var closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
+      var getActionSheet = () => safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+      var closeSheet = () => safe2(() => getSheets().hideActionSheet(SHEET_KEY));
       var readStoreCache = null;
-      var getReadStore = () => readStoreCache || (readStoreCache = safe(() => metro.findByStoreName("GuildReadStateStore"), null));
+      var getReadStore = () => readStoreCache || (readStoreCache = safe2(() => metro.findByStoreName("GuildReadStateStore"), null));
       var mentionsOf = (id) => {
-        var n = safe(() => getReadStore().getMentionCount(id), 0);
+        var n = safe2(() => getReadStore().getMentionCount(id), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
-      var unreadOf = (id) => !!safe(() => getReadStore().hasUnread(id), false);
+      var unreadOf = (id) => !!safe2(() => getReadStore().hasUnread(id), false);
       var BADGE = {
         red: "#CA6E8C",
         ring: "#16181D",
@@ -15343,7 +15343,7 @@ Type: ${asset.type}`,
         }
       }, count > 99 ? "99+" : String(count)));
       function SheetTile({ id, selected }) {
-        var g2 = safe(() => GuildStore2.getGuild(id), null);
+        var g2 = safe2(() => GuildStore2.getGuild(id), null);
         if (!g2) return null;
         var mentions = mentionsOf(id);
         var unread = !mentions && unreadOf(id);
@@ -15427,12 +15427,12 @@ Type: ${asset.type}`,
           var RS = getReadStore();
           if (!RS || typeof RS.addChangeListener !== "function") return void 0;
           RS.addChangeListener(force);
-          return () => safe(() => RS.removeChangeListener(force));
+          return () => safe2(() => RS.removeChangeListener(force));
         }, []);
         var folder = getFolder(folderId);
         var total2 = folder ? (folder.guildIds || []).reduce((a, id) => a + mentionsOf(id), 0) : 0;
         stats.badges = getReadStore() ? "GuildReadStateStore ok" : "GuildReadStateStore missing";
-        var selectedId = safe(() => SelectedGuildStore3.getGuildId(), null);
+        var selectedId = safe2(() => SelectedGuildStore3.getGuildId(), null);
         var tint = folder && typeof folder.folderColor === "number" ? "#" + folder.folderColor.toString(16).padStart(6, "0") : COLORS.selected;
         var body = !folder ? h(Text10, {
           style: {
@@ -15513,8 +15513,8 @@ Type: ${asset.type}`,
       }
       var SERVER_MENU_KEY = "betterfolders-server";
       var lazyProps = {};
-      var byProps2 = (key, ...p53) => lazyProps[key] || (lazyProps[key] = safe(() => metro.findByProps(...p53), null));
-      var lazyStore = (name) => lazyProps["s:" + name] || (lazyProps["s:" + name] = safe(() => metro.findByStoreName(name), null));
+      var byProps2 = (key, ...p53) => lazyProps[key] || (lazyProps[key] = safe2(() => metro.findByProps(...p53), null));
+      var lazyStore = (name) => lazyProps["s:" + name] || (lazyProps["s:" + name] = safe2(() => metro.findByStoreName(name), null));
       var menuArgsByGuild = {};
       function hookGuildMenuItems() {
         var mod = modByPath("modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx");
@@ -15522,13 +15522,13 @@ Type: ${asset.type}`,
           stats.menuHook = "not found";
           return;
         }
-        var guildIds = () => new Set(safe(() => Object.keys(GuildStore2.getGuilds()), []));
+        var guildIds = () => new Set(safe2(() => Object.keys(GuildStore2.getGuilds()), []));
         unpatches10.push(patcher.after("default", mod, (args, res) => {
-          safe(() => {
+          safe2(() => {
             var ids = guildIds();
             var gid = folderIdFromProps(args, ids);
             if (gid != null) menuArgsByGuild[String(gid)] = args;
-            if (!stats.menuShape) stats.menuShape = safe(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
+            if (!stats.menuShape) stats.menuShape = safe2(() => (res || []).map((x2) => Object.keys(x2 || {}).join("/")).join(" | "), "?");
           });
           return res;
         }));
@@ -15538,17 +15538,17 @@ Type: ${asset.type}`,
         var args = menuArgsByGuild[String(guildId)];
         var mod = modByPath("modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx");
         if (!args || !mod) return [];
-        var items = safe(() => mod.default.apply(null, args), []) || [];
+        var items = safe2(() => mod.default.apply(null, args), []) || [];
         return items.map((it) => ({
           label: it && (it.label || it.title || it.text),
           run: it && (it.action || it.onPress || it.onClick),
           danger: it && (it.variant === "danger" || it.isDestructive)
         })).filter((it) => typeof it.label === "string" && typeof it.run === "function");
       }
-      var isMuted = (guildId) => !!safe(() => lazyStore("UserGuildSettingsStore").isMuted(guildId), false);
+      var isMuted = (guildId) => !!safe2(() => lazyStore("UserGuildSettingsStore").isMuted(guildId), false);
       function setMuted(guildId, muted) {
         var A = byProps2("ugs", "updateGuildNotificationSettings");
-        return safe(() => {
+        return safe2(() => {
           A.updateGuildNotificationSettings(guildId, {
             muted
           });
@@ -15558,7 +15558,7 @@ Type: ${asset.type}`,
       function markRead(guildId) {
         var _loop2 = function(key2, fn2) {
           var m2 = byProps2(key2, fn2);
-          if (m2 && safe(() => {
+          if (m2 && safe2(() => {
             m2[fn2](guildId);
             return true;
           }, false)) return {
@@ -15579,15 +15579,15 @@ Type: ${asset.type}`,
           if (_type_of(_ret) === "object") return _ret.v;
         }
         var RS = lazyStore("ReadStateStore");
-        var gcs = safe(() => lazyStore("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => lazyStore("GuildChannelStore").getChannels(guildId), null);
         var chans = gcs ? [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean) : [];
-        var list = chans.filter((c2) => safe(() => RS.hasUnread(c2.id), false)).map((c2) => ({
+        var list = chans.filter((c2) => safe2(() => RS.hasUnread(c2.id), false)).map((c2) => ({
           channelId: c2.id,
-          messageId: safe(() => RS.lastMessageId(c2.id), null),
+          messageId: safe2(() => RS.lastMessageId(c2.id), null),
           readStateType: 0
         })).filter((x2) => x2.messageId);
         if (!list.length) return "nothing unread";
-        if (safe(() => {
+        if (safe2(() => {
           FluxDispatcher2.dispatch({
             type: "BULK_ACK",
             context: "APP",
@@ -15596,16 +15596,16 @@ Type: ${asset.type}`,
           return true;
         }, false)) return `BULK_ACK ${list.length}`;
         var B2 = byProps2("bulkAck", "bulkAck");
-        if (B2 && safe(() => {
+        if (B2 && safe2(() => {
           B2.bulkAck(list);
           return true;
         }, false)) return `bulkAck ${list.length}`;
         return null;
       }
       function ServerMenuSheet({ guildId }) {
-        var g2 = safe(() => GuildStore2.getGuild(guildId), null);
+        var g2 = safe2(() => GuildStore2.getGuild(guildId), null);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
-        var close = () => safe(() => getSheets().hideActionSheet(SERVER_MENU_KEY));
+        var close = () => safe2(() => getSheets().hideActionSheet(SERVER_MENU_KEY));
         var row = (label, onPress, opts) => h(Pressable11, {
           key: label,
           onPress,
@@ -15640,7 +15640,7 @@ Type: ${asset.type}`,
             close();
           }),
           row("Copy server ID", () => {
-            var ok = safe(() => {
+            var ok = safe2(() => {
               metro.common.clipboard.setString(String(guildId));
               return true;
             }, false);
@@ -15654,7 +15654,7 @@ Type: ${asset.type}`,
         ];
         var discord = discordMenuItems(guildId).map((it) => row(it.label, () => {
           close();
-          setTimeout(() => safe(() => it.run()), 120);
+          setTimeout(() => safe2(() => it.run()), 120);
         }, {
           danger: it.danger
         }));
@@ -15715,7 +15715,7 @@ Type: ${asset.type}`,
       function openServerMenu(guildId) {
         closeSheet();
         setTimeout(() => {
-          var ok = safe(() => {
+          var ok = safe2(() => {
             getSheets().openLazy(Promise.resolve({
               default: ServerMenuSheet
             }), SERVER_MENU_KEY, {
@@ -15728,7 +15728,7 @@ Type: ${asset.type}`,
       }
       function openSheetFolder(folderId) {
         var S2 = getSheets();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           S2.openLazy(Promise.resolve({
             default: FolderSheet
           }), SHEET_KEY, {
@@ -15746,7 +15746,7 @@ Type: ${asset.type}`,
       function openAlertColumn(folderId) {
         if (alertOpenFor === folderId) return closeAlertColumn();
         if (alertOpenFor != null) closeAlertColumn();
-        var ok = safe(() => {
+        var ok = safe2(() => {
           vendetta.ui.alerts.showCustomAlert(ColumnAlert, {
             folderId
           });
@@ -15772,7 +15772,7 @@ Type: ${asset.type}`,
             hostListeners.delete(force);
             if (ownerToken === token) {
               ownerToken = null;
-              hostListeners.forEach((l) => safe(l));
+              hostListeners.forEach((l) => safe2(l));
             }
           };
         }, []);
@@ -15804,7 +15804,7 @@ Type: ${asset.type}`,
         "modules/home_drawer/native/HomeDrawerFolderRow.tsx": 13022,
         "modules/guilds_bar/native/GuildsBarAnimatedItemWrapper.tsx": 13012
       };
-      var allMods = () => safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+      var allMods = () => safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
       function modByPath(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
@@ -15812,14 +15812,14 @@ Type: ${asset.type}`,
             if (!storage.ids) storage.ids = {};
             storage.ids[path] = Number(id2);
             return {
-              v: safe(() => m2.publicModule.exports, null)
+              v: safe2(() => m2.publicModule.exports, null)
             };
           }
         };
         if (typeof metro.byPath === "function") return metro.byPath(path);
         var mods = allMods();
         var known2 = (storage.ids && storage.ids[path]) != null ? storage.ids[path] : ID_HINTS[path];
-        if (known2 != null && mods[known2] && mods[known2].__filePath === path) return safe(() => mods[known2].publicModule.exports, null);
+        if (known2 != null && mods[known2] && mods[known2].__filePath === path) return safe2(() => mods[known2].publicModule.exports, null);
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -15831,7 +15831,7 @@ Type: ${asset.type}`,
           var id = ids[path2];
           var m2 = allMods()[id];
           if (!m2) return "continue";
-          if (!m2.isInitialized) safe(() => globalThis.__r ? globalThis.__r(id) : null);
+          if (!m2.isInitialized) safe2(() => globalThis.__r ? globalThis.__r(id) : null);
           if (allMods()[id] && allMods()[id].__filePath === path2) n++;
         };
         if (typeof metro.onPath === "function") return 0;
@@ -15957,7 +15957,7 @@ Type: ${asset.type}`,
           how = "memo.render";
         } else {
           unMsg = patchComponent(msg, onMsg);
-          how = unMsg ? "component" : `failed (${typeof msg}, keys ${safe(() => Object.keys(msg).join(","), "")})`;
+          how = unMsg ? "component" : `failed (${typeof msg}, keys ${safe2(() => Object.keys(msg).join(","), "")})`;
         }
         if (!unMsg) {
           stats.msgHook = how;
@@ -15979,10 +15979,10 @@ Type: ${asset.type}`,
         var found = null;
         var visit = (v2, depth) => {
           var _loop2 = function(k2) {
-            if (k2 in v2) visit(safe(() => v2[k2]), depth + 1);
+            if (k2 in v2) visit(safe2(() => v2[k2]), depth + 1);
           }, _loop1 = function(k12) {
             if (k12 === "children" || k12 === "style") return "continue";
-            var x2 = safe(() => v2[k12]);
+            var x2 = safe2(() => v2[k12]);
             if (x2 && typeof x2 === "object") visit(x2, depth + 1);
           };
           if (found != null || v2 == null || depth > 3) return;
@@ -16079,7 +16079,7 @@ Type: ${asset.type}`,
         }
         var un = patcher.after("default", mod, ([props], res) => {
           stats.cellRenders = (stats.cellRenders || 0) + 1;
-          if (!stats.cellProps) stats.cellProps = safe(() => Object.keys(props || {}).join(","), "?");
+          if (!stats.cellProps) stats.cellProps = safe2(() => Object.keys(props || {}).join(","), "?");
           if (!storage.hideIcons || !res) return res;
           var folders = getFolders() || [];
           var ids = new Set(folders.filter((f) => f.folderId != null).map((f) => String(f.folderId)));
@@ -16107,10 +16107,10 @@ Type: ${asset.type}`,
           status.hideIcons = status.column = "waiting: server bar not loaded yet";
           return false;
         }
-        var gi = safe(() => modByPath(PATHS.guildIcon).default);
-        var pile = safe(() => modByPath(PATHS.pile).GuildIconPile);
-        var gg = safe(() => modByPath(PATHS.guild).default);
-        var pr = safe(() => modByPath(PATHS.pressable).default);
+        var gi = safe2(() => modByPath(PATHS.guildIcon).default);
+        var pile = safe2(() => modByPath(PATHS.pile).GuildIconPile);
+        var gg = safe2(() => modByPath(PATHS.guild).default);
+        var pr = safe2(() => modByPath(PATHS.pressable).default);
         var folderMod = modByPath(PATHS.folder);
         [
           [
@@ -16148,7 +16148,7 @@ Type: ${asset.type}`,
           gg
         ].filter(Boolean));
         iconTypes.pile = pile;
-        var width = safe(() => modByPath(PATHS.consts).GUILD_LIST_WIDTH);
+        var width = safe2(() => modByPath(PATHS.consts).GUILD_LIST_WIDTH);
         if (typeof width === "number") barWidth = width;
         var unBar = patchComponent(barMod.default, (args, res) => {
           stats.renders++;
@@ -16163,15 +16163,15 @@ Type: ${asset.type}`,
         if (unBar) unpatches10.push(unBar);
         status.column = unBar ? status.autoCollapse === "ok" ? "ok (GuildsBar hooked)" : status.autoCollapse : "failed: couldn't patch GuildsBar";
         var unFolder = folderMod && folderMod.default ? patchComponent(folderMod.default, ([props], res) => {
-          safe(() => {
+          safe2(() => {
             if (!diag.folderProps) diag.folderProps = Object.keys(props || {}).join(",");
             if (!diag.folderTree) diag.folderTree = outline(res).join("\n");
             if (!storage.hideIcons || !res) return;
-            var fid = pick(safe(() => props.folderNode.id), safe(() => props.folder.folderId), safe(() => props.folderId), safe(() => props.node.id));
+            var fid = pick(safe2(() => props.folderNode.id), safe2(() => props.folder.folderId), safe2(() => props.folderId), safe2(() => props.node.id));
             var expanded = pick(props.expanded, props.isExpanded, fid != null ? isExpanded(fid) : false);
             if (expanded) return;
             var folder = fid != null ? getFolder(fid) : null;
-            var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe(() => props.folderNode.color), safe(() => props.folderColor)));
+            var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folderNode.color), safe2(() => props.folderColor)));
             var ok = hideInTree(res, color2, iconTypes);
             diag.hideResult = ok ? "replaced" : "no icon group in output";
             if (ok) stats.previewPatched++;
@@ -16179,22 +16179,22 @@ Type: ${asset.type}`,
           return res;
         }) : null;
         if (unFolder) unpatches10.push(unFolder);
-        safe(hookItemWrapper);
-        safe(hookGuildMenuItems);
+        safe2(hookItemWrapper);
+        safe2(hookGuildMenuItems);
         var rowMod = modByPath(PATHS.drawerRow);
         if (rowMod && typeof rowMod.default === "function") {
           known.set(rowMod.default, "HomeDrawerFolderRow");
           var unRow = patcher.after("default", rowMod, ([props], res) => {
             stats.rowRenders = (stats.rowRenders || 0) + 1;
-            safe(() => {
-              if (!diag.rowProps) diag.rowProps = Object.keys(props || {}).join(",") + " | " + safe(() => JSON.stringify(props, (k, v2) => typeof v2 === "function" ? "fn" : v2 && typeof v2 === "object" && v2.$$typeof ? "<el>" : v2).slice(0, 400), "");
+            safe2(() => {
+              if (!diag.rowProps) diag.rowProps = Object.keys(props || {}).join(",") + " | " + safe2(() => JSON.stringify(props, (k, v2) => typeof v2 === "function" ? "fn" : v2 && typeof v2 === "object" && v2.$$typeof ? "<el>" : v2).slice(0, 400), "");
               if (!diag.rowTree) diag.rowTree = outline(res).join("\n");
               if (!storage.hideIcons || !res) return;
-              var fid = pick(safe(() => props.folderNode.id), safe(() => props.folder.folderId), safe(() => props.folder.id), safe(() => props.folderId), safe(() => props.node.id), safe(() => props.item.id));
+              var fid = pick(safe2(() => props.folderNode.id), safe2(() => props.folder.folderId), safe2(() => props.folder.id), safe2(() => props.folderId), safe2(() => props.node.id), safe2(() => props.item.id));
               var expanded = pick(props.expanded, props.isExpanded, fid != null ? isExpanded(fid) : false);
               if (expanded) return;
               var folder = fid != null ? getFolder(fid) : null;
-              var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe(() => props.folder.color), safe(() => props.folderColor)));
+              var color2 = toHex(pick(folder ? folder.folderColor : void 0, safe2(() => props.folder.color), safe2(() => props.folderColor)));
               var ok = hideInTree(res, color2, iconTypes);
               diag.hideResult = ok ? "replaced (drawer)" : "no icon group in drawer row";
               if (ok) stats.previewPatched++;
@@ -16219,19 +16219,19 @@ Type: ${asset.type}`,
       var patchWhenReady = () => whenReady([
         PATHS.bar
       ], () => {
-        if (!safe(startGuildContainerPatch, false)) return false;
+        if (!safe2(startGuildContainerPatch, false)) return false;
         setTimeout(refreshFolders, 200);
         return true;
       }, (t) => {
         retryTimer = t;
       });
       function whenReady(paths, attempt, setTimer) {
-        if (safe(attempt, false)) return;
+        if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
           var done = false;
           var off = metro.onPath(paths, () => {
             setTimeout(() => {
-              if (done || !stopped && !safe(attempt, false)) return;
+              if (done || !stopped && !safe2(attempt, false)) return;
               done = true;
               off();
             }, 250);
@@ -16242,7 +16242,7 @@ Type: ${asset.type}`,
         var wait = 1e3;
         var tries = 0;
         var loop = () => {
-          if (stopped || safe(attempt, false) || ++tries > 25) return;
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
           setTimer(setTimeout(loop, wait));
         };
@@ -16256,9 +16256,9 @@ Type: ${asset.type}`,
           if (!path) return "continue";
           withPath++;
           if (!RX.test(path)) return "continue";
-          var exp = safe(() => m2.publicModule && m2.publicModule.exports);
+          var exp = safe2(() => m2.publicModule && m2.publicModule.exports);
           var desc = "";
-          safe(() => {
+          safe2(() => {
             if (!exp) return desc = "no exports";
             var keys = Object.keys(exp).slice(0, 12);
             desc = keys.map((k) => {
@@ -16269,8 +16269,8 @@ Type: ${asset.type}`,
           });
           out.push(`${id2} ${path} [${desc}]`);
         };
-        safe(hookMessages);
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        safe2(hookMessages);
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         var out = [];
         var total2 = 0, withPath = 0;
         var RX = /folder|guilds?_?bar|guild_?list|guilds?nav|guildsidebar|server_?list|guild_?item|guildicon|home_drawer|messages\/native\/Messages/i;
@@ -16348,9 +16348,9 @@ ${diag.barTree}`, `--- paths:`);
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         var [scan, setScan] = React32.useState(null);
         var runScan = () => {
-          var out = safe(scanDiscord, "scan failed");
+          var out = safe2(scanDiscord, "scan failed");
           setScan(out);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(out);
             return true;
           }, false);
@@ -16439,7 +16439,7 @@ ${diag.barTree}`, `--- paths:`);
         }, scan) : null);
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -16452,14 +16452,14 @@ ${diag.barTree}`, `--- paths:`);
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -16472,23 +16472,23 @@ ${diag.barTree}`, `--- paths:`);
       }
       return {
         onLoad() {
-          safe(() => selfRepair("BetterFolders"));
+          safe2(() => selfRepair("BetterFolders"));
           if (storage.hideIcons === void 0) storage.hideIcons = true;
           if (storage.autoCollapse === void 0) storage.autoCollapse = true;
           if (storage.column === void 0) storage.column = true;
-          safe(startFolderEvents);
+          safe2(startFolderEvents);
           stopped = false;
-          stats.preloaded = safe(preloadKnownModules, 0);
+          stats.preloaded = safe2(preloadKnownModules, 0);
           msgHooked = false;
           hookMessagesWhenReady();
           patchWhenReady();
           if (status.autoCollapse !== "ok") status.column = status.autoCollapse;
           setTimeout(() => {
-            if (storage.column) safe(() => (getFolders() || []).forEach((f) => f.folderId && isExpanded(f.folderId) && toggle(f.folderId)));
+            if (storage.column) safe2(() => (getFolders() || []).forEach((f) => f.folderId && isExpanded(f.folderId) && toggle(f.folderId)));
             refreshFolders();
           }, 300);
           var msg = `BetterFolders ${VERSION2} | column: ${status.column} | icons: ${status.hideIcons}`;
-          safe(() => logger3.log(msg));
+          safe2(() => logger3.log(msg));
           if (storage.announcedVersion !== VERSION2) {
             storage.announcedVersion = VERSION2;
             var autoOff = storage.columnAutoOff || storage.column === false && (storage.columnFails || 0) >= 2;
@@ -16505,7 +16505,7 @@ ${diag.barTree}`, `--- paths:`);
           if (retryTimer) clearTimeout(retryTimer);
           if (msgTimer) clearTimeout(msgTimer);
           setOpenFolder(null);
-          unpatches10.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           setTimeout(refreshFolders, 100);
         },
         settings: Settings13
@@ -16539,6 +16539,202 @@ ${diag.barTree}`, `--- paths:`);
     }
   });
 
+  // src/plugins/_napatc1/liftbuttons/scan.js
+  function findLoaded(test) {
+    var _loop2 = function(id2) {
+      var m2 = mods[id2];
+      if (!m2 || !m2.isInitialized || m2.hasError) return "continue";
+      var e = safe(() => m2.publicModule.exports, null);
+      if (!e || typeof e !== "object" && typeof e !== "function") return "continue";
+      var hit = safe(() => test(e), null);
+      if (hit) return {
+        v: hit
+      };
+    };
+    var mods = globalThis.modules;
+    for (var id in mods) {
+      var _ret = _loop2(id);
+      if (_type_of(_ret) === "object") return _ret.v;
+    }
+    return null;
+  }
+  function rootOf(ref) {
+    var _loop2 = function(k2) {
+      var f = safe(() => ref[k2], null);
+      if (!f || typeof f !== "object" || !("return" in f) || !("memoizedProps" in f)) return "continue";
+      while (f.return) f = f.return;
+      return {
+        v: f.stateNode && f.stateNode.current ? f.stateNode : null
+      };
+    };
+    if (!ref) return null;
+    var keys = [
+      ...Object.getOwnPropertyNames(ref),
+      ...Object.getOwnPropertySymbols(ref)
+    ];
+    for (var k of keys) {
+      var _ret = _loop2(k);
+      if (_type_of(_ret) === "object") return _ret.v;
+    }
+    return null;
+  }
+  function fiberByTag(root, tag) {
+    if (!root || tag == null) return null;
+    var top2 = root.current;
+    var f = top2, steps = 0;
+    while (f && steps++ < 6e4) {
+      if (typeof f.type === "string" && tagOf(f) === tag) return f;
+      if (f.child) {
+        f = f.child;
+        continue;
+      }
+      while (f && f !== top2 && !f.sibling) f = f.return;
+      if (!f || f === top2) return null;
+      f = f.sibling;
+    }
+    return null;
+  }
+  function describe(f) {
+    var out = [];
+    var label = "";
+    for (var i = 0; f && i < 60 && out.length < 9; i++, f = f.return) {
+      var p53 = f.memoizedProps;
+      var n = nameOf(f.type);
+      var marks = [];
+      if (p53 && typeof p53 === "object") {
+        if (!label && typeof p53.accessibilityLabel === "string") label = p53.accessibilityLabel.slice(0, 24);
+        if (typeof p53.onPress === "function") marks.push("press");
+        if (p53.gesture) marks.push("gesture");
+        if (p53.disabled) marks.push("disabled");
+        if (p53.pointerEvents && p53.pointerEvents !== "auto") marks.push("pe=" + p53.pointerEvents);
+      }
+      if (n && !/^(RCT|View$|Text$|Context|Provider|anonymous|_c)/.test(n) || marks.length) out.push((n || "?").slice(0, 30) + (marks.length ? `(${marks.join(",")})` : ""));
+    }
+    return (label ? `"${label}" ` : "") + out.join(" < ");
+  }
+  function startScan({ patcher, ReactNative: ReactNative2, ref, seconds, info, done }) {
+    if (active) return false;
+    var emitter = findLoaded((e) => "RawEventEmitter" in e ? e.RawEventEmitter : typeof safe(() => ownValue(e, "default").addListener) === "function" && safe(() => ownValue(e, "default").constructor.name) === "RawEventEmitter" ? e.default : null);
+    var Press = findLoaded((e) => {
+      var d = ownValue(e, "default");
+      return d && d.prototype && typeof d.prototype._receiveSignal === "function" ? d : null;
+    });
+    var root = safe(() => rootOf(ref), null);
+    var { height, width } = ReactNative2.Dimensions.get("window");
+    var began = Date.now();
+    var taps = [], subs = [];
+    var cur = null, fastest = Infinity, slowest = 0, lastBeat = Date.now();
+    var now = () => globalThis.performance && performance.now ? performance.now() : Date.now();
+    var note = (what) => {
+      if (cur && Date.now() - cur.at < 1500 && cur.what.length < 14) cur.what.push(`+${Date.now() - cur.at} ${what}`);
+    };
+    function onRaw(ev) {
+      var type = ev && ev.eventName, e = ev && ev.nativeEvent;
+      if (!type || !e) return;
+      if (/^topTouch(Start|End|Cancel)$/.test(type)) {
+        var t = e.changedTouches && e.changedTouches[0] || e;
+        if (type === "topTouchStart") {
+          var ts = Number(t.timestamp || e.timestamp);
+          var wait = ts ? now() - ts : NaN;
+          if (wait < fastest) fastest = wait;
+          cur = {
+            at: Date.now(),
+            x: t.pageX,
+            y: t.pageY,
+            wait,
+            what: [],
+            end: "no end seen",
+            under: ""
+          };
+          if (taps.length < 60) taps.push(cur);
+          cur.under = safe(() => describe(fiberByTag(root, t.target != null ? t.target : e.target)), "") || "?";
+        } else if (cur) {
+          cur.end = (type === "topTouchEnd" ? "lifted" : "CANCELLED") + ` after ${Date.now() - cur.at}ms`;
+          var dx = Math.abs(t.pageX - cur.x), dy = Math.abs(t.pageY - cur.y);
+          if (dx + dy > 3) cur.end += ` moved ${Math.round(dx)},${Math.round(dy)}`;
+        }
+      } else if (/gesture/i.test(type)) note(`${type.replace(/^(top|on)/, "")} ${e.oldState != null ? e.oldState + ">" : ""}${e.state != null ? e.state : ""}`);
+    }
+    if (emitter) subs.push(safe(() => {
+      var s = emitter.addListener("*", onRaw);
+      return () => s.remove();
+    }, null));
+    if (Press) subs.push(patcher.before("_receiveSignal", Press.prototype, function(args) {
+      safe(() => note(`${String(args[0]).replace("RESPONDER_", "")}${this && this._config && this._config.disabled ? " (disabled)" : ""}`));
+    }));
+    [
+      "onGestureHandlerStateChange"
+    ].forEach((n) => subs.push(safe(() => {
+      var s = ReactNative2.DeviceEventEmitter.addListener(n, (e) => note(`gesture#${e.handlerTag} ${e.oldState}>${e.state}`));
+      return () => s.remove();
+    }, null)));
+    var beat = setInterval(() => {
+      var n = Date.now();
+      slowest = Math.max(slowest, n - lastBeat - 50);
+      lastBeat = n;
+    }, 50);
+    var end = setTimeout(() => stop3(true), seconds * 1e3);
+    function stop3(finished) {
+      if (!active) return;
+      active = null;
+      clearInterval(beat);
+      clearTimeout(end);
+      subs.forEach((u) => u && safe(u));
+      if (!finished) return;
+      var lines = taps.map((t, i) => `${i + 1}. ${((t.at - began) / 1e3).toFixed(1)}s x${Math.round(t.x)} up${Math.round(height - t.y)} ${t.end}${t.wait - fastest > 60 ? ` LATE ${Math.round(t.wait - fastest)}ms` : ""} [${t.what.join(", ") || "nothing reacted"}] ${t.under}`);
+      var prev = "";
+      var short = lines.map((l, i) => {
+        var u = taps[i].under, r = u === prev ? l.slice(0, l.length - u.length) + "same" : l;
+        prev = u;
+        return r;
+      });
+      done([
+        `Tap scan ${seconds}s \xB7 ${taps.length} taps \xB7 ${taps.filter((t) => t.end.startsWith("CANCELLED")).length} cancelled \xB7 screen ${Math.round(width)}x${Math.round(height)} \xB7 longest stuck ${Math.max(0, Math.round(slowest))}ms`,
+        `hooks: touches ${emitter ? "ok" : "MISSING"}, buttons ${Press ? "ok" : "MISSING"}, names ${root ? "ok" : "MISSING"} \xB7 ${info()}`,
+        ...short
+      ].join("\n"), taps.length);
+    }
+    active = {
+      note,
+      stop: stop3
+    };
+    return true;
+  }
+  var active, safe, ownValue, tagOf, nameOf, scanning, noteOpened, stopScan;
+  var init_scan = __esm({
+    "src/plugins/_napatc1/liftbuttons/scan.js"() {
+      "use strict";
+      init_asyncIteratorSymbol();
+      init_promiseAllSettled();
+      init_type_of();
+      active = null;
+      safe = (fn, fb) => {
+        try {
+          var r = fn();
+          return r === void 0 ? fb : r;
+        } catch (unused) {
+          return fb;
+        }
+      };
+      ownValue = (e, k) => {
+        var d = Object.getOwnPropertyDescriptor(e, k);
+        return d && ("value" in d ? d.value : void 0);
+      };
+      tagOf = (f) => {
+        var s = f.stateNode;
+        return s && (s.canonical && s.canonical.nativeTag || s._nativeTag);
+      };
+      nameOf = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && nameOf(t.type) || t.render && (t.render.displayName || t.render.name)) || "";
+      scanning = () => !!active;
+      noteOpened = () => {
+        if (active) active.note("LIFT-OPENED");
+      };
+      stopScan = () => {
+        if (active) active.stop(false);
+      };
+    }
+  });
+
   // src/plugins/_napatc1/liftbuttons/plugin.js
   function plugin_default2(vendetta) {
     return (() => {
@@ -16554,7 +16750,7 @@ ${diag.barTree}`, `--- paths:`);
         accent: "#3673CB",
         border: "#3A4150"
       };
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -16572,16 +16768,16 @@ ${diag.barTree}`, `--- paths:`);
         tree: ""
       };
       var typeName = (t) => typeof t === "string" ? t : t && (t.displayName || t.name || t.type && (t.type.displayName || t.type.name) || t.render && (t.render.displayName || t.render.name)) || "?";
-      function describe(el, depth, out) {
+      function describe2(el, depth, out) {
         if (!el || typeof el !== "object" || depth > 4 || out.length > 40) return out;
         if (Array.isArray(el)) {
-          el.forEach((c2) => describe(c2, depth, out));
+          el.forEach((c2) => describe2(c2, depth, out));
           return out;
         }
         if (!el.props) return out;
         var fns = Object.keys(el.props).filter((k) => typeof el.props[k] === "function").join(",");
         out.push(`${"  ".repeat(depth)}${typeName(el.type)}${el.key != null ? "#" + el.key : ""}${fns ? " [" + fns + "]" : ""}`);
-        describe(el.props.children, depth + 1, out);
+        describe2(el.props.children, depth + 1, out);
         return out;
       }
       function fastButtons(el, depth) {
@@ -16605,15 +16801,16 @@ ${diag.barTree}`, `--- paths:`);
             touch.at = Date.now();
             touch.opened = true;
             status.touches++;
+            noteOpened();
             return press.apply(self, args);
           };
           return React32.cloneElement(el, {
             onPressIn: function onPressIn() {
-              if (typeof own === "function") safe(() => own.apply(this, arguments));
+              if (typeof own === "function") safe2(() => own.apply(this, arguments));
               return open(this, arguments);
             },
             onTouchStart: function onTouchStart() {
-              if (typeof ownTouch === "function") safe(() => ownTouch.apply(this, arguments));
+              if (typeof ownTouch === "function") safe2(() => ownTouch.apply(this, arguments));
               return open(this, arguments);
             },
             // the normal "on lift" press still works, but never twice for one tap
@@ -16656,7 +16853,7 @@ ${diag.barTree}`, `--- paths:`);
           base = base.type;
         }
         var W2 = null;
-        var finish = (res) => instant() ? safe(() => fastButtons(res, depth + 1), res) : res;
+        var finish = (res) => instant() ? safe2(() => fastButtons(res, depth + 1), res) : res;
         if (typeof base === "function" && !(base.prototype && base.prototype.isReactComponent)) W2 = (props) => finish(base(props));
         else if (base && typeof base.render === "function") W2 = React32.forwardRef((props, ref) => finish(base.render(props, ref)));
         if (W2 && memo2) W2 = React32.memo(W2, type.compare || void 0);
@@ -16665,7 +16862,7 @@ ${diag.barTree}`, `--- paths:`);
       }
       var unpatches10 = [];
       function hook2() {
-        var mod = safe(() => metro.findByProps("useHasSettingsBadge"), null);
+        var mod = safe2(() => metro.findByProps("useHasSettingsBadge"), null);
         var comp = mod && mod.default;
         if (!comp) {
           status.hook = "waiting: button bar not loaded yet";
@@ -16677,12 +16874,12 @@ ${diag.barTree}`, `--- paths:`);
         unpatches10.push(patcher.after(prop, owner, (args, res) => {
           if (!res) return res;
           status.draws++;
-          if (!status.tree) status.tree = safe(() => describe(res, 0, []).join("\n"), "");
+          if (!status.tree) status.tree = safe2(() => describe2(res, 0, []).join("\n"), "");
           var out = res;
           if (instant()) {
-            out = safe(() => fastButtons(out, 0), out);
+            out = safe2(() => fastButtons(out, 0), out);
           }
-          if (lift()) out = safe(() => React32.cloneElement(out, {
+          if (lift()) out = safe2(() => React32.cloneElement(out, {
             style: [
               out.props && out.props.style,
               {
@@ -16702,6 +16899,39 @@ ${diag.barTree}`, `--- paths:`);
       function Settings13() {
         var [, force] = React32.useReducer((x2) => x2 + 1, 0);
         var { ScrollView: ScrollView49, Switch: Switch3 } = ReactNative2;
+        var box = React32.useRef(null);
+        var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
+        var button = (label, onPress, color2) => h(Pressable11, {
+          onPress,
+          style: {
+            marginTop: 10,
+            padding: 13,
+            borderRadius: 12,
+            backgroundColor: color2 || COLORS.accent,
+            alignItems: "center"
+          }
+        }, h(Text10, {
+          style: {
+            color: "#FFFFFF",
+            fontWeight: "700"
+          }
+        }, label));
+        var scan = () => {
+          var ok = startScan({
+            patcher,
+            ReactNative: ReactNative2,
+            ref: box.current,
+            seconds: 30,
+            info: () => `hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, opened ${status.touches}, lift ${lift()}, instant ${instant()}`,
+            done: (text, taps) => {
+              storage.scan = text;
+              safe2(() => metro.common.clipboard.setString(text));
+              toast(`Scan done: ${taps} taps. Copied, paste it to Claude`);
+            }
+          });
+          toast(ok ? "Scanning for 30s: go spam the buttons that don't work" : "A scan is already running");
+          force();
+        };
         return h(ScrollView49, {
           style: {
             flex: 1
@@ -16711,6 +16941,41 @@ ${diag.barTree}`, `--- paths:`);
             paddingBottom: 60
           }
         }, h(View55, {
+          ref: box,
+          collapsable: false,
+          style: {
+            marginBottom: 20,
+            padding: 14,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: COLORS.border
+          }
+        }, h(Text10, {
+          style: {
+            color: COLORS.text,
+            fontSize: 16,
+            fontWeight: "700"
+          }
+        }, "Tap scan"), h(Text10, {
+          style: {
+            color: COLORS.sub,
+            fontSize: 13,
+            lineHeight: 18,
+            marginTop: 2
+          }
+        }, "Press Start, then go spam the buttons that don't work. After 30 seconds the result is copied by itself. It lists where you tapped and the names of those buttons, not your messages."), button(scanning() ? "Scanning..." : "Start 30-second scan", scan), storage.scan ? button("Copy last scan", () => {
+          safe2(() => metro.common.clipboard.setString(storage.scan));
+          toast("Copied - paste it to Claude");
+        }, COLORS.border) : null, storage.scan ? h(Text10, {
+          selectable: true,
+          numberOfLines: 8,
+          style: {
+            color: COLORS.sub,
+            fontSize: 11,
+            marginTop: 10,
+            fontFamily: "Menlo"
+          }
+        }, storage.scan) : null), h(View55, {
           style: {
             flexDirection: "row",
             alignItems: "center",
@@ -16783,9 +17048,9 @@ ${diag.barTree}`, `--- paths:`);
           }
         }, `hook: ${status.hook} \xB7 bar draws: ${status.draws} \xB7 buttons sped up: ${status.buttons} \xB7 opened on touch: ${status.touches}`), h(Pressable11, {
           onPress: () => {
-            safe(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, touches ${status.touches}
+            safe2(() => metro.common.clipboard.setString(`hook ${status.hook}, draws ${status.draws}, buttons ${status.buttons}, touches ${status.touches}
 ${status.tree}`));
-            safe(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
+            safe2(() => vendetta.ui.toasts.showToast("Copied - paste it to Claude"));
           },
           style: {
             marginTop: 12,
@@ -16815,15 +17080,16 @@ ${status.tree}`));
           stopped = false;
           var tries = 0;
           var loop = () => {
-            if (stopped || safe(hook2, false)) return;
+            if (stopped || safe2(hook2, false)) return;
             if (++tries < 60) timer2 = setTimeout(loop, 1e3);
           };
           loop();
         },
         onUnload() {
           stopped = true;
+          stopScan();
           if (timer2) clearTimeout(timer2);
-          unpatches10.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
         },
         settings: Settings13
       };
@@ -16834,6 +17100,7 @@ ${status.tree}`));
       "use strict";
       init_asyncIteratorSymbol();
       init_promiseAllSettled();
+      init_scan();
     }
   });
 
@@ -16866,7 +17133,7 @@ ${status.tree}`));
       var h = React32.createElement;
       var VERSION2 = "0.7.0";
       var RX = /(main_tabs_v2\/native|channel_list_v2\/native|guilds_bar\/native|guild_sidebar\/native|home\/native|home_drawer\/native|chat\/native|chat_input\/native|you_tab|user_profile\/native\/UserPanel|notifications\/native|private_channels)/i;
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -16874,16 +17141,16 @@ ${status.tree}`));
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var hooked = /* @__PURE__ */ new Map();
       var unpatches10 = [];
       var timer2 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
-        if (safe(attempt, false)) return;
+        if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
           var off = metro.onPath(paths, () => {
-            if (stopped || safe(attempt, false)) off();
+            if (stopped || safe2(attempt, false)) off();
           });
           unpatches10.push(off);
           return;
@@ -16891,20 +17158,20 @@ ${status.tree}`));
         var wait = 1e3;
         var tries = 0;
         var loop = () => {
-          if (stopped || safe(attempt, false) || ++tries > 25) return;
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
           timer2 = setTimeout(loop, wait);
         };
         timer2 = setTimeout(loop, wait);
       }
       function describeRoot(res) {
-        return safe(() => {
+        return safe2(() => {
           var n = res;
           for (var i = 0; i < 3 && n && n.props && !n.props.style && n.props.children && !Array.isArray(n.props.children); i++) n = n.props.children;
           if (!n || !n.props) return String(n);
           var t = n.type;
           var name = typeof t === "string" ? t : t && (t.displayName || t.name || t.render && t.render.name || (t.$$typeof ? "memo/fwd" : typeof t));
-          var st = safe(() => StyleSheet5.flatten(n.props.style), {}) || {};
+          var st = safe2(() => StyleSheet5.flatten(n.props.style), {}) || {};
           var keep = [
             "flex",
             "backgroundColor",
@@ -16922,7 +17189,7 @@ ${status.tree}`));
         }, "?");
       }
       function hookExport(path, id, exp, key) {
-        var comp = safe(() => exp[key]);
+        var comp = safe2(() => exp[key]);
         if (!comp) return;
         var rec = {
           path,
@@ -16937,7 +17204,7 @@ ${status.tree}`));
           return res;
         };
         var un = null;
-        safe(() => {
+        safe2(() => {
           if (typeof comp === "function" && !(comp.prototype && comp.prototype.isReactComponent)) {
             un = patcher.after(key, exp, cb);
             rec.via = "fn";
@@ -16964,7 +17231,7 @@ ${status.tree}`));
         var _loop2 = function(id2) {
           var _loop3 = function(key2) {
             if (hooked.has(`${id2}:${key2}`)) return "continue";
-            var v2 = safe(() => exp[key2]);
+            var v2 = safe2(() => exp[key2]);
             var isComp = typeof v2 === "function" || v2 && typeof v2 === "object" && v2.$$typeof;
             if (!isComp) return "continue";
             if (key2 !== "default" && !/^[A-Z]/.test(key2)) return "continue";
@@ -16975,11 +17242,11 @@ ${status.tree}`));
           var m2 = mods[id2];
           var path = m2 && m2.__filePath;
           if (!path || !RX.test(path) || !/\.tsx$/.test(path)) return "continue";
-          var exp = safe(() => m2.publicModule.exports);
+          var exp = safe2(() => m2.publicModule.exports);
           if (!exp || typeof exp !== "object") return "continue";
-          for (var key of safe(() => Object.keys(exp), []).slice(0, 12)) _loop3(key);
+          for (var key of safe2(() => Object.keys(exp), []).slice(0, 12)) _loop3(key);
         };
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         var added = 0;
         for (var id in mods) {
           var _ret = _loop2(id);
@@ -16992,7 +17259,7 @@ ${status.tree}`));
           ...hooked.values()
         ].sort((a, b3) => b3.renders - a.renders);
         var lines = rows.map((r) => `${r.renders}\xD7 ${r.path} :: ${r.key} [${r.via}] ${r.renders ? "\u2192 " + r.root : ""}`);
-        var dims = safe(() => {
+        var dims = safe2(() => {
           var d = ReactNative2.Dimensions.get("window");
           return `${Math.round(d.width)}x${Math.round(d.height)}`;
         }, "?");
@@ -17186,7 +17453,7 @@ ${status.tree}`));
           if (!hooked.size) toast("Tip: tap Record screen parts first if Claude asked for the full list");
           var r = report();
           setOut(r);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(r);
             return true;
           }, false);
@@ -17253,11 +17520,11 @@ ${status.tree}`));
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
         if (typeof metro.byPath === "function") return metro.byPath(path);
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -17331,11 +17598,11 @@ ${status.tree}`));
         if (!comp) return lookStatus.input = "waiting: chat box not loaded yet", false;
         var cb = (args, res) => {
           lookStatus.inputRenders = (lookStatus.inputRenders || 0) + 1;
-          safe(() => {
+          safe2(() => {
             if (!lookDiag.inputRoot) lookDiag.inputRoot = describeRoot(res);
           });
           if (!on2("roundInput") || !res || !res.props) return res;
-          return safe(() => React32.cloneElement(res, {
+          return safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -17364,12 +17631,12 @@ ${status.tree}`));
         var exp = exportsByPath2(LOOK.layout);
         if (!exp || typeof exp.getLayoutStyles !== "function") return lookStatus.layout = "waiting: channel list not loaded yet", false;
         lookUnpatches.push(patcher.after("getLayoutStyles", exp, (args, res) => {
-          safe(() => {
+          safe2(() => {
             if (lookDiag.layoutStyles) return;
-            var argInfo = safe(() => JSON.stringify(args, (k, v2) => typeof v2 === "function" ? "fn" : v2).slice(0, 300), "?");
+            var argInfo = safe2(() => JSON.stringify(args, (k, v2) => typeof v2 === "function" ? "fn" : v2).slice(0, 300), "?");
             var parts = Object.keys(res || {}).map((k) => {
-              var st = safe(() => StyleSheet5.flatten(res[k]), {}) || {};
-              return `  ${k}: ${safe(() => JSON.stringify(st), "?").slice(0, 220)}`;
+              var st = safe2(() => StyleSheet5.flatten(res[k]), {}) || {};
+              return `  ${k}: ${safe2(() => JSON.stringify(st), "?").slice(0, 220)}`;
             });
             lookDiag.layoutStyles = `args ${argInfo}
 ${parts.join("\n")}`;
@@ -17418,7 +17685,7 @@ ${parts.join("\n")}`;
         var cb = (args, res) => {
           lookStatus.dmsRenders = (lookStatus.dmsRenders || 0) + 1;
           if (!on2("roundDMs") || !res) return res;
-          var content = isGlass() && res.props ? safe(() => React32.cloneElement(res, {
+          var content = isGlass() && res.props ? safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -17448,7 +17715,7 @@ ${parts.join("\n")}`;
         if (!comp || typeof comp.render !== "function") return lookStatus.chatBg = "waiting", false;
         lookUnpatches.push(patcher.after("render", comp, (args, res) => {
           if (!isGlass() || !on2("roundChat") || !res || !res.props) return res;
-          return safe(() => React32.cloneElement(res, {
+          return safe2(() => React32.cloneElement(res, {
             style: [
               res.props.style,
               {
@@ -17461,12 +17728,12 @@ ${parts.join("\n")}`;
         return true;
       }
       function applyLook() {
-        safe(hookChatBackground);
-        safe(hookChat);
-        safe(hookInput);
-        safe(hookChannels);
-        safe(hookChannelsWidth);
-        safe(hookDMs);
+        safe2(hookChatBackground);
+        safe2(hookChat);
+        safe2(hookInput);
+        safe2(hookChannels);
+        safe2(hookChannelsWidth);
+        safe2(hookDMs);
         return [
           "chat",
           "input",
@@ -17486,7 +17753,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ].join("\n");
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -17499,14 +17766,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -17519,7 +17786,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Midnight Layout"));
+          safe2(() => selfRepair("Midnight Layout"));
           stopped = false;
           whenReady(Object.keys(LOOK).map((k) => LOOK[k]).concat("modules/chat/native/Chat.ios.tsx"), applyLook);
           if (storage.announcedVersion !== VERSION2) {
@@ -17530,8 +17797,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           if (timer2) clearTimeout(timer2);
-          unpatches10.splice(0).forEach((u) => safe(u));
-          lookUnpatches.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
+          lookUnpatches.splice(0).forEach((u) => safe2(u));
           hooked.clear();
           Object.keys(lookStatus).forEach((k) => {
             lookStatus[k] = "not started";
@@ -17582,7 +17849,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         sub: "#8592AD",
         btn: "#3673CB"
       };
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -17590,7 +17857,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var unpatches10 = [];
       var patched = [];
       var done = /* @__PURE__ */ new WeakMap();
@@ -17604,10 +17871,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         scans: 0,
         hidden: 0
       };
-      var allModules = () => safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
-      var loadedExports = (m2) => safe(() => m2.isInitialized === false ? null : m2.publicModule.exports, null);
+      var allModules = () => safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+      var loadedExports = (m2) => safe2(() => m2.isInitialized === false ? null : m2.publicModule.exports, null);
       function hide(owner, key, label) {
-        var c2 = safe(() => owner[key], null);
+        var c2 = safe2(() => owner[key], null);
         if (!c2 || isDone(owner, key)) return false;
         var ok = false;
         if (typeof c2 === "function") {
@@ -17636,17 +17903,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function check2(path, exp) {
         var _loop2 = function(k2) {
           if (k2 === "default") {
-            var d = safe(() => exp.default, null);
-            var name = safe(() => d.name || d.displayName || d.type && (d.type.name || d.type.displayName) || "", "");
-            if (d && name && isComponentName(name)) safe(() => hide(exp, "default", `${path} :: default (${name})`));
+            var d = safe2(() => exp.default, null);
+            var name = safe2(() => d.name || d.displayName || d.type && (d.type.name || d.type.displayName) || "", "");
+            if (d && name && isComponentName(name)) safe2(() => hide(exp, "default", `${path} :: default (${name})`));
           } else if (isComponentName(k2) && /suggest/i.test(k2)) {
-            safe(() => hide(exp, k2, `${path} :: ${k2}`));
+            safe2(() => hide(exp, k2, `${path} :: ${k2}`));
           }
         };
         if (!exp || typeof exp !== "object" && typeof exp !== "function") return;
-        if (safe(() => exp.SuggestedCategory, null)) safe(() => hide(exp, "SuggestedCategory", `${path} :: SuggestedCategory`));
+        if (safe2(() => exp.SuggestedCategory, null)) safe2(() => hide(exp, "SuggestedCategory", `${path} :: SuggestedCategory`));
         if (!suggestPath(path)) return;
-        for (var k of safe(() => Object.keys(exp), [])) _loop2(k);
+        for (var k of safe2(() => Object.keys(exp), [])) _loop2(k);
       }
       function scan() {
         status.scans++;
@@ -17659,7 +17926,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function report() {
         var _loop2 = function(id2) {
-          var p53 = safe(() => mods[id2].__filePath, "") || "";
+          var p53 = safe2(() => mods[id2].__filePath, "") || "";
           if (/suggest/i.test(p53)) paths.push(`${loadedExports(mods[id2]) ? "loaded" : "not loaded"} \xB7 ${p53}`);
         };
         var mods = allModules();
@@ -17704,10 +17971,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             lineHeight: 20
           }
         }, `Hidden so far: ${status.hidden}. If Suggested still shows, open that server, come back here, tap Copy report and paste it to Claude.`), btn("Copy report", () => {
-          safe(scan);
+          safe2(scan);
           var r = report();
           setOut(r);
-          var ok = safe(() => {
+          var ok = safe2(() => {
             metro.common.clipboard.setString(r);
             return true;
           }, false);
@@ -17724,7 +17991,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, out) : null);
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -17737,14 +18004,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) return;
             P3.stopPlugin(id, false);
             P3.startPlugin(id);
@@ -17756,9 +18023,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var stopped = false;
       return {
         onLoad() {
-          safe(() => selfRepair("No Suggested"));
+          safe2(() => selfRepair("No Suggested"));
           stopped = false;
-          safe(scan);
+          safe2(scan);
           if (typeof metro.onPath === "function") {
             unpatches10.push(metro.onPath(RX, (path, exp) => stopped || check2(path, exp)));
             return;
@@ -17766,7 +18033,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var tries = 0;
           var loop = () => {
             if (stopped) return;
-            safe(scan);
+            safe2(scan);
             if (++tries < 8) timer2 = setTimeout(loop, 5e3 * tries);
           };
           timer2 = setTimeout(loop, 3e3);
@@ -17774,7 +18041,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           if (timer2) clearTimeout(timer2);
-          unpatches10.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           patched.length = 0;
           status.hidden = 0;
         },
@@ -17828,7 +18095,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ring: "#16181D"
       };
       var CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -17836,7 +18103,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var status = {
         hook: "not started",
         boxRenders: 0,
@@ -17845,17 +18112,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
       var unpatches10 = [];
       var cache = {};
-      var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p53) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p53), null));
+      var store = (name) => cache[name] || (cache[name] = safe2(() => metro.findByStoreName(name), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe2(() => metro.findByProps(...p53), null));
       function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
         if (typeof metro.byPath === "function") return metro.byPath(path);
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -17863,12 +18130,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return null;
       }
       function guildChannels(guildId) {
-        var gcs = safe(() => store("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => store("GuildChannelStore").getChannels(guildId), null);
         if (gcs && (gcs.SELECTABLE || gcs.VOCAL)) {
           status.channelsSource = "GuildChannelStore";
           return [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean);
         }
-        var map = safe(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
+        var map = safe2(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
         if (map && typeof map === "object") {
           status.channelsSource = "ChannelStore";
           return Object.values(map);
@@ -17877,14 +18144,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return [];
       }
       var mentionCount = (channelId) => {
-        var n = safe(() => store("ReadStateStore").getMentionCount(channelId), 0);
+        var n = safe2(() => store("ReadStateStore").getMentionCount(channelId), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
       function pingedChannels(guildId) {
         var _loop2 = function(ch2) {
           var n = mentionCount(ch2.id);
           if (!n) return "continue";
-          var parent = ch2.parent_id ? safe(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
+          var parent = ch2.parent_id ? safe2(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
           out.push({
             id: ch2.id,
             name: ch2.name || "channel",
@@ -17898,8 +18165,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         for (var ch of guildChannels(guildId)) _loop2(ch);
         return out.sort((a, b3) => b3.count - a.count || a.position - b3.position);
       }
-      var me = () => safe(() => store("UserStore").getCurrentUser().id, null);
-      var getHTTP = () => safe(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
+      var me = () => safe2(() => store("UserStore").getCurrentUser().id, null);
+      var getHTTP = () => safe2(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
       function search(guildId, query) {
         var HTTP = getHTTP();
         if (!HTTP || typeof HTTP.get !== "function") return Promise.reject(new Error("no HTTP"));
@@ -17921,7 +18188,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function lastReadId(channelId) {
         var _loop2 = function(fn2) {
-          var v2 = safe(() => rs[fn2](channelId), null);
+          var v2 = safe2(() => rs[fn2](channelId), null);
           if (v2) return {
             v: v2
           };
@@ -17935,19 +18202,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var _ret = _loop2(fn);
           if (_type_of(_ret) === "object") return _ret.v;
         }
-        return safe(() => rs.getOldestUnreadMessageId(channelId), null);
+        return safe2(() => rs.getOldestUnreadMessageId(channelId), null);
       }
       function myRoleIds(guildId) {
         var uid = me();
-        var member = safe(() => store("GuildMemberStore").getMember(guildId, uid), null);
+        var member = safe2(() => store("GuildMemberStore").getMember(guildId, uid), null);
         return member && member.roles || [];
       }
       var pingsMe = (m2, uid, roles) => !!m2 && (m2.mention_everyone || (m2.mentions || []).some((u) => (u && (u.id || u)) === uid) || (m2.mention_roles || []).some((r) => roles.indexOf(r) !== -1));
-      var newerThan = (a, b3) => !b3 || safe(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
+      var newerThan = (a, b3) => !b3 || safe2(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
       var olderOf = (a, b3) => !a ? b3 : !b3 ? a : newerThan(a, b3) ? b3 : a;
       var livePings = {};
       function onMessageCreate(e) {
-        safe(() => {
+        safe2(() => {
           var m2 = e && e.message;
           var channelId = e && e.channelId || m2 && m2.channel_id;
           var guildId = e && e.guildId || m2 && m2.guild_id;
@@ -17965,14 +18232,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var roles = myRoleIds(guildId);
         var live = (livePings[channelId] || []).filter((id) => newerThan(id, ack));
         var best = live.length ? live.reduce(olderOf) : null;
-        var msgs = safe(() => {
+        var msgs = safe2(() => {
           var cm = store("MessageStore").getMessages(channelId);
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
           if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
         }
-        safe(() => {
+        safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
           for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
@@ -18077,16 +18344,16 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             ack,
             result: null
           };
-          setTimeout(() => safe(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
+          setTimeout(() => safe2(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
         });
       }
       function navigate(guildId, channelId, messageId) {
         var path = `/channels/${guildId}/${channelId}/${messageId}`;
-        var viaRouter = () => safe(() => {
+        var viaRouter = () => safe2(() => {
           props("trans", "transitionTo").transitionTo(path);
           return true;
         }, false);
-        var viaOpenUrl = safe(() => {
+        var viaOpenUrl = safe2(() => {
           props("openUrl", "openUrl").openUrl(`https://discord.com${path}`);
           return true;
         }, false);
@@ -18095,7 +18362,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             450,
             1100,
             2e3
-          ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+          ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
             channelId,
             messageId,
             flash: true,
@@ -18103,7 +18370,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           })), ms));
           return "openUrl";
         }
-        var opened = safe(() => {
+        var opened = safe2(() => {
           var pr = Linking7.openURL(`discord://-${path}`);
           if (pr && typeof pr.catch === "function") pr.catch(() => {
             status.lastJump += " (link refused, used router)";
@@ -18114,7 +18381,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         [
           700,
           1600
-        ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+        ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
           channelId,
           messageId,
           flash: true
@@ -18128,13 +18395,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return findPingMessageId(guildId, channel.id).then((hit) => {
           if (!hit) {
             status.lastJump = `no message found for #${channel.name} (${status.lastSearch || "no search"}) -> opened channel`;
-            var ok = safe(() => {
+            var ok = safe2(() => {
               props("openUrl", "openUrl").openUrl(`https://discord.com/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               Linking7.openURL(`discord://-/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               props("trans", "transitionTo").transitionTo(`/channels/${guildId}/${channel.id}`);
               return true;
             }, false);
@@ -18174,7 +18441,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           run();
           return () => {
             if (wait) clearTimeout(wait);
-            subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
+            subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
           };
         }, []);
         return value;
@@ -18202,7 +18469,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           "SelectedGuildStore",
           "GuildChannelStore"
         ], () => {
-          var id = safe(() => store("SelectedGuildStore").getGuildId(), null);
+          var id = safe2(() => store("SelectedGuildStore").getGuildId(), null);
           return {
             guildId: id,
             list: storage.enabled === false ? [] : pingedChannels(id)
@@ -18210,7 +18477,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, (v2) => `${v2.guildId}|${v2.list.map((c2) => `${c2.id}:${c2.count}:${c2.name}`).join()}`);
         status.boxRenders++;
         React32.useEffect(() => {
-          if (list.length) safe(() => prefetch(guildId, list));
+          if (list.length) safe2(() => prefetch(guildId, list));
         }, [
           guildId,
           list
@@ -18283,10 +18550,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var timer2 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
-        if (safe(attempt, false)) return;
+        if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
           var off = metro.onPath(paths, () => {
-            if (stopped || safe(attempt, false)) off();
+            if (stopped || safe2(attempt, false)) off();
           });
           unpatches10.push(off);
           return;
@@ -18294,7 +18561,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var wait = 1e3;
         var tries = 0;
         var loop = () => {
-          if (stopped || safe(attempt, false) || ++tries > 25) return;
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
           timer2 = setTimeout(loop, wait);
         };
@@ -18380,7 +18647,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }), line(`Ping Box ${VERSION2} diagnostics`), line(`channel list hook: ${status.hook} \xB7 box draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -18393,14 +18660,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -18413,8 +18680,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Ping Box"));
-          safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => selfRepair("Ping Box"));
+          safe2(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
           stopped = false;
           whenReady([
             CHANNEL_LIST
@@ -18422,9 +18689,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         onUnload() {
           stopped = true;
-          safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
           if (timer2) clearTimeout(timer2);
-          unpatches10.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
         settings: Settings13
@@ -18478,7 +18745,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         ring: "#16181D"
       };
       var CHANNEL_LIST = "modules/channel_list_v2/native/RedesignChannelList.tsx";
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -18486,7 +18753,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var status = {
         hook: "not started",
         boxRenders: 0,
@@ -18495,17 +18762,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
       var unpatches10 = [];
       var cache = {};
-      var store = (name) => cache[name] || (cache[name] = safe(() => metro.findByStoreName(name), null));
-      var props = (key, ...p53) => cache[key] || (cache[key] = safe(() => metro.findByProps(...p53), null));
+      var store = (name) => cache[name] || (cache[name] = safe2(() => metro.findByStoreName(name), null));
+      var props = (key, ...p53) => cache[key] || (cache[key] = safe2(() => metro.findByProps(...p53), null));
       function exportsByPath2(path) {
         var _loop2 = function(id2) {
           var m2 = mods[id2];
           if (m2 && m2.__filePath === path) return {
-            v: safe(() => m2.publicModule.exports, null)
+            v: safe2(() => m2.publicModule.exports, null)
           };
         };
         if (typeof metro.byPath === "function") return metro.byPath(path);
-        var mods = safe(() => vendetta.metro.modules || globalThis.modules, {}) || {};
+        var mods = safe2(() => vendetta.metro.modules || globalThis.modules, {}) || {};
         for (var id in mods) {
           var _ret = _loop2(id);
           if (_type_of(_ret) === "object") return _ret.v;
@@ -18513,12 +18780,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return null;
       }
       function guildChannels(guildId) {
-        var gcs = safe(() => store("GuildChannelStore").getChannels(guildId), null);
+        var gcs = safe2(() => store("GuildChannelStore").getChannels(guildId), null);
         if (gcs && (gcs.SELECTABLE || gcs.VOCAL)) {
           status.channelsSource = "GuildChannelStore";
           return [].concat(gcs.SELECTABLE || [], gcs.VOCAL || []).map((x2) => x2 && x2.channel || x2).filter(Boolean);
         }
-        var map = safe(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
+        var map = safe2(() => store("ChannelStore").getMutableGuildChannelsForGuild(guildId), null);
         if (map && typeof map === "object") {
           status.channelsSource = "ChannelStore";
           return Object.values(map);
@@ -18527,14 +18794,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return [];
       }
       var mentionCount = (channelId) => {
-        var n = safe(() => store("ReadStateStore").getMentionCount(channelId), 0);
+        var n = safe2(() => store("ReadStateStore").getMentionCount(channelId), 0);
         return typeof n === "number" && n > 0 ? n : 0;
       };
       function pingedChannels(guildId) {
         var _loop2 = function(ch2) {
           var n = mentionCount(ch2.id);
           if (!n) return "continue";
-          var parent = ch2.parent_id ? safe(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
+          var parent = ch2.parent_id ? safe2(() => store("ChannelStore").getChannel(ch2.parent_id), null) : null;
           out.push({
             id: ch2.id,
             name: ch2.name || "channel",
@@ -18548,8 +18815,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         for (var ch of guildChannels(guildId)) _loop2(ch);
         return out.sort((a, b3) => b3.count - a.count || a.position - b3.position);
       }
-      var me = () => safe(() => store("UserStore").getCurrentUser().id, null);
-      var getHTTP = () => safe(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
+      var me = () => safe2(() => store("UserStore").getCurrentUser().id, null);
+      var getHTTP = () => safe2(() => props("http", "HTTP").HTTP, null) || props("http2", "get", "post", "patch", "del");
       function search(guildId, query) {
         var HTTP = getHTTP();
         if (!HTTP || typeof HTTP.get !== "function") return Promise.reject(new Error("no HTTP"));
@@ -18571,7 +18838,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function lastReadId(channelId) {
         var _loop2 = function(fn2) {
-          var v2 = safe(() => rs[fn2](channelId), null);
+          var v2 = safe2(() => rs[fn2](channelId), null);
           if (v2) return {
             v: v2
           };
@@ -18585,19 +18852,19 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           var _ret = _loop2(fn);
           if (_type_of(_ret) === "object") return _ret.v;
         }
-        return safe(() => rs.getOldestUnreadMessageId(channelId), null);
+        return safe2(() => rs.getOldestUnreadMessageId(channelId), null);
       }
       function myRoleIds(guildId) {
         var uid = me();
-        var member = safe(() => store("GuildMemberStore").getMember(guildId, uid), null);
+        var member = safe2(() => store("GuildMemberStore").getMember(guildId, uid), null);
         return member && member.roles || [];
       }
       var pingsMe = (m2, uid, roles) => !!m2 && (m2.mention_everyone || (m2.mentions || []).some((u) => (u && (u.id || u)) === uid) || (m2.mention_roles || []).some((r) => roles.indexOf(r) !== -1));
-      var newerThan = (a, b3) => !b3 || safe(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
+      var newerThan = (a, b3) => !b3 || safe2(() => BigInt(a) > BigInt(b3), String(a) > String(b3));
       var olderOf = (a, b3) => !a ? b3 : !b3 ? a : newerThan(a, b3) ? b3 : a;
       var livePings = {};
       function onMessageCreate(e) {
-        safe(() => {
+        safe2(() => {
           var m2 = e && e.message;
           var channelId = e && e.channelId || m2 && m2.channel_id;
           var guildId = e && e.guildId || m2 && m2.guild_id;
@@ -18615,14 +18882,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var roles = myRoleIds(guildId);
         var live = (livePings[channelId] || []).filter((id) => newerThan(id, ack));
         var best = live.length ? live.reduce(olderOf) : null;
-        var msgs = safe(() => {
+        var msgs = safe2(() => {
           var cm = store("MessageStore").getMessages(channelId);
           return cm && (cm._array || cm.toArray && cm.toArray()) || [];
         }, []);
         for (var m2 of msgs) {
           if (m2 && newerThan(m2.id, ack) && (!m2.author || m2.author.id !== uid) && pingsMe(m2, uid, roles)) best = olderOf(best, m2.id);
         }
-        safe(() => {
+        safe2(() => {
           var rm = store("RecentMentionsStore");
           var list = rm.getMentions && rm.getMentions() || [];
           for (var m3 of list) if ((m3.channel_id || m3.channelId) === channelId && newerThan(m3.id, ack)) best = olderOf(best, m3.id);
@@ -18727,16 +18994,16 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             ack,
             result: null
           };
-          setTimeout(() => safe(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
+          setTimeout(() => safe2(() => findPingMessageId(guildId, c2.id)), 300 + i * 800);
         });
       }
       function navigate(guildId, channelId, messageId) {
         var path = `/channels/${guildId}/${channelId}/${messageId}`;
-        var viaRouter = () => safe(() => {
+        var viaRouter = () => safe2(() => {
           props("trans", "transitionTo").transitionTo(path);
           return true;
         }, false);
-        var viaOpenUrl = safe(() => {
+        var viaOpenUrl = safe2(() => {
           props("openUrl", "openUrl").openUrl(`https://discord.com${path}`);
           return true;
         }, false);
@@ -18745,7 +19012,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
             450,
             1100,
             2e3
-          ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+          ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
             channelId,
             messageId,
             flash: true,
@@ -18753,7 +19020,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           })), ms));
           return "openUrl";
         }
-        var opened = safe(() => {
+        var opened = safe2(() => {
           var pr = Linking7.openURL(`discord://-${path}`);
           if (pr && typeof pr.catch === "function") pr.catch(() => {
             status.lastJump += " (link refused, used router)";
@@ -18764,7 +19031,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         [
           700,
           1600
-        ].forEach((ms) => setTimeout(() => safe(() => props("jump", "jumpToMessage").jumpToMessage({
+        ].forEach((ms) => setTimeout(() => safe2(() => props("jump", "jumpToMessage").jumpToMessage({
           channelId,
           messageId,
           flash: true
@@ -18778,13 +19045,13 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         return findPingMessageId(guildId, channel.id).then((hit) => {
           if (!hit) {
             status.lastJump = `no message found for #${channel.name} (${status.lastSearch || "no search"}) -> opened channel`;
-            var ok = safe(() => {
+            var ok = safe2(() => {
               props("openUrl", "openUrl").openUrl(`https://discord.com/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               Linking7.openURL(`discord://-/channels/${guildId}/${channel.id}`);
               return true;
-            }, false) || safe(() => {
+            }, false) || safe2(() => {
               props("trans", "transitionTo").transitionTo(`/channels/${guildId}/${channel.id}`);
               return true;
             }, false);
@@ -18824,7 +19091,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           run();
           return () => {
             if (wait) clearTimeout(wait);
-            subs.forEach(([s, f]) => safe(() => s.removeChangeListener(f)));
+            subs.forEach(([s, f]) => safe2(() => s.removeChangeListener(f)));
           };
         }, []);
         return value;
@@ -18850,17 +19117,17 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var _loop2 = function(g3) {
           var _loop3 = function(c3) {
             var live = livePings[c3.id];
-            var newest = live && live[live.length - 1] || safe(() => store("ReadStateStore").lastMessageId(c3.id), null) || "0";
+            var newest = live && live[live.length - 1] || safe2(() => store("ReadStateStore").lastMessageId(c3.id), null) || "0";
             out.push(Object.assign({
               guild: g3,
               newest
             }, c3));
           };
           if (!g3 || !g3.id) return "continue";
-          if (grs && safe(() => grs.getMentionCount(g3.id), 1) === 0) return "continue";
+          if (grs && safe2(() => grs.getMentionCount(g3.id), 1) === 0) return "continue";
           for (var c2 of pingedChannels(g3.id)) _loop3(c2);
         };
-        var guilds = safe(() => Object.values(store("GuildStore").getGuilds() || {}), []);
+        var guilds = safe2(() => Object.values(store("GuildStore").getGuilds() || {}), []);
         var grs = store("GuildReadStateStore");
         var out = [];
         for (var g2 of guilds) _loop2(g2);
@@ -18950,7 +19217,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       function useFeed() {
         var list = useLive(FEED_STORES, allPings, feedSig);
         React32.useEffect(() => {
-          safe(() => list.slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
+          safe2(() => list.slice(0, 3).forEach((p53) => prefetch(p53.guild.id, [
             p53
           ])));
         }, [
@@ -18999,9 +19266,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var where = () => storage.where || "notifications";
       var SHEET_KEY = "pingfeed-sheet";
       var sheetsCache = null;
-      var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
-      var getActionSheet = () => safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
-      var closeSheet = () => safe(() => getSheets().hideActionSheet(SHEET_KEY));
+      var getSheets = () => sheetsCache || (sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+      var getActionSheet = () => safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
+      var closeSheet = () => safe2(() => getSheets().hideActionSheet(SHEET_KEY));
       function Row({ p: p53 }) {
         var url2 = iconUrl(p53.guild);
         return h(Pressable11, {
@@ -19119,7 +19386,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function openFeedSheet(force) {
         if (!force && !allPings().length) return;
-        safe(() => getSheets().openLazy(Promise.resolve({
+        safe2(() => getSheets().openLazy(Promise.resolve({
           default: FeedSheet
         }), SHEET_KEY, {}));
         status.lastSheet = (/* @__PURE__ */ new Date()).toLocaleTimeString();
@@ -19127,10 +19394,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       var timer2 = null;
       var stopped = false;
       function whenReady(paths, attempt) {
-        if (safe(attempt, false)) return;
+        if (safe2(attempt, false)) return;
         if (typeof metro.onPath === "function") {
           var off = metro.onPath(paths, () => {
-            if (stopped || safe(attempt, false)) off();
+            if (stopped || safe2(attempt, false)) off();
           });
           unpatches10.push(off);
           return;
@@ -19138,7 +19405,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         var wait = 1e3;
         var tries = 0;
         var loop = () => {
-          if (stopped || safe(attempt, false) || ++tries > 25) return;
+          if (stopped || safe2(attempt, false) || ++tries > 25) return;
           wait = Math.min(wait * 1.5, 2e4);
           timer2 = setTimeout(loop, wait);
         };
@@ -19180,9 +19447,9 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function hookBell() {
         var _loop2 = function(key2) {
-          var c2 = safe(() => exp[key2], null);
+          var c2 = safe2(() => exp[key2], null);
           if (!c2 || !(key2 === "default" || /Notification/.test(key2))) return "continue";
-          var after54 = (args, res) => safe(() => addToPress(res, 0), res);
+          var after54 = (args, res) => safe2(() => addToPress(res, 0), res);
           if (typeof c2 === "function") {
             unpatches10.push(patcher.after(key2, exp, after54));
             n++;
@@ -19201,7 +19468,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return false;
         }
         var n = 0;
-        for (var key of safe(() => Object.keys(exp), [])) _loop2(key);
+        for (var key of safe2(() => Object.keys(exp), [])) _loop2(key);
         status.bell = n ? "ok" : "found the file, but no button in it";
         return n > 0;
       }
@@ -19368,7 +19635,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, "Show the overlay now")), line(`Ping Feed ${VERSION2} diagnostics`), line(`bell hook: ${status.bell || "not started"} \xB7 last overlay: ${status.lastSheet || "never"}`), line(`channel list hook: ${status.hook} \xB7 feed draws ${status.boxRenders} \xB7 channels from ${status.channelsSource}`), line(`last jump: ${status.lastJump}`), line(`last search: ${status.lastSearch || "none"}`));
       }
       function selfRepair(NAME2) {
-        var want = safe(() => vendetta.plugin.manifest.version, null);
+        var want = safe2(() => vendetta.plugin.manifest.version, null);
         if (!want || want === VERSION2) {
           storage.__repairTries = 0;
           return;
@@ -19381,14 +19648,14 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }
         toast(`${NAME2}: finishing update to ${want}\u2026`);
         setTimeout(() => {
-          var P3 = safe(() => vendetta.plugins, null);
-          var id = safe(() => vendetta.plugin.id, null);
+          var P3 = safe2(() => vendetta.plugins, null);
+          var id = safe2(() => vendetta.plugin.id, null);
           if (!P3 || !id) return;
-          safe(() => {
+          safe2(() => {
             P3.plugins[id].manifest.hash = "repair-" + Date.now();
           });
-          Promise.resolve(safe(() => P3.fetchPlugin(id), null)).then(() => {
-            var js = safe(() => P3.plugins[id].js, "") || "";
+          Promise.resolve(safe2(() => P3.fetchPlugin(id), null)).then(() => {
+            var js = safe2(() => P3.plugins[id].js, "") || "";
             if (js.indexOf(`const VERSION = "${want}"`) === -1) {
               toast(`${NAME2}: the update isn't ready yet, will try again next time Discord starts`);
               return;
@@ -19401,8 +19668,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       return {
         onLoad() {
-          safe(() => selfRepair("Ping Feed"));
-          safe(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => selfRepair("Ping Feed"));
+          safe2(() => metro.common.FluxDispatcher.subscribe("MESSAGE_CREATE", onMessageCreate));
           stopped = false;
           whenReady([
             CHANNEL_LIST
@@ -19413,10 +19680,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         },
         onUnload() {
           stopped = true;
-          safe(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
+          safe2(() => metro.common.FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessageCreate));
           if (timer2) clearTimeout(timer2);
           closeSheet();
-          unpatches10.splice(0).forEach((u) => safe(u));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
           status.bell = "not started";
         },
@@ -20122,7 +20389,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
       var cache = {};
       var unpatches10 = [];
-      var safe = (fn, fb) => {
+      var safe2 = (fn, fb) => {
         try {
           var r = fn();
           return r === void 0 ? fb : r;
@@ -20130,10 +20397,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           return fb;
         }
       };
-      var toast = (m2) => safe(() => vendetta.ui.toasts.showToast(m2));
+      var toast = (m2) => safe2(() => vendetta.ui.toasts.showToast(m2));
       var asset = (names) => {
         var _loop2 = function(n2) {
-          var id = safe(() => vendetta.ui.assets.getAssetIDByName(n2), null);
+          var id = safe2(() => vendetta.ui.assets.getAssetIDByName(n2), null);
           if (id) return {
             v: id
           };
@@ -20146,10 +20413,10 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       };
       var getKey = () => String(storage.key || "").trim();
       var sheetsCache = null;
-      var getSheets = () => sheetsCache || (sheetsCache = safe(() => metro.findByProps("openLazy", "hideActionSheet"), null));
+      var getSheets = () => sheetsCache || (sheetsCache = safe2(() => metro.findByProps("openLazy", "hideActionSheet"), null));
       function audioOf(message) {
         var pick = (m2) => {
-          var list = safe(() => Array.from(m2.attachments || []), []);
+          var list = safe2(() => Array.from(m2.attachments || []), []);
           return list.find((a2) => {
             if (!a2 || !a2.url) return false;
             var type = String(a2.content_type || a2.contentType || "");
@@ -20158,7 +20425,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         };
         var own = pick(message);
         if (own) return own;
-        for (var s of safe(() => Array.from(message.messageSnapshots || []), [])) {
+        for (var s of safe2(() => Array.from(message.messageSnapshots || []), [])) {
           var a = s && s.message && pick(s.message);
           if (a) return a;
         }
@@ -20188,7 +20455,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           },
           body: form
         }).then((res) => res.text().then((body) => {
-          var data2 = safe(() => JSON.parse(body), null);
+          var data2 = safe2(() => JSON.parse(body), null);
           if (res.ok && data2 && typeof data2.text === "string") return data2.text.trim();
           var err = new Error(explain(res.status, data2 && data2.error && data2.error.message));
           err.status = res.status;
@@ -20318,7 +20585,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           label: "Copy",
           main: true,
           onPress: () => {
-            var ok = safe(() => {
+            var ok = safe2(() => {
               metro.common.clipboard.setString(state2.text);
               return true;
             }, false);
@@ -20328,7 +20595,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           label: english ? "Original" : "To English",
           onPress: () => setEnglish(!english)
         }) : null));
-        var AS = safe(() => metro.findByProps("ActionSheet").ActionSheet, null);
+        var AS = safe2(() => metro.findByProps("ActionSheet").ActionSheet, null);
         return AS ? h(AS, null, body) : h(View55, {
           style: {
             backgroundColor: COLORS.box,
@@ -20340,12 +20607,12 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
       }
       function start(audio) {
         var sheets = getSheets();
-        safe(() => sheets.hideActionSheet());
+        safe2(() => sheets.hideActionSheet());
         if (!getKey()) {
           toast("Add your free Groq key in Voice Transcriber's settings first");
           return;
         }
-        setTimeout(() => safe(() => sheets.openLazy(Promise.resolve({
+        setTimeout(() => safe2(() => sheets.openLazy(Promise.resolve({
           default: ResultSheet
         }), SHEET_KEY, {
           audio
@@ -20417,7 +20684,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
               React32.useEffect(() => () => {
                 unpatch6();
               }, []);
-              safe(() => addButton(res, audio));
+              safe2(() => addButton(res, audio));
             });
           }).catch(() => {
           });
@@ -20465,7 +20732,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         }, h(Button3, {
           label: "Get a free key",
           main: true,
-          onPress: () => safe(() => Linking7.openURL("https://console.groq.com/keys"))
+          onPress: () => safe2(() => Linking7.openURL("https://console.groq.com/keys"))
         })), h(TextInput6, {
           value: key,
           placeholder: "gsk_\u2026",
@@ -20513,7 +20780,7 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
           stopped = false;
           var tries = 0;
           var loop = () => {
-            if (stopped || safe(hook2, false)) return;
+            if (stopped || safe2(hook2, false)) return;
             if (++tries < 120) timer2 = setTimeout(loop, 1e3);
           };
           loop();
@@ -20521,8 +20788,8 @@ ${lookDiag.layoutStyles || "(not drawn yet - open a server's channel list)"}`
         onUnload() {
           stopped = true;
           if (timer2) clearTimeout(timer2);
-          safe(() => getSheets().hideActionSheet(SHEET_KEY));
-          unpatches10.splice(0).forEach((u) => safe(u));
+          safe2(() => getSheets().hideActionSheet(SHEET_KEY));
+          unpatches10.splice(0).forEach((u) => safe2(u));
           status.hook = "not started";
         },
         settings: Settings13
@@ -39860,12 +40127,12 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       callback.current = onOpen;
       var gestures = (0, import_react42.useMemo)(() => {
         var configure = () => {
-          var active2 = false;
+          var active3 = false;
           return Gesture.Pan().runOnJS(true).shouldCancelWhenOutside(false).enabled(!dragging && (!expanded || listAtTop)).activeOffsetY(expanded ? config.touchSlopForPanGesture : -config.touchSlopForPanGesture).failOffsetY(expanded ? -config.touchSlopForPanGesture : config.touchSlopForPanGesture).failOffsetX([
             -config.touchSlopForPanGesture,
             config.touchSlopForPanGesture
           ]).onStart((event) => {
-            active2 = true;
+            active3 = true;
             translate3.stopAnimation();
             origin.current = Math.max(0, Math.min(distance, position.current)) - event.translationY;
           }).onUpdate((event) => {
@@ -39878,8 +40145,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             settle(open ? 0 : distance, event.velocityY);
             callback.current(open);
           }).onFinalize((_event, success) => {
-            if (active2 && !success) settle(target.current);
-            active2 = false;
+            if (active3 && !success) settle(target.current);
+            active3 = false;
           });
         };
         return {
@@ -39934,7 +40201,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var callback = (0, import_react42.useRef)(onView);
       callback.current = onView;
       var gesture = (0, import_react42.useMemo)(() => {
-        var active2 = false;
+        var active3 = false;
         var origin = 0;
         var finish = (next, velocity = 0) => {
           settle(next, velocity);
@@ -39948,7 +40215,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           -slop,
           slop
         ]).onStart((event) => {
-          active2 = true;
+          active3 = true;
           translate3.stopAnimation();
           origin = Math.max(-width, Math.min(0, position.current)) - event.translationX;
         }).onUpdate((event) => {
@@ -39959,8 +40226,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           var dms = Math.abs(event.velocityX) > config.minFlingVelocityX ? event.velocityX < 0 : position.current <= -width / 2;
           finish(dms ? -width : 0, event.velocityX);
         }).onFinalize((_event, success) => {
-          if (active2 && !success) finish(position.current <= -width / 2 ? -width : 0);
-          active2 = false;
+          if (active3 && !success) finish(position.current <= -width / 2 ? -width : 0);
+          active3 = false;
         });
       }, [
         enabled,
@@ -40808,34 +41075,34 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         refresh();
       };
       var move = ({ x: x2, y: y2 }) => {
-        var active2 = reorder.current;
-        if (!active2) return;
-        var { source, from, columns, columnStep, rowStep, target: previousTarget, mergeSince, outside } = active2;
-        var dx = x2 - active2.start.x, dy = y2 - active2.start.y;
-        var grid = active2.layout === "grid";
-        active2.point = {
+        var active3 = reorder.current;
+        if (!active3) return;
+        var { source, from, columns, columnStep, rowStep, target: previousTarget, mergeSince, outside } = active3;
+        var dx = x2 - active3.start.x, dy = y2 - active3.start.y;
+        var grid = active3.layout === "grid";
+        active3.point = {
           x: x2,
           y: y2
         };
-        active2.moved ||= Math.hypot(dx, dy) > 10;
-        active2.outside = source.kind === "guild" && !!source.folderId && !!exitTarget.current && hitsDropTarget(active2.point, exitBounds.current);
-        active2.target = active2.outside ? from : clamp(from + Math.round(dy / rowStep) * columns + (grid ? Math.round(dx / columnStep) : 0), 0, active2.items.length - 1);
-        var target = active2.items[active2.target];
-        var row = Math.floor(active2.target / columns) - Math.floor(from / columns);
-        var column = active2.target % columns - from % columns;
+        active3.moved ||= Math.hypot(dx, dy) > 10;
+        active3.outside = source.kind === "guild" && !!source.folderId && !!exitTarget.current && hitsDropTarget(active3.point, exitBounds.current);
+        active3.target = active3.outside ? from : clamp(from + Math.round(dy / rowStep) * columns + (grid ? Math.round(dx / columnStep) : 0), 0, active3.items.length - 1);
+        var target = active3.items[active3.target];
+        var row = Math.floor(active3.target / columns) - Math.floor(from / columns);
+        var column = active3.target % columns - from % columns;
         var centered = Math.abs(dy - row * rowStep) < (grid ? 22 : 20) && (!grid || Math.abs(dx - column * columnStep) < 22);
-        var merge = source.kind === "guild" && target.kind && from !== active2.target && centered && (target.kind === "folder" ? source.folderId !== target.id : !source.folderId || source.folderId !== target.folderId);
-        active2.mergeSince = merge ? previousTarget === active2.target ? mergeSince ?? Date.now() : Date.now() : void 0;
-        if (mergeSince !== active2.mergeSince) {
+        var merge = source.kind === "guild" && target.kind && from !== active3.target && centered && (target.kind === "folder" ? source.folderId !== target.id : !source.folderId || source.folderId !== target.folderId);
+        active3.mergeSince = merge ? previousTarget === active3.target ? mergeSince ?? Date.now() : Date.now() : void 0;
+        if (mergeSince !== active3.mergeSince) {
           clearTimeout(mergeTimer.current);
-          active2.mergeReady = false;
-          if (active2.mergeSince !== void 0) mergeTimer.current = setTimeout(() => {
-            if (reorder.current !== active2) return;
-            active2.mergeReady = true;
+          active3.mergeReady = false;
+          if (active3.mergeSince !== void 0) mergeTimer.current = setTimeout(() => {
+            if (reorder.current !== active3) return;
+            active3.mergeReady = true;
             refresh();
           }, 450);
         }
-        if (outside !== active2.outside || !!mergeSince !== !!active2.mergeSince || previousTarget !== active2.target) refresh();
+        if (outside !== active3.outside || !!mergeSince !== !!active3.mergeSince || previousTarget !== active3.target) refresh();
       };
       var cancel2 = () => {
         if (!reorder.current) return;
@@ -40845,11 +41112,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         refresh();
       };
       var finish = (showMenu = false) => {
-        var active2 = reorder.current;
-        if (!active2) return;
+        var active3 = reorder.current;
+        if (!active3) return;
         cancel2();
-        var { source, items, target, from, outside, moved, mergeSince } = active2;
-        if (showMenu && !moved) return active2.openMenu?.();
+        var { source, items, target, from, outside, moved, mergeSince } = active3;
+        if (showMenu && !moved) return active3.openMenu?.();
         try {
           if (!source.kind) {
             var dmOrder = directMessages.map((item) => item.id);
@@ -40870,10 +41137,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
         }
       };
       var offset = (id) => {
-        var active2 = reorder.current;
-        if (!active2 || active2.outside || active2.mergeReady) return;
-        var index = active2.items.findIndex((item) => item.id === id);
-        var { from, target, columns, columnStep, rowStep } = active2;
+        var active3 = reorder.current;
+        if (!active3 || active3.outside || active3.mergeReady) return;
+        var index = active3.items.findIndex((item) => item.id === id);
+        var { from, target, columns, columnStep, rowStep } = active3;
         if (index < 0 || index === from) return;
         var slot = from < target && index > from && index <= target ? index - 1 : target < from && index >= target && index < from ? index + 1 : index;
         return {
@@ -41034,8 +41301,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       var visible = filteredItems(view === "servers" ? drawerFolder?.children ?? data2.nodes : data2.directMessages, filter, query);
       var drag = useReorder(data2.directMessages);
       var preview = usePreview(previewWidth, grid);
-      var active2 = drag.reorder.current;
-      var resize = useDrawerMotion(expanded, dockSpecs.dockHeight - DOCK_REST_OFFSET, drawerHeight, listAtTop, !!active2, setDrawerOpen);
+      var active3 = drag.reorder.current;
+      var resize = useDrawerMotion(expanded, dockSpecs.dockHeight - DOCK_REST_OFFSET, drawerHeight, listAtTop, !!active3, setDrawerOpen);
       (0, import_react43.useEffect)(() => {
         if (folderId && !drawerFolder) setUi({
           folderId: void 0
@@ -41107,8 +41374,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
             animate,
             compactSize,
             layout: inFolder ? "grid" : data2.layout,
-            dragging: active2?.source.id === item.id,
-            merging: !inFolder && active2?.mergeReady === true && active2.items[active2.target].id === item.id,
+            dragging: active3?.source.id === item.id,
+            merging: !inFolder && active3?.mergeReady === true && active3.items[active3.target].id === item.id,
             selectedId: item.kind ? data2.selectedGuildId : data2.selectedPrivateChannelId,
             onPress: () => {
               if (item.kind !== "folder") return selectItem(item);
@@ -41157,14 +41424,14 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           layout: data2.layout,
           width: viewportWidth,
           selected: item.id === (item.kind ? data2.selectedGuildId : data2.selectedPrivateChannelId),
-          dragging: active2?.source.id === item.id,
-          merging: !inFolder && active2?.mergeReady === true && active2.items[active2.target].id === item.id,
+          dragging: active3?.source.id === item.id,
+          merging: !inFolder && active3?.mergeReady === true && active3.items[active3.target].id === item.id,
           offsetX: offset?.x,
           offsetY: offset?.y
         }, compactSize || inFolder ? item.id : void 0);
       };
       var pageWidth = dockSpecs.dockWidth;
-      var pages = usePageMotion(view, pageWidth, expanded && !active2 && !folderOverlayId, changeView);
+      var pages = usePageMotion(view, pageWidth, expanded && !active3 && !folderOverlayId, changeView);
       var renderPage = (page) => {
         var servers = page === "servers";
         var viewLabel = servers ? "servers" : "direct messages";
@@ -41267,7 +41534,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                       children: renderItem(item, false, void 0, page, items, !hidden)
                     }),
                     scrollEventThrottle: 16,
-                    scrollEnabled: !active2,
+                    scrollEnabled: !active3,
                     showsVerticalScrollIndicator: false,
                     style: {
                       flex: 1
@@ -41523,8 +41790,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               })
             })
           }),
-          active2 ? /* @__PURE__ */ jsx(AnimatedView, {
-            accessibilityLabel: `Dragging ${active2.source.name ?? "Folder"}`,
+          active3 ? /* @__PURE__ */ jsx(AnimatedView, {
+            accessibilityLabel: `Dragging ${active3.source.name ?? "Folder"}`,
             accessibilityRole: "summary",
             pointerEvents: "none",
             style: [
@@ -41536,13 +41803,13 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               preview.style
             ],
             children: /* @__PURE__ */ jsx(Item, {
-              item: active2.source,
+              item: active3.source,
               layout: data2.layout,
               previewWidth,
               animate: expanded && foreground
             })
           }) : null,
-          active2?.source.kind === "guild" && active2.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View55, {
+          active3?.source.kind === "guild" && active3.source.folderId && (drawerFolder || overlayFolder) && /* @__PURE__ */ jsx(View55, {
             ref: drag.exitTarget,
             collapsable: false,
             onLayout: drag.measureExit,
@@ -41564,13 +41831,13 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
                 justifyContent: "center",
                 transform: [
                   {
-                    scale: active2?.outside ? 1.15 : 1
+                    scale: active3?.outside ? 1.15 : 1
                   }
                 ]
               },
               children: /* @__PURE__ */ jsx(Icon, {
                 name: "UndoIcon",
-                color: active2?.outside ? TEXT_BRAND : TEXT_DEFAULT,
+                color: active3?.outside ? TEXT_BRAND : TEXT_DEFAULT,
                 size: 36
               })
             })
@@ -42011,8 +42278,8 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }, () => !abort.signal.aborted);
           function YouBarBackdrop({ element }) {
             var height = useInset();
-            var active2 = useActive();
-            return active2 && !FLOATING_YOU_BAR ? /* @__PURE__ */ jsx(Native2.View, {
+            var active3 = useActive();
+            return active3 && !FLOATING_YOU_BAR ? /* @__PURE__ */ jsx(Native2.View, {
               pointerEvents: "none",
               style: {
                 position: "absolute",
@@ -42027,10 +42294,10 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
           }
           function ServerDrawerLeftPanel({ element }) {
             var rendered = element.type(element.props);
-            var active2 = useActive();
+            var active3 = useActive();
             var bottomInset = useInset();
             var [width, setWidth] = import_react44.default.useState(() => Native2.Dimensions.get("window").width);
-            return active2 ? transformLeftPanelContent(rendered, /* @__PURE__ */ jsx(DrawerSurface, {
+            return active3 ? transformLeftPanelContent(rendered, /* @__PURE__ */ jsx(DrawerSurface, {
               bottomInset,
               onWidthChange: setWidth
             }, "rain-server-drawer"), computeGuildDockSpecs(width - 16).dockHeight - DOCK_REST_OFFSET) : rendered;
@@ -42861,7 +43128,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
   }
   function wrapHandler(handler, fallback) {
     return (event) => {
-      if (active && handler(event)) return;
+      if (active2 && handler(event)) return;
       fallback(event);
     };
   }
@@ -42885,7 +43152,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
     var children1 = patchMessageView(props.children);
     return children1 === props.children ? element : import_react45.default.cloneElement(element, {}, children1);
   }
-  var import_react45, import_react_native80, unpatch4, active, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
+  var import_react45, import_react_native80, unpatch4, active2, autocompleteUtils, threadHooks, showUserProfileActionSheet6, taptap_default;
   var init_taptap = __esm({
     "src/plugins/taptap/index.ts"() {
       "use strict";
@@ -42903,7 +43170,7 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
       import_react_native80 = __toESM(require_react_native());
       init_settings28();
       init_storage34();
-      active = false;
+      active2 = false;
       autocompleteUtils = findByPropsLazy("getMentionTextWithUser");
       threadHooks = findByPropsLazy("computeIsReadOnlyThread");
       showUserProfileActionSheet6 = findByNameLazy("showUserProfileActionSheet");
@@ -42924,11 +43191,11 @@ Missing the redesign ${isFunction ? "function" : "component"}: ${prop}. Please b
               return;
             }
             unpatch4 = after49("render", MessageView.type, (_args, result) => patchMessageView(result));
-            active = true;
+            active2 = true;
           })();
         },
         stop() {
-          active = false;
+          active2 = false;
           unpatch4?.();
           unpatch4 = void 0;
         },
